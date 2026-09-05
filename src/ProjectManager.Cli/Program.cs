@@ -5,10 +5,20 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ProjectManager.AppHost.Composition;
+using ProjectManager.Cli;
 using ProjectManager.Cli.Commands;
 using ProjectManager.Core.Interfaces;
 using ProjectManager.Infrastructure.Config;
 using ProjectManager.Infrastructure.Persistence;
+using ProjectManager.Mcp;
+
+// 별칭 atlas-mcp.exe 로 불렸거나 `atlas-cli mcp` 로 불렸으면 이 프로세스는 MCP stdio 서버다.
+// 아래 CLI 초기화(콘솔 인코딩·호스트·System.CommandLine)를 하나도 타면 안 되므로 가장 먼저 가른다.
+// 한 exe 가 두 별칭을 겸하는 이유는 LaunchMode 주석 참고(MSIX 앱 목록 항목을 하나로 유지).
+if (LaunchMode.IsMcp(NativeCommandLine.Get(), args))
+{
+    return await McpEntry.RunAsync(LaunchMode.StripMcpVerb(args));
+}
 
 // 한글 입출력 안정화 — PowerShell 5.1 의 기본 인코딩 (cp949/ascii) 에서 한글이 깨지지 않도록
 // stdin/stdout 둘 다 UTF-8. 호출자 측에서도 $OutputEncoding 을 UTF-8 로 두는 게 권장.
