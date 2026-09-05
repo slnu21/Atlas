@@ -21,6 +21,9 @@
     <ProjectReference Include="..\ProjectManager.AppHost\ProjectManager.AppHost.csproj" />
     <ProjectReference Include="..\ProjectManager.Core\ProjectManager.Core.csproj" />
     <ProjectReference Include="..\ProjectManager.Infrastructure\ProjectManager.Infrastructure.csproj" />
+    <!-- atlas-mcp 별칭으로 불리면 이 exe 가 MCP 서버 본체(McpEntry)를 그대로 띄운다.
+         MSIX 앱 목록 항목을 하나로 유지하기 위한 구조 — LaunchMode 주석 참고. -->
+    <ProjectReference Include="..\ProjectManager.Mcp\ProjectManager.Mcp.csproj" />
   </ItemGroup>
 
 </Project>

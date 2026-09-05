@@ -8,10 +8,26 @@
     __DISPLAY_NAME__      스토어/시작 메뉴 표시 이름 ("Atlas" 는 선점 가능성 높음 → 고유 이름 권장)
     __VERSION__           4파트 버전 (예: 1.22.0.0). 제출마다 증가.
   full-trust 데스크톱(Win32) 앱: EntryPoint=Windows.FullTrustApplication + rescap:runFullTrust.
-  CLI/MCP(Atlas-Cli.exe·Atlas-Mcp.exe)는 같은 패키지에 동봉되고 App Execution Alias(atlas-cli·atlas-mcp)로
-  터미널 PATH 에 노출된다. Store 는 alias 만 있고 앱 목록에 안 뜨는 앱을 '헤드리스'로 보고 거부하므로
-  (AppListEntry="none" → 헤드리스 entitlement 필요) CLI/MCP 도 앱 목록에 표시한다(Start 타일은 GUI 만).
-  publish.ps1 -Msix 가 두 exe 를 stage 에 함께 publish.
+
+  ── 앱 목록 항목은 하나뿐이다 ────────────────────────────────────────────────
+  CLI/MCP 를 Store 설치본의 PATH 에 노출하는 유일한 수단이 App Execution Alias 인데,
+  그 alias 를 다는 방식이 시작 메뉴 '모든 앱' 항목 수를 결정한다. 제약 둘:
+    · windows.appExecutionAlias 는 <Application> 당 1개만 선언할 수 있다(2개 → pack 에서
+      "must only be declared once").
+    · alias 만 있고 앱 목록에 안 뜨는 Application(AppListEntry="none")은 Store 가 '헤드리스 앱'
+      으로 보고 자동 거부한다(HeadlessAppBypass entitlement 필요) — v1.24.0 실제 거부.
+  그래서 v1.24.0~v1.36.0 은 exe 마다 Application 을 두어 항목이 3개였고, 사용자가 'Atlas MCP'
+  를 눌러도 창이 안 떠서 고장으로 읽혔다(스토어 리뷰).
+
+  해법: **alias Extension 은 자기 Executable 을 가질 수 있다.** 그래서 보이는 GUI Application
+  하나가 다른 exe(Atlas-Cli.exe)를 가리키는 alias 를 달 수 있고, 한 Extension 안에
+  ExecutionAlias 를 여러 개 둘 수 있다. Atlas-Cli.exe 가 불린 이름(atlas-cli / atlas-mcp)을 보고
+  모드를 가른다(ProjectManager.Cli.LaunchMode — .NET 은 argv[0] 을 dll 경로로 덮어쓰므로
+  GetCommandLineW() 원문을 읽는다). 결과: 앱 목록 = 'Atlas' 하나, 별칭은 둘 다 그대로.
+  실측 근거·재현법 → docs/pitfalls.md 'MSIX 앱 목록과 App Execution Alias'.
+
+  Atlas-Mcp.exe 도 패키지에 그대로 동봉된다(zip·dev 배포 경로가 쓴다). 다만 MSIX 에서
+  alias 로 노출되지는 않는다 — 별도 Application 이 필요해지고 그게 곧 항목 하나이기 때문.
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -43,6 +59,7 @@
   </Resources>
 
   <Applications>
+    <!-- 앱 목록·타일에 보이는 유일한 항목. 터미널용 진입점 둘은 아래 alias 로만 노출된다. -->
     <Application Id="Atlas" Executable="Atlas.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="__DISPLAY_NAME__"
@@ -52,37 +69,12 @@
         Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
-    </Application>
-
-    <!-- CLI 진입점 — App Execution Alias 'atlas-cli' 로 터미널 PATH 노출. 앱 목록에 표시(헤드리스 거부 회피).
-         windows.appExecutionAlias 는 Application 당 1회만 허용 → exe 마다 별도 Application 이 필요하다. -->
-    <Application Id="AtlasCli" Executable="Atlas-Cli.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements
-        DisplayName="Atlas CLI"
-        Description="Atlas 외부 자동화 CLI"
-        BackgroundColor="#15171C"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
-        <uap5:Extension Category="windows.appExecutionAlias">
+        <!-- Executable 이 부모 Application(Atlas.exe)과 다르다 — 이게 항목을 안 늘리는 열쇠다.
+             두 별칭 모두 Atlas-Cli.exe 로 해석되고, 그 exe 가 불린 이름으로 CLI/MCP 를 가른다. -->
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="Atlas-Cli.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias>
             <uap5:ExecutionAlias Alias="atlas-cli.exe" />
-          </uap5:AppExecutionAlias>
-        </uap5:Extension>
-      </Extensions>
-    </Application>
-
-    <!-- MCP stdio 서버 — App Execution Alias 'atlas-mcp'. 마찬가지로 앱 목록에 표시(헤드리스 거부 회피). -->
-    <Application Id="AtlasMcp" Executable="Atlas-Mcp.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements
-        DisplayName="Atlas MCP"
-        Description="Atlas stdio MCP 서버"
-        BackgroundColor="#15171C"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png" />
-      <Extensions>
-        <uap5:Extension Category="windows.appExecutionAlias">
-          <uap5:AppExecutionAlias>
             <uap5:ExecutionAlias Alias="atlas-mcp.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>

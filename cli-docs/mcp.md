@@ -26,6 +26,10 @@ claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
 ```
 (포터블은 `"command"` 에 `Atlas-Mcp.exe` 절대경로.)
 
+> Store 설치본에서 `atlas-mcp` 는 **`Atlas-Cli.exe` 로 해석된다** — 한 exe 가 불린 이름으로
+> CLI/MCP 를 가른다(그래야 시작 메뉴에 앱이 하나만 뜬다). 등록 명령·도구 목록은 그대로다.
+> `atlas-cli mcp` 로도 같은 서버가 뜬다(별칭이 없는 환경용). 배경 → `docs/pitfalls.md`.
+
 ### actor (선택)
 ```powershell
 [Environment]::SetEnvironmentVariable('ATLAS_MCP_ACTOR', 'claude-code-mcp', 'User')
