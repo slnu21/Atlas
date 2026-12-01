@@ -7,8 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import ReactECharts from 'echarts-for-react';
 import type { EChartsInstance } from 'echarts-for-react';
 import * as htmlToImage from 'html-to-image';
-import { ChevronDown, ChevronRight, Diamond, Download, Flag, CalendarClock } from 'lucide-react';
+import { ChevronDown, ChevronRight, Diamond, Download, FileSpreadsheet, Flag, CalendarClock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import type { WbsItem, WbsStatus, WbsDependency } from '../../types';
 import { wbsApi } from '../../api/wbs';
 import { useThemeMode, getChartColors, type ChartColors } from '../../utils/themeColors';
@@ -19,6 +20,7 @@ import { spanOf } from '../../utils/wbsSpan';
 import { wbsProgressOf } from '../../utils/wbsProgress';
 import { Button } from '../../components/ui';
 import { arrowHead, linkRoute, type Box } from './ganttLinks';
+import { wbsXlsx, xlsxFileName } from '../../utils/xlsx/wbsSheet';
 
 /* ============================================================================
  * 데이터 평탄화 — 트리 보존 + 형제 내 정렬 + 접힘 처리 + 부모 막대 자동 계산
@@ -276,9 +278,12 @@ export function GanttChart({
   onDateChanged,
   collapsed,
   setCollapsed,
+  projectName,
 }: {
   items: WbsItem[];
   projectId: number;
+  /** 엑셀 내보내기 파일 이름·제목용. 없으면 `WBS_<날짜>.xlsx`. */
+  projectName?: string;
   onDoubleClick: (item: WbsItem) => void;
   /** 드래그로 일정이 바뀐 뒤 부모에서 다시 fetch 하도록 알리는 콜백. */
   onItemsChanged: () => void;
@@ -662,6 +667,47 @@ export function GanttChart({
     }
   };
 
+  /* ─────────── 엑셀 내보내기 (이슈 #2) — 필터·접힘과 무관하게 받은 트리 전체 ─────────── */
+
+  const handleExportXlsx = () => {
+    try {
+      const today = toIsoDate(Date.now()); // 로컬 날짜 — toISOString 은 KST 새벽에 전날이 된다
+      const bytes = wbsXlsx(items, {
+        today,
+        labels: {
+          title: projectName ? `${projectName} — WBS` : 'WBS',
+          legend: t('wbs:gantt.xlsx.legend', { today }),
+          columns: [
+            t('wbs:gantt.xlsx.colWbs'), t('wbs:gantt.xlsx.colName'), t('wbs:gantt.xlsx.colAssignee'),
+            t('wbs:gantt.xlsx.colStatus'), t('wbs:gantt.xlsx.colPlanStart'), t('wbs:gantt.xlsx.colPlanEnd'),
+            t('wbs:gantt.xlsx.colDuration'), t('wbs:gantt.xlsx.colActualStart'), t('wbs:gantt.xlsx.colActualEnd'),
+            t('wbs:gantt.xlsx.colProgress'),
+          ],
+          status: {
+            Planned: t(wbsStatusBadge.Planned.labelKey),
+            Waiting: t(wbsStatusBadge.Waiting.labelKey),
+            InProgress: t(wbsStatusBadge.InProgress.labelKey),
+            Done: t(wbsStatusBadge.Done.labelKey),
+            Suspended: t(wbsStatusBadge.Suspended.labelKey),
+          },
+        },
+      });
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = xlsxFileName(projectName, today);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // 다운로드가 URL 을 잡은 뒤에 해제
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      console.error('XLSX export failed', err);
+      toast.error(t('wbs:gantt.exportXlsxFailed'));
+    }
+  };
+
   /* ─────────── ECharts 옵션 빌드 ─────────── */
 
   // hover 시 좌·우 리사이즈 핸들은 ECharts graphic API 로 직접 그린다 (showHandles).
@@ -987,6 +1033,16 @@ export function GanttChart({
         </div>
         <Button variant="secondary" size="sm" onClick={handleExportPng} leadingIcon={<Download size={14} />}>
           {t('wbs:gantt.exportPng')}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={handleExportXlsx}
+          leadingIcon={<FileSpreadsheet size={14} />}
+          title={t('wbs:gantt.exportXlsxHint')}
+          data-testid="gantt-export-xlsx"
+        >
+          {t('wbs:gantt.exportXlsx')}
         </Button>
         {hasBaseline && (
           <Button
