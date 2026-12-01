@@ -46,12 +46,12 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 3. **개발** — `relatedDevInfo` 중 `"type":"GitRepo"` 의 `filePath` 가 로컬 git 저장소. 그 경로로 가서 **자기 파일/Git 툴로 직접** 코드 읽기·수정·빌드·테스트(Atlas 는 컨텍스트·추적 허브, 코드 환경 아님). 저장소가 여러 개일 수 있음.
 4. **상태·기록 갱신**
    ```
-   atlas-cli wbs update --id <wbsId> --status Done
-   atlas-cli changelog create --project <pid> --date <YYYY-MM-DD> --content-file change.md --impact Medium --source-wbs <wbsId>
+   atlas-cli wbs update --id <wbsId> --status Done          # 완료 → 업무일지에 자동 기록
+   atlas-cli wbs subtask add --wbs <wbsId> --title "..."     # 굵직한 세부 단계(선택) → done 하면 일지에 (세부) 줄
    atlas-cli issue update --id <issueId> --status Resolved   # 관련 이슈 있었다면
    ```
-   `--source-wbs` 로 남긴 변경이력은 다음 `wbs context` 의 `sourceChangeLogs` 에 누적.
-5. **관리(사용자)**: `wbs list --open --brief`, `issue list --open --count`, `changelog list --from <date>` 또는 Atlas GUI.
+   **어디에 남기나**: 한 일 = WBS 상태·서브태스크(→ 업무일지 자동) · 오래 참조할 설계 기록·접속 정보 = 업무정보(`devinfo create`) · **변경이력(`changelog`) = 프로젝트 방향 전환일 때만**(범위·목표·일정 기준·설계 방향이 바뀜 — 아래 「업무 연동」). 작업 완료마다 changelog 를 쓰지 않는다.
+5. **관리(사용자)**: `wbs list --open --brief`, `issue list --open --count`, `worklog week --project <pid>` 또는 Atlas GUI.
 
 ## 필터 / 출력 셰이핑 (모든 `list` 공통 — 전체 dump 금지)
 
@@ -104,10 +104,10 @@ search   <query> [--project N] [--type ...] [--limit N]
 
 ## 업무 연동 & 커맨드
 
-Atlas를 **업무 시스템 오브 레코드**로 쓰면 개발 산출물이 데이터로 연결된다(정책: **`cli-docs/integration.md`**). 매핑: 일정→WBS · repo/문서→DevInfo(GitRepo/Markdown) · 변경→ChangeLog(`--source-wbs`) · 이슈→Issue · 대화·결정→Meeting. 한 작업 중심으로 링크되어 `wbs context --id W` 한 방 복원이 판정 기준.
+Atlas를 **업무 시스템 오브 레코드**로 쓰면 개발 산출물이 데이터로 연결된다(정책: **`cli-docs/integration.md`**). 매핑: 일정→WBS(완료는 업무일지 자동) · 세부 단계→서브태스크 · repo/설계 기록/접속 정보→DevInfo(GitRepo/Markdown/Link) · **방향 전환→ChangeLog**(`--source-wbs`, 드묾) · 이슈→Issue · 대화·결정→Meeting. 한 작업 중심으로 링크되어 `wbs context --id W` 한 방 복원이 판정 기준.
 
 `atlas-cli skill install`이 함께 설치하는 슬래시 커맨드(기존 설정 무침습, `atlas-` 프리픽스):
-- **`/atlas-log <완료 작업>`** — WBS Done + `changelog --source-wbs` + repo/문서 DevInfo 등록·연결(워크플로 무관).
+- **`/atlas-log <완료 작업>`** — WBS Done(→업무일지) + 세부 단계 서브태스크 + repo/문서 DevInfo 등록·연결, 방향 전환이었다면 `changelog --source-wbs`(워크플로 무관).
 - **`/atlas-meeting [주제]`** — 대화·최종 결정을 회의록으로 기록 + ActionItem 승격.
 - **`/atlas-meeting-summary [id|주제]`** — 저장된 회의록을 읽어 요약·결정·액션아이템 자동 정리(앱 AI 요약 대체, get→요약→update).
 - **`/atlas-sync`** — 설치 버전 확인 후 스킬·커맨드 갱신, 신규 verb/도구 보고.

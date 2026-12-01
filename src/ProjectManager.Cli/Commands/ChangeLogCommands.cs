@@ -27,7 +27,7 @@ internal static class ChangeLogCommands
 
     public static Command Build(IServiceProvider services)
     {
-        var cmd = new Command("changelog", "변경이력 (list/get/create/update/delete)");
+        var cmd = new Command("changelog", "변경이력 = 방향 전환 기록 (list/get/create/update/delete) — 작업 완료 기록은 업무일지(WBS 상태·서브태스크)");
         cmd.AddCommand(BuildList(services));
         cmd.AddCommand(BuildGet(services));
         cmd.AddCommand(BuildCreate(services));
@@ -96,7 +96,7 @@ internal static class ChangeLogCommands
         var srcIssueOpt = new Option<int?>("--source-issue", "출처 Issue ID");
         var srcWbsOpt = new Option<int?>("--source-wbs", "출처 WBS 항목 ID");
 
-        var c = new Command("create", "변경이력 생성")
+        var c = new Command("create", "변경이력(방향 전환) 생성 — 범위·목표·일정 기준·설계 방향이 바뀌었을 때만. 본문: 요약/변경 전/변경 후/사유/영향. 업무일지에도 [방향 전환] 한 줄")
         { projOpt, dateOpt, contentOpt, contentFileOpt, impactOpt, linksOpt, srcIssueOpt, srcWbsOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {

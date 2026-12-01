@@ -44,7 +44,7 @@ public static class ChangeLogTools
     }
 
     [McpServerTool(Name = "atlas_changelog_create"),
-     Description("변경이력 생성. impact 는 Low|Medium|High|Critical (기본 Low)")]
+     Description("변경이력(방향 전환 기록) 생성 — 범위·목표·일정 기준·설계 방향이 바뀌었을 때만. 일반 작업 완료에는 쓰지 말 것(WBS 상태·서브태스크가 업무일지에 자동 기록). 본문: 요약/변경 전/변경 후/사유/영향. impact 는 Low|Medium|High|Critical (기본 Low)")]
     public static async Task<string> Create(
         ChangeLogService svc,
         [Description("프로젝트 ID")] int projectId,

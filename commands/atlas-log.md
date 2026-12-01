@@ -1,5 +1,5 @@
 ---
-description: 완료한 작업 단위를 Atlas에 기록 — WBS 상태·변경이력·업무정보(repo/문서) 연결
+description: 완료한 작업 단위를 Atlas에 기록 — WBS 상태(→업무일지)·세부 단계·업무정보(repo/문서) 연결, 방향 전환이면 변경이력
 argument-hint: <완료한 작업 요약>
 allowed-tools: Bash, PowerShell, Read, Write
 ---
@@ -16,11 +16,12 @@ allowed-tools: Bash, PowerShell, Read, Write
 2. **WBS 찾기/생성**: 관련 WBS를 `atlas-cli wbs list --project P --keyword "..."`로 검색. 없으면 `atlas-cli wbs create --project P --name "<작업>" --start <시작일> --status InProgress`.
 3. **repo/문서 DevInfo 등록**(없으면):
    - repo → `atlas-cli devinfo create --project P --title "<repo>" --type GitRepo --file-path "<repo 절대경로>"`.
-   - 이번 작업의 핵심 설계/개발 문서 → `atlas-cli devinfo create --project P --title "..." --type Markdown --content-file <doc>`(또는 `--type Link --url`).
+   - 이번 작업의 핵심 설계/개발 문서, **오래 기억해야 할 설계 결정·접속 정보·운영 메모** → `atlas-cli devinfo create --project P --title "..." --type Markdown --content-file <doc>`(또는 `--type Link --url`).
    - 각각 `atlas-cli wbs link-devinfo --id W --devinfo D`로 작업에 연결.
-4. **완료 처리**: `atlas-cli wbs update --id W --status Done`(완료가 늦었으면 `--completed YYYY-MM-DD`).
-5. **변경이력**: `atlas-cli changelog create --project P --date <오늘> --content-file <요약.md|-> --impact Low|Medium|High --source-wbs W`. (`--source-wbs`로 남기면 다음 `wbs context`의 sourceChangeLogs에 누적.)
-6. **이슈**(있었으면): `atlas-cli issue update --id I --status Resolved`, 미연결이면 `atlas-cli wbs link-issue --id W --issue I`.
-7. **검증·보고**: `atlas-cli wbs context --id W`로 WBS + DevInfo(repo/문서) + 변경이력 + 이슈가 한 번에 복원되는지 확인하고 요약 보고.
+4. **세부 단계**(선택): 작업 중 굵직한 단계는 WBS 를 새로 만들지 말고 서브태스크로 — `atlas-cli wbs subtask add --wbs W --title "..."` → `atlas-cli wbs subtask done --id S`. 업무일지에 작업 줄 아래 `(세부)` 로 남는다.
+5. **완료 처리**: `atlas-cli wbs update --id W --status Done`(완료가 늦었으면 `--completed YYYY-MM-DD`). 업무일지 '한 일'은 자동 기록.
+6. **변경이력 — 방향 전환일 때만**: 이 작업으로 범위·목표·일정 기준·설계 방향이 바뀌었으면 `atlas-cli changelog create --project P --date <오늘> --content-file <본문.md|-> --impact Medium|High|Critical --source-wbs W`(본문: 변경 전 / 변경 후 / 사유 / 영향). **일반 작업 완료에는 쓰지 않는다.** 애매하면 사용자에게 묻는다.
+7. **이슈**(있었으면): `atlas-cli issue update --id I --status Resolved`, 미연결이면 `atlas-cli wbs link-issue --id W --issue I`.
+8. **검증·보고**: `atlas-cli wbs context --id W`로 WBS + DevInfo(repo/문서) + 이슈(+ 변경이력)가 한 번에 복원되는지 확인하고 요약 보고.
 
 > PowerShell 한글 I/O는 세션당 UTF-8 설정 + 파일/stdin(`--*-file -`) 권장. 신규 프로젝트 등록·대량 생성은 요약 제시 후 진행.
