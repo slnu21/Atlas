@@ -207,7 +207,7 @@ public class WbsService(
     }
 
     // 사전(미리 로드한 프로젝트 전체) 기반 부모 체인 — 일괄 처리(진행 항목 자동 작성)에서 N+1 회피.
-    private static IReadOnlyList<string> BuildAncestorNames(WbsItem leaf, IReadOnlyDictionary<int, WbsItem> all)
+    internal static IReadOnlyList<string> BuildAncestorNames(WbsItem leaf, IReadOnlyDictionary<int, WbsItem> all)
     {
         if (leaf.ParentId is null) return [];
         var chain = new List<string>();

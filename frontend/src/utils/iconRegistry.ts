@@ -54,6 +54,8 @@ export const ENTITY_ICON_SLOTS: { slot: string; labelKey: string; default: strin
   { slot: 'DevInfoItem', labelKey: 'activity:entityType.DevInfoItem', default: 'Code2' },
   { slot: 'WorkLog', labelKey: 'activity:entityType.WorkLog', default: 'NotebookPen' },
   { slot: 'Resource', labelKey: 'activity:entityType.Resource', default: 'User' },
+  { slot: 'WbsSubtask', labelKey: 'activity:entityType.WbsSubtask', default: 'ListChecks' },
+  { slot: 'TodoItem', labelKey: 'activity:entityType.TodoItem', default: 'SquareCheck' },
 ];
 
 // 이름 → 컴포넌트. 선택 피커가 노출하는 전체 후보이기도 하다.

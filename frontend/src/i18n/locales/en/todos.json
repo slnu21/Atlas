@@ -47,7 +47,10 @@
     "recurrence": "Repeat",
     "recurrenceHint": "When completed, the next occurrence is created automatically.",
     "interval": "Interval (every N periods)",
-    "notes": "Notes"
+    "notes": "Notes",
+    "project": "Project (optional)",
+    "projectHint": "If set, completing it adds a line to that project's work log.",
+    "projectNone": "None (personal)"
   },
   "delete": {
     "title": "Delete TODO",

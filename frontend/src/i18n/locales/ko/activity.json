@@ -35,7 +35,9 @@
     "ChangeLog": "변경",
     "DevInfoItem": "업무 정보",
     "WorkLog": "업무일지",
-    "Resource": "리소스"
+    "Resource": "리소스",
+    "WbsSubtask": "세부 작업",
+    "TodoItem": "할 일"
   },
   "action": {
     "Create": "생성",

@@ -277,9 +277,12 @@ public class AppDbContext(
             e.Property(x => x.Recurrence).HasConversion<string>().HasMaxLength(16).HasDefaultValue(TodoRecurrence.None);
             // 담당자 리소스 삭제 시 TODO 본체는 보존하고 담당자만 비운다.
             e.HasOne(x => x.AssigneeResource).WithMany().HasForeignKey(x => x.AssigneeResourceId).OnDelete(DeleteBehavior.SetNull);
+            // 선택적 프로젝트 귀속(업무일지 연동용). 프로젝트 삭제 시 TODO 는 남기고 귀속만 비운다.
+            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.DueDate);
             e.HasIndex(x => x.AssigneeResourceId);
+            e.HasIndex(x => x.ProjectId);
         });
     }
 

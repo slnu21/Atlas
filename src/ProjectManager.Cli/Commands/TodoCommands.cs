@@ -65,9 +65,10 @@ internal static class TodoCommands
         var statusOpt = new Option<TodoStatus?>("--status", "Open(기본)|Done");
         var recurOpt = new Option<TodoRecurrence?>("--recurrence", "None(기본)|Daily|Weekly|Monthly|Yearly");
         var intervalOpt = new Option<int?>("--interval", "반복 간격(N 주기마다, 기본 1)");
+        var projectOpt = new Option<int?>("--project", "귀속 프로젝트 ID(선택) — 완료 시 그 프로젝트 업무일지에 기록");
 
         var c = new Command("create", "독립 TODO 생성")
-        { titleOpt, notesOpt, assigneeOpt, dueOpt, statusOpt, recurOpt, intervalOpt };
+        { titleOpt, notesOpt, assigneeOpt, dueOpt, statusOpt, recurOpt, intervalOpt, projectOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -78,7 +79,8 @@ internal static class TodoCommands
                 DueDate: pr.GetValueForOption(dueOpt),
                 Status: pr.GetValueForOption(statusOpt) ?? TodoStatus.Open,
                 Recurrence: pr.GetValueForOption(recurOpt) ?? TodoRecurrence.None,
-                RecurrenceInterval: pr.GetValueForOption(intervalOpt) ?? 1);
+                RecurrenceInterval: pr.GetValueForOption(intervalOpt) ?? 1,
+                ProjectId: pr.GetValueForOption(projectOpt));
             var svc = services.GetRequiredService<TodoService>();
             CliJson.WriteSuccess(await svc.CreateAsync(dto));
         }));
@@ -97,9 +99,10 @@ internal static class TodoCommands
         var recurOpt = new Option<TodoRecurrence?>("--recurrence", "None|Daily|Weekly|Monthly|Yearly");
         var intervalOpt = new Option<int?>("--interval", "반복 간격(N 주기마다)");
         var sortOpt = new Option<int?>("--sort-order", "정렬 위치");
+        var projectOpt = new Option<int?>("--project", "귀속 프로젝트 ID (0 = 귀속 해제)");
 
         var c = new Command("update", "TODO 부분 갱신 (지정한 옵션만 덮어쓰기)")
-        { idOpt, titleOpt, notesOpt, assigneeOpt, dueOpt, statusOpt, completedOpt, recurOpt, intervalOpt, sortOpt };
+        { idOpt, titleOpt, notesOpt, assigneeOpt, dueOpt, statusOpt, completedOpt, recurOpt, intervalOpt, sortOpt, projectOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -117,7 +120,8 @@ internal static class TodoCommands
                 Recurrence: pr.GetValueForOption(recurOpt) ?? existing.Recurrence,
                 RecurrenceInterval: pr.GetValueForOption(intervalOpt) ?? existing.RecurrenceInterval,
                 SortOrder: pr.GetValueForOption(sortOpt) ?? existing.SortOrder,
-                UpdatedAt: existing.UpdatedAt);
+                UpdatedAt: existing.UpdatedAt,
+                ProjectId: pr.GetValueForOption(projectOpt) is int p ? (p == 0 ? null : p) : existing.ProjectId);
             CliJson.WriteSuccess(await svc.UpdateAsync(id, dto));
         }));
         return c;

@@ -47,7 +47,10 @@
     "recurrence": "반복",
     "recurrenceHint": "완료 처리하면 다음 주기의 TODO가 자동으로 다시 등록됩니다.",
     "interval": "반복 간격 (N 주기마다)",
-    "notes": "메모"
+    "notes": "메모",
+    "project": "프로젝트 (선택)",
+    "projectHint": "지정하면 완료할 때 그 프로젝트 업무일지 '한 일'에 기록됩니다.",
+    "projectNone": "없음 (개인)"
   },
   "delete": {
     "title": "TODO 삭제",

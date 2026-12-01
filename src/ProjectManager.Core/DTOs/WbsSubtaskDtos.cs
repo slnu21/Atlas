@@ -1,7 +1,7 @@
 namespace ProjectManager.Core.DTOs;
 
 public record WbsSubtaskDto(
-    int Id, int WbsItemId, string Title, bool IsDone, int SortOrder);
+    int Id, int WbsItemId, string Title, bool IsDone, int SortOrder, DateTime? CompletedAt = null);
 
 public record CreateWbsSubtaskDto(string Title);
 
