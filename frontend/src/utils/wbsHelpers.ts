@@ -28,6 +28,7 @@ export interface WbsFilterOpts {
   unassigned: boolean;
   late: boolean;
   overdueStart: boolean;       // 계획 시작일이 지났는데 아직 Planned(미착수)
+  undated?: boolean;           // 일정 미정(백로그) — 미완 작업인데 계획 시작·종료가 비어 일정 지표에서 빠지는 것
   statuses: Set<WbsStatus>;    // 비어있으면 전체 통과
   assignees: Set<string>;      // 개인 단위. 비어있으면 전체 통과
   todayMs: number;             // Date.now() 기준 자정 ms (지연 비교용)
@@ -54,7 +55,28 @@ export function matchWbsItem(item: WbsItem, o: WbsFilterOpts): boolean {
     if (!item.startDate) return false;
     if (new Date(item.startDate).getTime() > o.todayMs) return false;
   }
+  if (o.undated && !isUndatedWbs(item)) return false;
   return true;
+}
+
+// 일정 미정(백로그) — 그룹이 아니고 끝나지 않았는데 계획 시작·종료 중 하나라도 비어 있는 작업.
+// 지연·임박·CPM 같은 일정 지표는 날짜가 있어야 계산되므로 이런 작업은 조용히 빠진다(GitHub #6-3) — 따로 모아 보여준다.
+// 그룹은 기간을 자손에서 파생하므로 대상이 아니다. 백엔드 WbsProgressDto.Undated 와 같은 정의.
+export function isUndatedWbs(item: WbsItem): boolean {
+  if (item.kind === 'Group' || isClosedWbs(item.status)) return false;
+  return !item.startDate || !item.endDate;
+}
+
+export function countUndated(items: WbsItem[]): number {
+  let n = 0;
+  const walk = (nodes: WbsItem[]) => {
+    for (const it of nodes) {
+      if (isUndatedWbs(it)) n++;
+      if (it.children?.length) walk(it.children);
+    }
+  };
+  walk(items);
+  return n;
 }
 
 // 중첩 트리를 깊이(depth) 와 함께 평탄화. 선행 작업 후보 등 전체 노드를 한 줄 목록으로
@@ -106,7 +128,7 @@ export function filterWbsTree(items: WbsItem[], o: WbsFilterOpts): WbsItem[] {
 }
 
 export function hasAnyFilter(o: WbsFilterOpts): boolean {
-  return !!o.kw || o.unassigned || o.late || o.overdueStart || o.statuses.size > 0 || o.assignees.size > 0;
+  return !!o.kw || o.unassigned || o.late || o.overdueStart || !!o.undated || o.statuses.size > 0 || o.assignees.size > 0;
 }
 
 // 트리 전체를 순회하며 담당자를 개인 단위로 쪼개 unique 정렬 반환 (표 필터 칩용).

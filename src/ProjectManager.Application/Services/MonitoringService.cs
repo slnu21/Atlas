@@ -161,14 +161,21 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
             .Where(w => !w.IsMilestone)
             .Join(db.Projects, w => w.ProjectId, p => p.Id, (w, p) => new { w, p })
             .ToListAsync();
+        var parentIds = await ParentIdsAsync();
         var wbsProgress = wbsRaw
             .GroupBy(x => new { x.p.Id, x.p.Name, x.p.Status })
             .Select(g =>
             {
-                var total = g.Count(x => x.w.Status != WbsStatus.Suspended); // 중단(종료)은 완료율 분모에서 제외
-                var done = g.Count(x => x.w.Status == WbsStatus.Done);
-                var pct = total == 0 ? 0.0 : Math.Round((double)done * 100.0 / total, 1);
-                return new WbsProgressDto(g.Key.Id, g.Key.Name, g.Key.Status, total, done, pct);
+                // 건수는 표시용(N/M), 완료율은 가중치(WbsWeight — 공수 → 영업일 → 1)로(#6-2). 중단은 분모 제외.
+                var counted = g.Where(x => x.w.Status != WbsStatus.Suspended).ToList();
+                var total = counted.Count;
+                var done = counted.Count(x => x.w.Status == WbsStatus.Done);
+                var wTotal = counted.Sum(x => WbsWeight.Of(x.w, parentIds.Contains(x.w.Id)));
+                var wDone = counted.Where(x => x.w.Status == WbsStatus.Done).Sum(x => WbsWeight.Of(x.w, parentIds.Contains(x.w.Id)));
+                // 일정 미정(백로그) — 미완인데 계획 시작·종료가 비어 일정 지표(지연·임박·CPM)에서 빠지는 작업 수(#6-3).
+                var undated = counted.Count(x => x.w.Status != WbsStatus.Done && (x.w.StartDate == null || x.w.EndDate == null));
+                return new WbsProgressDto(g.Key.Id, g.Key.Name, g.Key.Status, total, done,
+                    WbsWeight.Percent(wDone, wTotal), Math.Round(wTotal, 1), Math.Round(wDone, 1), undated);
             })
             // InProgress·Maintenance(활성) 먼저, 그 안에서 진행률 높은 순.
             .OrderBy(x => x.ProjectStatus == ProjectStatus.InProgress  ? 0
@@ -211,6 +218,10 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
         var rows = await activityRepo.GetCountsByProjectAsync(since, top);
         return rows.Select(r => new ActivityByProjectDto(r.ProjectId, r.ProjectName, r.Count));
     }
+
+    // 자식이 있는 WBS 항목 id — 가중치에서 '상위 작업'은 기간 가중을 쓰지 않기 위해(WbsWeight.Of hasChildren).
+    private async Task<HashSet<int>> ParentIdsAsync() =>
+        (await db.WbsItems.Where(w => w.ParentId != null).Select(w => w.ParentId!.Value).Distinct().ToListAsync()).ToHashSet();
 
     // === Phase 1: 개요 Risk Radar — 전 프로젝트의 마감 초과/임박 WBS + High Open 이슈 ===
     // ProjectService.GetDashboardAsync 의 RiskSignals 로직을 프로젝트 필터 없이 재현. 각 그룹 cap 20.
@@ -428,8 +439,9 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
 
         var leaf = await db.WbsItems
             .OnlyTasks()
-            .Select(w => new { w.ProjectId, w.Status, w.EndDate, w.IsMilestone, w.EstimateHours })
+            .Select(w => new { w.Id, w.ProjectId, w.Status, w.StartDate, w.EndDate, w.IsMilestone, w.EstimateHours })
             .ToListAsync();
+        var parentIds = await ParentIdsAsync();
         var issues = await db.Issues
             .Select(i => new { i.ProjectId, i.Status, i.DueDate })
             .ToListAsync();
@@ -444,9 +456,14 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
                 // 여기만 마일스톤을 분모에 넣고 있어서 같은 프로젝트가 두 화면에서 다른 진행률로 보였다.
                 // (demand·atRisk 는 아래에서 자체 술어를 쓰므로 cw 전체를 그대로 둔다.)
                 var cwWork = cw.Where(w => !w.IsMilestone).ToList();
-                var totalLeaf = cwWork.Count(w => w.Status != WbsStatus.Suspended); // 중단(종료)은 진행률 분모에서 제외
-                var done = cwWork.Count(w => w.Status == WbsStatus.Done);
-                var progress = totalLeaf > 0 ? (int)Math.Round(done * 100.0 / totalLeaf) : 0;
+                var counted = cwWork.Where(w => w.Status != WbsStatus.Suspended).ToList(); // 중단(종료)은 진행률 분모에서 제외
+                var totalLeaf = counted.Count;
+                var done = counted.Count(w => w.Status == WbsStatus.Done);
+                // 진행률은 가중치(#6-2) — 프로젝트별 진행률(GetChartsAsync)과 같은 정의.
+                double Weight(int id, double? est, DateTime? s, DateTime? e) => WbsWeight.Of(est, s, e, parentIds.Contains(id));
+                var wTotal = counted.Sum(w => Weight(w.Id, w.EstimateHours, w.StartDate, w.EndDate));
+                var wDone = counted.Where(w => w.Status == WbsStatus.Done).Sum(w => Weight(w.Id, w.EstimateHours, w.StartDate, w.EndDate));
+                var progress = (int)Math.Round(WbsWeight.Percent(wDone, wTotal));
                 var ci = issues.Where(i => pids.Contains(i.ProjectId)).ToList();
                 var openIssues = ci.Count(i => i.Status == IssueStatus.Open || i.Status == IssueStatus.InProgress);
                 var demand = cw.Where(w => w.Status != WbsStatus.Done && w.Status != WbsStatus.Suspended && w.EstimateHours.HasValue).Sum(w => w.EstimateHours!.Value);

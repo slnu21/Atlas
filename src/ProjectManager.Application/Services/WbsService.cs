@@ -298,9 +298,11 @@ public class WbsService(
     // 자기 자신을 포함한(inclusive) 자손 집계. 후위 순회로 한 번에 접는다 — 부모의 Rollup* 은
     // '자식들의 inclusive 집계를 합친 것' 이므로 자기 자신을 뺀 자손 전체(descendants-only)가 된다.
     // Group 은 이 값으로 표시하고, Task 는 '자식 진행' 보조 배지로 쓴다 (둘 다 self 제외라 의미가 일관).
+    // WTotal/WDone = 가중치(WbsWeight, 인일) 합 — 진행률은 이것으로(#6-2). 건수(Total/Done)는 상태 파생에만.
     private readonly record struct Rollup(
         int Total, int Done, int InProgress, int Waiting, int Suspended,
-        DateTime? Start, DateTime? End, double? Estimate);
+        DateTime? Start, DateTime? End, double? Estimate,
+        double WTotal = 0, double WDone = 0);
 
     private static WbsItemDto ToDto(WbsItem item, IEnumerable<WbsItem> all) => ToDtoRollup(item).Dto;
 
@@ -317,7 +319,8 @@ public class WbsService(
                     d.Total + c.Total, d.Done + c.Done, d.InProgress + c.InProgress,
                     d.Waiting + c.Waiting, d.Suspended + c.Suspended,
                     MinDate(d.Start, c.Start), MaxDate(d.End, c.End),
-                    AddEstimate(d.Estimate, c.Estimate));
+                    AddEstimate(d.Estimate, c.Estimate),
+                    d.WTotal + c.WTotal, d.WDone + c.WDone);
 
         // 부모는 자손 leaf 의 추정 합(저장 안 함, 표시용). 추정된 자손이 하나도 없으면 null.
         var rolled = kids is { Count: > 0 } ? d.Estimate : item.EstimateHours;
@@ -358,6 +361,11 @@ public class WbsService(
                     WbsStatus.Suspended => self with { Suspended = self.Suspended + 1 },
                     _ => self with { Total = self.Total + 1 },   // Planned
                 };
+            if (!item.IsMilestone && item.Status != WbsStatus.Suspended)
+            {
+                var w = WbsWeight.Of(item, hasChildren: kids is { Count: > 0 });
+                self = self with { WTotal = self.WTotal + w, WDone = self.WDone + (item.Status == WbsStatus.Done ? w : 0) };
+            }
             self = self with { Estimate = AddEstimate(self.Estimate, item.EstimateHours) };
         }
         self = self with
@@ -380,9 +388,9 @@ public class WbsService(
         return d.Waiting == open ? WbsStatus.Waiting : WbsStatus.Planned;
     }
 
-    // 0~1. 분모 = 자손 Task 중 마일스톤·중단 제외(Total 정의가 이미 그렇다). 분모 0 → null(표시 안 함).
+    // 0~1. 분모 = 자손 Task 중 마일스톤·중단 제외의 가중치 합(WbsWeight). 분모 0 → null(표시 안 함).
     private static double? RollupProgressOf(Rollup d) =>
-        d.Total > 0 ? (double)d.Done / d.Total : null;
+        d.WTotal > 0 ? d.WDone / d.WTotal : null;
 
     private static DateTime? MinDate(DateTime? a, DateTime? b) =>
         a is null ? b : b is null ? a : (a < b ? a : b);

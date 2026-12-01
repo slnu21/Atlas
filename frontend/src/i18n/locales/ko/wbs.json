@@ -21,6 +21,8 @@
     "lateTitle": "마감 지난 미완료",
     "overdueStart": "시작 지연",
     "overdueStartTitle": "계획 시작일이 지났는데 아직 미착수(예정)인 작업",
+    "undated": "일정 미정 {{count}}",
+    "undatedTitle": "끝나지 않았는데 계획 시작·종료일이 없는 작업(백로그). 지연·임박·임계경로 같은 일정 지표에서 빠집니다 — 날짜를 정하면 지표에 들어갑니다.",
     "filterAssignee": "담당자",
     "unassigned": "미할당",
     "filterView": "보기",

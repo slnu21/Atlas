@@ -169,7 +169,7 @@ export function WbsProgressCard({
         <p className="text-sm text-muted py-12 text-center">{t('monitoring:charts.noWbs')}</p>
       ) : (
         <ReactECharts
-          option={buildWbsProgressOption(data, colors)}
+          option={buildWbsProgressOption(data, colors, t)}
           style={{ height: CHART_HEIGHT }}
           onEvents={{
             click: (params: any) => {
@@ -461,7 +461,7 @@ function buildActivityByProjectOption(items: ActivityByProject[], ch: ChartColor
   };
 }
 
-function buildWbsProgressOption(data: MonitoringChartsData, ch: ChartColors) {
+function buildWbsProgressOption(data: MonitoringChartsData, ch: ChartColors, t: TFunction) {
   // 220px 컴팩트 — top 10 만.
   const items = data.wbsProgress.slice(0, 10);
   return {
@@ -473,7 +473,9 @@ function buildWbsProgressOption(data: MonitoringChartsData, ch: ChartColors) {
         const p = (params as any[])[0];
         const idx = p.dataIndex as number;
         const item = items[idx];
-        return `<b>${item.projectName}</b><br/>${item.done} / ${item.total} (${item.progressPercent}%)`;
+        // 완료율은 가중(공수·기간) 기준 — 건수(N/M)와 다를 수 있다. 일정 미정 작업은 경고로 덧붙인다(#6-2·#6-3).
+        const undated = item.undated ? `<br/><span style="color:${ch.ganttBarInProgress}">${t('monitoring:wbsProgress.undated', { count: item.undated })}</span>` : '';
+        return `<b>${item.projectName}</b><br/>${t('monitoring:wbsProgress.tooltip', { done: item.done, total: item.total, pct: item.progressPercent })}${undated}`;
       },
       backgroundColor: ch.tooltipBg, borderColor: ch.tooltipBorder,
       textStyle: { color: ch.tooltipText },

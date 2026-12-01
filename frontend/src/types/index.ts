@@ -530,9 +530,12 @@ export interface WbsProgress {
   projectId: number;
   projectName: string;
   projectStatus: ProjectStatus;
-  total: number;
+  total: number;        // 건수(표시용 N/M)
   done: number;
-  progressPercent: number;
+  progressPercent: number; // 가중 완료율(공수 → 영업일 → 1, #6-2)
+  weightTotal?: number;    // 가중치 합(인일)
+  weightDone?: number;
+  undated?: number;        // 일정 미정(미완인데 계획 시작·종료 없음) 건수 — 일정 지표에서 빠짐(#6-3)
 }
 
 // 상태 분포 위젯의 우측 리스트 — 도넛 옆에 프로젝트별 진행률·마감 표시.

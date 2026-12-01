@@ -18,10 +18,14 @@ export function OverviewKpiCard({
   const ps = charts?.projectStatus;
   // maintenance 를 빼먹으면 '총 프로젝트' 가 실제보다 적게 나온다 — ProjectStatusBreakdown 은 5개 상태를 모두 싣는다.
   const total = ps ? ps.planned + ps.waiting + ps.inProgress + ps.done + ps.maintenance : 0;
-  const wbsProg = charts?.wbsProgress ?? [];
-  const avgProgress = wbsProg.length
-    ? Math.round(wbsProg.reduce((s, w) => s + w.progressPercent, 0) / wbsProg.length)
-    : 0;
+  // 진행 중(완료 아닌) 프로젝트 전체의 가중 진척 — 예전엔 프로젝트별 % 를 단순 평균해 프로젝트 크기를 무시했고
+  // 완료 프로젝트(100%)까지 섞여 부풀었다(#6-2). 가중치 합이 없으면(구 서버) 단순 평균으로 폴백.
+  const wbsProg = (charts?.wbsProgress ?? []).filter((w) => w.projectStatus !== 'Done');
+  const wTotal = wbsProg.reduce((s, w) => s + (w.weightTotal ?? 0), 0);
+  const wDone = wbsProg.reduce((s, w) => s + (w.weightDone ?? 0), 0);
+  const avgProgress = wTotal > 0
+    ? Math.round((wDone / wTotal) * 100)
+    : wbsProg.length ? Math.round(wbsProg.reduce((s, w) => s + w.progressPercent, 0) / wbsProg.length) : 0;
   const openIssueCount = openIssues.reduce((n, p) => n + p.issues.length, 0);
 
   const tiles: { icon: React.ReactNode; label: string; value: string; tone?: string }[] = [
