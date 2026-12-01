@@ -1813,6 +1813,7 @@ export function WbsPage() {
             onDateChanged={handleDateChanged}
             collapsed={collapsed}
             setCollapsed={setCollapsed}
+            projectName={project?.name}
           />
         </Card>
       ) : items.length === 0 ? (

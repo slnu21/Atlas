@@ -54,6 +54,7 @@ function Harness() {
       <GanttChart
         items={[group]}
         projectId={1}
+        projectName="E2E 샘플"
         onDoubleClick={() => {}}
         onItemsChanged={() => {}}
         filterStatuses={new Set()}
