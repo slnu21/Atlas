@@ -18,6 +18,7 @@ import { sortSiblings } from '../../utils/wbsSort';
 import { spanOf } from '../../utils/wbsSpan';
 import { wbsProgressOf } from '../../utils/wbsProgress';
 import { Button } from '../../components/ui';
+import { arrowHead, linkRoute, type Box } from './ganttLinks';
 
 /* ============================================================================
  * 데이터 평탄화 — 트리 보존 + 형제 내 정렬 + 접힘 처리 + 부모 막대 자동 계산
@@ -33,6 +34,19 @@ interface GanttRow {
   effEnd?: number;
   /** 부모이면서 자식 합산 범위로 그리는 막대인지(=얇은 음영 표시). */
   isParentBar: boolean;
+}
+
+type BarKind = 'bar' | 'parent' | 'milestone';
+
+/** 행의 막대가 그려진 픽셀 상자 — 연결선이 붙는 자리. 마일스톤은 종료일 중심 마름모의 외접 상자. */
+function barBox(api: any, rowIdx: number, start: number, end: number, kind: BarKind): Box | null {
+  const s = api.coord([start, rowIdx]);
+  const e = api.coord([end, rowIdx]);
+  if (!s || !e) return null;
+  const y = s[1];
+  if (kind === 'milestone') return { x: e[0] - MILESTONE_R, y: y - MILESTONE_R, w: MILESTONE_R * 2, h: MILESTONE_R * 2 };
+  const h = kind === 'parent' ? PARENT_BAR_H : BAR_H;
+  return { x: s[0], y: y - h / 2, w: Math.max(e[0] - s[0], 2), h };
 }
 
 function flattenForGantt(items: WbsItem[], collapsed: Set<number>): GanttRow[] {
@@ -140,6 +154,11 @@ function progressBarGroup(
  * ==========================================================================*/
 
 const ROW_HEIGHT = 32;
+/** 막대 높이 — 막대 렌더와 연결선 앵커(barBox)가 같은 값을 써야 선이 막대 끝에 붙는다. */
+const BAR_H = 16;
+const PARENT_BAR_H = 5;
+/** 마일스톤 마름모 반경(종료일 중심). */
+const MILESTONE_R = 8;
 const TOP_PAD = 28;     // ECharts grid.top 과 동일
 const BOTTOM_PAD = 70;  // grid.bottom (dataZoom slider 공간 포함)
 const LABEL_WIDTH = 280;
@@ -673,21 +692,30 @@ export function GanttChart({
     })
     .filter((d): d is NonNullable<typeof d> => d !== null);
 
-  // 의존성 화살표 데이터 — 양 끝점이 모두 보이는 행이고 날짜가 있을 때만. value=[predIdx, predEnd, succIdx, succStart].
+  // 의존성 연결선 데이터 — 양 끝이 모두 보이는 행이고 날짜가 있을 때만.
+  // value=[predIdx, predStart, predEnd, succIdx, succStart, succEnd] 는 축 범위용, 그리기는 depEdges[dataIndex] 메타로.
   const rowIndexById = new Map<number, number>();
-  const rowEff = new Map<number, { start?: number; end?: number }>();
-  rows.forEach((r, i) => { rowIndexById.set(r.item.id, i); rowEff.set(r.item.id, { start: r.effStart, end: r.effEnd }); });
+  rows.forEach((r, i) => rowIndexById.set(r.item.id, i));
+  const barKindOf = (r: GanttRow): BarKind => (r.isParentBar ? 'parent' : r.item.isMilestone ? 'milestone' : 'bar');
   const depEdges = (dependencies ?? [])
     .map((d) => {
       const pi = rowIndexById.get(d.predecessorId);
       const si = rowIndexById.get(d.successorId);
       if (pi == null || si == null) return null;
-      const pe = rowEff.get(d.predecessorId)?.end;
-      const ss = rowEff.get(d.successorId)?.start;
-      if (pe == null || ss == null) return null;
-      return { value: [pi, pe, si, ss] };
+      const p = rows[pi];
+      const s = rows[si];
+      if (p.effStart == null || p.effEnd == null || s.effStart == null || s.effEnd == null) return null;
+      return {
+        value: [pi, p.effStart, p.effEnd, si, s.effStart, s.effEnd],
+        type: d.type,
+        predKind: barKindOf(p),
+        succKind: barKindOf(s),
+        // 양 끝이 모두 임계경로면 임계 연결로 칠한다.
+        critical: !!(criticalIds?.has(d.predecessorId) && criticalIds?.has(d.successorId)),
+        dim: filterDim(p.item) || filterDim(s.item),
+      };
     })
-    .filter((d): d is { value: number[] } => d !== null);
+    .filter((d): d is NonNullable<typeof d> => d !== null);
 
   // 기준선 고스트 막대 데이터 — 토글 ON 일 때만. value=[idx, baselineStartMs, baselineEndMs].
   const baselineData = (showBaseline ? rows : [])
@@ -836,29 +864,27 @@ export function GanttChart({
         },
         data: actualData,
       },
-      // 의존성 화살표 — 선행 막대 끝 → 후행 막대 시작(엘보 + 화살촉). graphic 채널과 분리(별도 series)라 hover/drag 와 충돌 없음.
+      // 의존성 연결선 — 유형(FS/SS/FF/SF)별로 붙는 쪽이 다르고, 경로·화살촉 방향은 ganttLinks.ts(Cairn 이식).
+      // 선은 막대 밑(z 3), 화살촉은 막대 위(z 6) — 지나가는 선은 막대에 가려도 화살촉은 항상 보인다.
+      // graphic 채널과 분리(별도 series)라 hover/drag 와 충돌 없음.
       {
         type: 'custom',
         silent: true,
-        encode: { x: [1, 3], y: [0, 2] },
-        renderItem: (_: any, api: any) => {
-          const predIdx = api.value(0);
-          const predEnd = api.value(1);
-          const succIdx = api.value(2);
-          const succStart = api.value(3);
-          const p0 = api.coord([predEnd, predIdx]);   // 선행 막대 오른쪽 중심
-          const p1 = api.coord([succStart, succIdx]); // 후행 막대 왼쪽 중심
-          if (!p0 || !p1) return null;
-          const pad = 9;
-          const elbowX = p0[0] + pad;
-          const ax = p1[0]; const ay = p1[1];
-          const line = colors.mutedBar;
+        encode: { x: [1, 2, 4, 5], y: [0, 3] },
+        renderItem: (params: any, api: any) => {
+          const e = depEdges[params.dataIndex];
+          if (!e) return null;
+          const from = barBox(api, e.value[0], e.value[1], e.value[2], e.predKind);
+          const to = barBox(api, e.value[3], e.value[4], e.value[5], e.succKind);
+          if (!from || !to) return null;
+          const route = linkRoute(from, to, e.type, ROW_HEIGHT);
+          const color = e.critical ? colors.ganttBarCritical : colors.mutedBar;
+          const opacity = e.dim ? 0.25 : e.critical ? 0.9 : 1;
           return {
             type: 'group',
-            z: 2,
             children: [
-              { type: 'polyline', shape: { points: [[p0[0], p0[1]], [elbowX, p0[1]], [elbowX, ay], [ax, ay]] }, style: { stroke: line, lineWidth: 1, fill: 'none' }, silent: true },
-              { type: 'polygon', shape: { points: [[ax, ay], [ax - 6, ay - 4], [ax - 6, ay + 4]] }, style: { fill: line }, silent: true },
+              { type: 'path', z: 3, shape: { pathData: route.d }, style: { stroke: color, lineWidth: e.critical ? 1.5 : 1.2, fill: 'none', opacity }, silent: true },
+              { type: 'polygon', z: 6, shape: { points: arrowHead(route) }, style: { fill: color, opacity }, silent: true },
             ],
           };
         },
@@ -884,7 +910,7 @@ export function GanttChart({
 
           if (kind === 'milestone') {
             const cx = x1;
-            const size = 8;
+            const size = MILESTONE_R;
             return {
               type: 'polygon',
               shape: {
@@ -900,7 +926,7 @@ export function GanttChart({
             };
           }
           if (kind === 'parent') {
-            const h = 5;
+            const h = PARENT_BAR_H;
             const barW = Math.max(x1 - x0, 2);
             if (progress >= 0)
               return progressBarGroup(x0, y, barW, h, progress, color, baseOpacity, critStroke, 1, colors.axisText);
@@ -912,7 +938,7 @@ export function GanttChart({
             };
           }
           // 일반 막대 — 호버 핸들은 graphic API 가 별도로 그린다 (showHandles).
-          const h = 16;
+          const h = BAR_H;
           const barW = Math.max(x1 - x0, 2);
           if (progress >= 0)
             return progressBarGroup(x0, y, barW, h, progress, color, baseOpacity, critStroke, 4, colors.axisText);
