@@ -44,6 +44,19 @@
     "message": "Delete this project? All child data — WBS, meetings, change log, etc. — will be deleted too, and this can't be undone.",
     "confirm": "Delete"
   },
+  "openWork": {
+    "title": "Some tasks are still open",
+    "desc": "This project still has {{count}} unfinished tasks. Choose what to do with them before completing the project.",
+    "more": "and {{count}} more",
+    "noDate": "No due date",
+    "complete": "Mark all as done",
+    "completeHint": "Their completion date is set to the project's completion date.",
+    "suspend": "Mark all as suspended",
+    "suspendHint": "Closed without finishing. They're also left out of the completion rate.",
+    "keep": "Leave as is",
+    "keepHint": "Task statuses stay unchanged. Tasks of completed projects don't appear in attention or risk lists.",
+    "confirm": "Complete project"
+  },
   "importModal": {
     "title": "Choose a project to import",
     "desc": "Pick one project from the backup zip to add to your current data as a new project. The resource master isn't imported; issue assignees are matched automatically by email.",

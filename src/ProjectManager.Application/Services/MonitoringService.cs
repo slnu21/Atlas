@@ -222,8 +222,9 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
 
         // !IsMilestone — 마일스톤은 0 기간 표식이라 '지연 작업' 이 아니다. AttentionService 의 overdue/dueSoon 카운트는
         // 이미 마일스톤을 빼고 있었는데 여기만 안 빼서, 주의 피드 배지 숫자와 Risk Radar 리스트 길이가 어긋났다.
+        // 완료 프로젝트에 남은 작업·이슈는 제외 — 주의 피드(AttentionService)와 같은 기준.
         var wbs = await db.WbsItems
-            .OnlyTasks().OnlyOpen()
+            .OnlyTasks().OnlyOpen().InActiveProjects(db.Projects)
             .Where(w => !w.IsMilestone && w.EndDate.HasValue && w.EndDate.Value.Date <= dueSoonCutoff)
             .Join(db.Projects, w => w.ProjectId, p => p.Id, (w, p) => new { w, p })
             .OrderBy(x => x.w.EndDate)
@@ -245,6 +246,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
                     && (i.Status == IssueStatus.Open || i.Status == IssueStatus.InProgress))
                 .Include(i => i.AssigneeResource)
                 .Join(db.Projects, i => i.ProjectId, p => p.Id, (i, p) => new { i, p })
+                .Where(x => x.p.Status != ProjectStatus.Done)
                 .OrderBy(x => x.i.DueDate ?? DateTime.MaxValue)
                 .Take(cap)
                 .ToListAsync())

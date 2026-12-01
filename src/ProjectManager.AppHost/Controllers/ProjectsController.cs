@@ -29,8 +29,28 @@ public class ProjectsController(ProjectService svc) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateProjectDto dto) =>
-        await svc.UpdateAsync(id, dto) is { } updated ? Ok(updated) : NotFound();
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateProjectDto dto)
+    {
+        try
+        {
+            return await svc.UpdateAsync(id, dto) is { } updated ? Ok(updated) : NotFound();
+        }
+        catch (ProjectOpenWorkException ex)
+        {
+            // 미완 작업이 남은 채 완료 전환 — 클라이언트가 처리 방법(openWork)을 골라 다시 보낸다.
+            return Conflict(new { error = ex.Message, code = "open_work", openWork = ex.Summary });
+        }
+    }
+
+    // 미완 WBS 작업 요약 — 완료 전환 전에 화면이 확인용으로 묻는다.
+    [HttpGet("{id:int}/open-work")]
+    public async Task<IActionResult> GetOpenWork(int id) =>
+        await svc.GetByIdAsync(id) is null ? NotFound() : Ok(await svc.GetOpenWorkAsync(id));
+
+    // 미완 작업 일괄 정리(완료/중단) — 이미 완료된 프로젝트에 남은 작업을 정리할 때도 쓴다.
+    [HttpPost("{id:int}/open-work/close")]
+    public async Task<IActionResult> CloseOpenWork(int id, [FromQuery] OpenWorkAction action) =>
+        await svc.GetByIdAsync(id) is null ? NotFound() : Ok(await svc.CloseOpenWorkAsync(id, action));
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id) =>

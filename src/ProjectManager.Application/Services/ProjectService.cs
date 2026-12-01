@@ -139,11 +139,72 @@ public class ProjectService(
         return ToDto(await projectRepo.CreateAsync(project));
     }
 
+    // 미완 WBS 작업 = 집계 대상(그룹 제외) 중 완료·중단이 아닌 것. 지표와 같은 술어(WbsPredicates)를 쓴다.
+    private IQueryable<WbsItem> OpenWorkQuery(int projectId) =>
+        db.WbsItems.Where(w => w.ProjectId == projectId).OnlyTasks().OnlyOpen();
+
+    public async Task<OpenWorkSummaryDto> GetOpenWorkAsync(int projectId)
+    {
+        var q = OpenWorkQuery(projectId);
+        var count = await q.CountAsync();
+        var items = await q
+            .OrderBy(w => w.EndDate == null).ThenBy(w => w.EndDate).ThenBy(w => w.SortOrder)
+            .Take(10)
+            .Select(w => new OpenWorkItemDto(w.Id, w.Name, w.Status, w.EndDate, w.Assignee))
+            .ToListAsync();
+        return new OpenWorkSummaryDto(count, items);
+    }
+
+    // 미완 작업 일괄 정리. 업무일지에는 남기지 않는다 — 정리는 '오늘 한 일'이 아니다(활동 기록은 인터셉터가 남김).
+    public async Task<CloseOpenWorkResultDto> CloseOpenWorkAsync(int projectId, OpenWorkAction action, DateTime? completedDate = null)
+    {
+        if (action == OpenWorkAction.Keep) return new CloseOpenWorkResultDto(action, 0);
+        var items = await OpenWorkQuery(projectId).ToListAsync();
+        var stamp = (completedDate ?? DateTime.Today).Date;
+        foreach (var w in items)
+        {
+            if (action == OpenWorkAction.Complete)
+            {
+                w.Status = WbsStatus.Done;
+                w.CompletedDate ??= stamp;
+            }
+            else
+            {
+                w.Status = WbsStatus.Suspended;
+            }
+        }
+        await db.SaveChangesAsync();
+        return new CloseOpenWorkResultDto(action, items.Count);
+    }
+
+    /// <summary>
+    /// 완료(Done)로 바뀌는데 미완 작업이 남아 있으면 dto.OpenWork 가 필요하다 — 없으면 ProjectOpenWorkException.
+    /// 지정돼 있으면 작업 정리와 프로젝트 갱신을 한 트랜잭션으로 묶는다.
+    /// </summary>
     public async Task<ProjectDto?> UpdateAsync(int id, UpdateProjectDto dto)
     {
         var project = await projectRepo.GetByIdAsync(id);
         if (project is null) return null;
         var wasDone = project.Status == ProjectStatus.Done;
+
+        if (!wasDone && dto.Status == ProjectStatus.Done)
+        {
+            var summary = await GetOpenWorkAsync(id);
+            if (summary.Count > 0)
+            {
+                if (dto.OpenWork is null) throw new ProjectOpenWorkException(summary);
+                await using var tx = await db.Database.BeginTransactionAsync();
+                await CloseOpenWorkAsync(id, dto.OpenWork.Value, dto.CompletedDate ?? DateTime.Today);
+                var updated = await ApplyUpdateAsync(project, dto, wasDone);
+                await tx.CommitAsync();
+                return updated;
+            }
+        }
+        return await ApplyUpdateAsync(project, dto, wasDone);
+    }
+
+    private async Task<ProjectDto> ApplyUpdateAsync(Project project, UpdateProjectDto dto, bool wasDone)
+    {
         project.Name = dto.Name;
         project.Category = dto.Category ?? string.Empty;
         project.Description = dto.Description;

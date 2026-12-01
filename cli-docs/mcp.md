@@ -37,13 +37,13 @@ claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
 기본 `claude-code-mcp` — 활동 페이지에서 CLI(`claude-code`)와 분리 추적.
 
 ## 검증
-Claude Code 재시작 후 `/mcp` → `atlas` connected + **74 tools**.
+Claude Code 재시작 후 `/mcp` → `atlas` connected + **81 tools**.
 
-## 도구 목록 (74개 — CLI verb 와 대응)
+## 도구 목록 (81개 — CLI verb 와 대응)
 
 | 도구 군 | 개수 | 비고 |
 |---|---|---|
-| `atlas_project_*` (list/get/create/update/delete) | 5 | list 에 상태·기간·구분 필터 + 셰이핑 |
+| `atlas_project_*` (list/get/create/update/delete/open_work/close_open_work) | 7 | list 에 상태·기간·구분 필터 + 셰이핑. update 의 `openWork` — Done 전환 시 남은 미완 작업 처리(Keep/Complete/Suspend, 생략 시 오류). [`project.md`](./project.md) |
 | `atlas_issue_*` | 5 | list 에 statuses/open/priorities/assignee/기한/overdue/keyword + 셰이핑 |
 | `atlas_wbs_*` (+ move, **context**) | 7 | list 필터·평면. **`atlas_wbs_context`** = 작업 종합 컨텍스트 한 방 |
 | `atlas_template_*` (+ apply/from_project) | 7 | nodesJson 트리 |

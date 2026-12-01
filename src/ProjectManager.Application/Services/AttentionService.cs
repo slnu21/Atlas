@@ -16,8 +16,10 @@ public class AttentionService(AppDbContext db, CapacityService capacity, Monitor
         var milestoneHorizon = today.AddDays(30);
 
         // 집계 대상(그룹 제외) · 미완 WBS 기준. 여러 CountAsync 가 이 IQueryable 을 재사용한다.
-        var leafOpen = db.WbsItems.OnlyTasks().OnlyOpen();
-        var openIssues = db.Issues.Where(i => i.Status == IssueStatus.Open || i.Status == IssueStatus.InProgress);
+        // 완료 프로젝트에 남은 작업·이슈는 '지금 봐야 할 것'이 아니다 — 제외.
+        var leafOpen = db.WbsItems.OnlyTasks().OnlyOpen().InActiveProjects(db.Projects);
+        var openIssues = db.Issues.Where(i => (i.Status == IssueStatus.Open || i.Status == IssueStatus.InProgress)
+            && db.Projects.Any(p => p.Id == i.ProjectId && p.Status != ProjectStatus.Done));
 
         var overdue = await leafOpen.CountAsync(w => !w.IsMilestone && w.EndDate != null && w.EndDate.Value < today)
             + await openIssues.CountAsync(i => i.DueDate != null && i.DueDate.Value < today);
