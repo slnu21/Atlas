@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { ChevronLeft, ChevronRight, CalendarDays, Search, ListPlus, LayoutList } from 'lucide-react';
 import { worklogApi } from '../api/worklog';
 import { Button, Card, Spinner, DirtyDot, inputClass } from '../components/ui';
-import { applyTextareaTab } from '../utils/textareaTab';
+import { markdownEditHandlers } from '../utils/markdownTextarea';
 import { useGlobalShortcut } from '../hooks/useGlobalShortcut';
 import { WeeklyMonitoringModal } from './worklog/WeeklyMonitoringModal';
 import type { WorkLog } from '../types';
@@ -413,7 +413,7 @@ function EditablePreviewField({
           ref={textareaRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => applyTextareaTab(e, onChange)}
+          {...markdownEditHandlers(onChange)}
           onBlur={() => {
             lastSavedRef.current = value;
             onBlur();

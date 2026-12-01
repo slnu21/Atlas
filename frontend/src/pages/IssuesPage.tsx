@@ -20,7 +20,7 @@ import { useIssueColumns } from '../hooks/useIssueColumns';
 import { issueStatusBadge, issuePriorityBadge } from '../utils/statusMaps';
 import { customSortKey, makeIssueComparator, nextSort, type IssueSort, type IssueSortKey } from '../utils/issueSort';
 import { loadIssueSort, saveIssueSort } from '../utils/issueSortStore';
-import { applyTextareaTab } from '../utils/textareaTab';
+import { markdownEditHandlers } from '../utils/markdownTextarea';
 import { toIsoDate } from '../utils/wbsSpan';
 import { useHighlightFromQuery } from '../hooks/useHighlightFromQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
@@ -967,7 +967,7 @@ function DescriptionField({ value, onSave }: { value: string; onSave: (next: str
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => applyTextareaTab(e, setDraft)}
+          {...markdownEditHandlers(setDraft)}
           onFocus={() => setEditing(true)}
           onBlur={() => { setEditing(false); if (draft !== value) onSave(draft); }}
           className={`${inputClass} font-mono resize-none h-[14rem] overflow-auto`}

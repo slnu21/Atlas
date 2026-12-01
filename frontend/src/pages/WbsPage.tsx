@@ -20,7 +20,7 @@ import { changeLogsApi } from '../api/changelogs';
 import { Button, Card, Modal, Badge, BadgeMenu, EmptyState, Skeleton, DirtyDot, FormField, inputClass, inputClassSm } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { AssigneeTagInput } from '../components/AssigneeTagInput';
-import { applyTextareaTab } from '../utils/textareaTab';
+import { markdownEditHandlers } from '../utils/markdownTextarea';
 import {
   collectAncestorIds, collectCollapsibleIds, collectDescendantIds, collectMatchedIds, filterWbsTree, findItem, findItemName, flattenWbsTree,
   applySortOrderPatchesLocal, hasAnyFilter, uniqueAssigneesSplit, isGroupWbs, type WbsFilterOpts,
@@ -467,7 +467,7 @@ function WbsItemForm({
                   <textarea
                     value={form.notes}
                     onChange={(e) => set('notes', e.target.value)}
-                    onKeyDown={(e) => applyTextareaTab(e, (next) => set('notes', next))}
+                    {...markdownEditHandlers((next) => set('notes', next))}
                     onFocus={() => setNotesEditing(true)}
                     onBlur={() => setNotesEditing(false)}
                     className={`${inputClass} resize-none font-mono flex-1 min-h-0`}
