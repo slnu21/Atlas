@@ -140,7 +140,8 @@ function ChangeLogForm({ projectId, initial, issues, wbsItems, onRefreshIssues, 
 }) {
   const { t } = useTranslation();
   const [date, setDate] = useState(initial?.date?.slice(0, 10) ?? new Date().toISOString().slice(0, 10));
-  const [content, setContent] = useState(initial?.content ?? '');
+  // 새 변경이력은 방향 전환 본문 템플릿(요약/변경 전/변경 후/사유/영향)으로 시작 — GitHub #5.
+  const [content, setContent] = useState(initial?.content ?? (initial ? '' : t('changelog:form.template')));
   const [impact, setImpact] = useState<ImpactLevel>(initial?.impact ?? 'Low');
   const [otherLinks, setOtherLinks] = useState<string>(
     initial ? extractOtherLinks(initial.relatedDocLinks).join('\n') : ''
@@ -162,7 +163,7 @@ function ChangeLogForm({ projectId, initial, issues, wbsItems, onRefreshIssues, 
   // dirty 가드 — 모달 닫기 시 변경 손실 확인. [서버 값 보기] 시 setInitialSnapshot 으로 새 기준 적용.
   const [initialSnapshot, setInitialSnapshot] = useState(() => JSON.stringify({
     date: initial?.date?.slice(0, 10) ?? new Date().toISOString().slice(0, 10),
-    content: initial?.content ?? '',
+    content: initial?.content ?? (initial ? '' : t('changelog:form.template')),
     impact: initial?.impact ?? 'Low',
     otherLinks: initial ? extractOtherLinks(initial.relatedDocLinks).join('\n') : '',
     selectedMeetings: initial ? extractMeetingIds(initial.relatedDocLinks) : [],
@@ -593,6 +594,8 @@ export function ChangeLogsPage() {
           </Button>
         }
       />
+      {/* 무엇을 쓰는 곳인지 — 작업 완료 기록이 쌓여 커밋 로그처럼 되던 것을 막는다(GitHub #5). */}
+      <p className="text-xs text-muted -mt-2">{t('changelog:intent')}</p>
 
       {loading && (
         <Card padding="spacious">

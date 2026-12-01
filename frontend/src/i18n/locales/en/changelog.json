@@ -1,6 +1,7 @@
 {
   "title": "Change log",
   "newBtn": "Add entry",
+  "intent": "Record major changes from the project's original direction here — scope or goal changes, schedule re-baselining, design pivots. Finished work goes to the work log (task status and subtasks); design notes and access info go to Work info.",
   "searchPlaceholder": "Search content / author / doc links…",
   "tab": { "changelog": "Change log", "git": "Git history" },
   "chart": { "caption": "Changes per day (by impact)", "countAxis": "Count" },
@@ -16,7 +17,7 @@
   "empty": {
     "titleNone": "No change log entries.",
     "titleFiltered": "No matching change log entries.",
-    "descNone": "Start with the 'Add entry' button at the top right.",
+    "descNone": "No direction changes yet. When scope, goals or the schedule baseline change, record it with 'Add entry'.",
     "descAdjust": "Try adjusting the search or impact filter."
   },
   "card": {
@@ -48,7 +49,8 @@
     "meetingSearch": "Search meetings (topic/date)",
     "noMeetings": "No meetings.",
     "noSearchResult": "No results",
-    "content": "Change content (markdown supported, rendered on blur)",
+    "content": "Change — summary / before / after / reason / impact (markdown, rendered on blur)",
+    "template": "Summary: \n\n## Before\n\n\n## After\n\n\n## Reason\n\n\n## Impact\n",
     "conflictToast": "Saved elsewhere first. Use [View server value] to check the latest.",
     "viewServer": "View server value",
     "serverFetched": "Fetched the server value. Edit again and save."

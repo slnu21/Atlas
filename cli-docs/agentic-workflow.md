@@ -46,19 +46,26 @@ atlas-cli wbs context --id <wbsId>
 
 ```powershell
 atlas-cli wbs update --id <wbsId> --status Done                       # 진행상태 변경(완료 시 업무일지 자동 기록)
-atlas-cli changelog create --project <pid> --date 2026-06-07 `        # 무엇을 했는지 기록
-  --content-file change.md --impact Medium --source-wbs <wbsId>       # 출처를 작업에 연결
+atlas-cli wbs subtask add --wbs <wbsId> --title "API 응답 캐시"       # 굵직한 세부 단계(선택)
+atlas-cli wbs subtask done --id <subtaskId>                           #  → 업무일지에 (세부) 줄
 # 관련 이슈가 있었다면:
 atlas-cli issue update --id <issueId> --status Resolved
 ```
-`--source-wbs` 로 남긴 변경이력은 다음 번 `wbs context --id <wbsId>` 의 `sourceChangeLogs` 에 자동으로 누적된다 — 작업 이력이 작업에 붙는다.
+**무엇을 했는지는 업무일지가 받는다**(상태·서브태스크). 오래 참조할 설계 기록·접속 정보는 업무정보(`devinfo create`)로.
+**변경이력은 이 작업이 프로젝트 방향을 바꿨을 때만** — 예: 범위 추가/삭제, 목표 변경, 일정 기준 재설정, 설계 방향 전환:
+```powershell
+atlas-cli changelog create --project <pid> --date 2026-06-07 --impact High `
+  --content-file direction.md --source-wbs <wbsId>   # 본문: 변경 전 / 변경 후 / 사유 / 영향
+```
+`--source-wbs` 로 남긴 변경이력은 다음 번 `wbs context --id <wbsId>` 의 `sourceChangeLogs` 에 누적된다.
 
 ## 5. 관리자(사용자) 확인
 
 ```powershell
 atlas-cli wbs list --project <pid> --open --brief          # 남은 일
 atlas-cli issue list --project <pid> --open --count        # 미해결 이슈 수
-atlas-cli changelog list --project <pid> --from 2026-06-01  # 최근 진행
+atlas-cli worklog week --project <pid>                     # 이번 주 한 일(업무일지)
+atlas-cli changelog list --project <pid> --from 2026-06-01  # 방향 전환 기록
 ```
 또는 Atlas GUI 로 같은 데이터를 본다(CLI/MCP/GUI 동일 DB, 다음 새로고침 반영).
 
