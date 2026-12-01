@@ -5,6 +5,8 @@
 **/dist/
 **/node_modules/
 **/.vite/
+# frontend/e2e/*.mjs 의 기본 스크린샷 출력
+**/e2e-out/
 
 # WebService 정적 파일 — 지금은 아무도 채우지 않는다(레거시 경로).
 # `npm run build` 는 frontend/dist/ 로만 뱉고, publish 의 PublishFrontend 타겟은 그걸 publish/wwwroot/ 로 복사한다.
