@@ -88,7 +88,9 @@ public static class ProjectTools
         decimal? budget = null,
         string? participants = null, string? deliverables = null, string? relatedLinks = null,
         [Description("git 저장소 경로 (미지정 시 기존 값 유지)")] string? gitRepoPath = null,
-        [Description("완료일(실적) YYYY-MM-DD — Done 전환 시 자동, 직접 보정 가능")] DateTime? completedDate = null)
+        [Description("완료일(실적) YYYY-MM-DD — Done 전환 시 자동, 직접 보정 가능")] DateTime? completedDate = null,
+        [Description("Done 전환 시 남은 미완 작업 처리: Keep(그대로)|Complete(일괄 완료)|Suspend(일괄 중단). 미완 작업이 있는데 생략하면 오류 — 먼저 atlas_project_open_work 로 확인하고 사용자에게 물을 것")]
+        OpenWorkAction? openWork = null)
     {
         var existing = await svc.GetByIdAsync(id)
             ?? throw new InvalidOperationException($"Project {id} 없음");
@@ -105,7 +107,24 @@ public static class ProjectTools
             Deliverables: deliverables ?? existing.Deliverables,
             RelatedLinks: relatedLinks ?? existing.RelatedLinks,
             GitRepoPath: gitRepoPath ?? existing.GitRepoPath,
-            CompletedDate: completedDate ?? existing.CompletedDate)));
+            CompletedDate: completedDate ?? existing.CompletedDate,
+            OpenWork: openWork)));
+    }
+
+    [McpServerTool(Name = "atlas_project_open_work"),
+     Description("프로젝트의 미완 WBS 작업 요약(그룹 제외, 완료·중단 아님) — 건수 + 마감일 순 최대 10건. 프로젝트를 Done 으로 바꾸기 전 확인용")]
+    public static async Task<string> OpenWork(ProjectService svc, int id)
+    {
+        if (await svc.GetByIdAsync(id) is null) throw new InvalidOperationException($"Project {id} 없음");
+        return McpJson.Serialize(await svc.GetOpenWorkAsync(id));
+    }
+
+    [McpServerTool(Name = "atlas_project_close_open_work"),
+     Description("미완 WBS 작업 일괄 정리 — Complete(일괄 완료)|Suspend(일괄 중단). 이미 완료된 프로젝트에 남은 작업 정리용. 업무일지에는 남기지 않는다")]
+    public static async Task<string> CloseOpenWork(ProjectService svc, int id, OpenWorkAction action)
+    {
+        if (await svc.GetByIdAsync(id) is null) throw new InvalidOperationException($"Project {id} 없음");
+        return McpJson.Serialize(await svc.CloseOpenWorkAsync(id, action));
     }
 
     [McpServerTool(Name = "atlas_project_delete"),

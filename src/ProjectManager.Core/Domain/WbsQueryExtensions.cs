@@ -17,4 +17,9 @@ public static class WbsQueryExtensions
 
     // 미완(잔여)만 — 완료·중단 제외.
     public static IQueryable<WbsItem> OnlyOpen(this IQueryable<WbsItem> q) => q.Where(WbsPredicates.OpenExpr);
+
+    // 완료(Done)된 프로젝트의 작업 제외 — '지금 봐야 할 것'(주의 피드·위험 목록)용.
+    // 완료 프로젝트에 남은 미완 작업이 지연으로 계속 잡히던 문제(GitHub #6-4). 진행률 등 집계 지표에는 쓰지 않는다.
+    public static IQueryable<WbsItem> InActiveProjects(this IQueryable<WbsItem> q, IQueryable<Project> projects) =>
+        q.Where(w => projects.Any(p => p.Id == w.ProjectId && p.Status != ProjectStatus.Done));
 }

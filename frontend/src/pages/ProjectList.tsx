@@ -13,10 +13,11 @@ import { Button, Card, Modal, Badge, EmptyState } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { StartPageWidgets } from './projectList/StartPageWidgets';
 import { ProjectForm } from './projects/ProjectForm';
+import { OpenWorkDialog } from './projects/OpenWorkDialog';
 import { getRecent, type RecentItem } from '../utils/recentItems';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { DEFAULT_PROJECT_CATEGORIES } from '../types';
-import type { ImportPreviewItem, Project, StartPageData } from '../types';
+import type { ImportPreviewItem, OpenWorkAction, OpenWorkSummary, Project, StartPageData } from '../types';
 
 export function ProjectList() {
   const { t } = useTranslation();
@@ -24,6 +25,9 @@ export function ProjectList() {
   const { projects, setProjects, selectProject, addProject, updateProject, removeProject } = useProjectStore();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
+  // 완료 전환 시 미완 작업 처리 대화상자 — 폼 입력값을 들고 있다가 고른 처리 방법과 함께 저장.
+  const [openWork, setOpenWork] = useState<{ summary: OpenWorkSummary; data: Omit<Project, 'id' | 'folderPath' | 'createdAt' | 'updatedAt'> } | null>(null);
+  const [openWorkBusy, setOpenWorkBusy] = useState(false);
   const [error, setError] = useState('');
   const [startPageData, setStartPageData] = useState<StartPageData>({ myOpenItems: [], dueSoonItems: [] });
   const [recent, setRecent] = useState<RecentItem[]>(() => getRecent());
@@ -95,10 +99,30 @@ export function ProjectList() {
   const handleUpdate = async (data: Omit<Project, 'id' | 'folderPath' | 'createdAt' | 'updatedAt'>) => {
     if (!editing) return;
     try {
+      // 완료로 바뀌는데 미완 작업이 남아 있으면 처리 방법부터 고른다(GitHub #6-4). 서버도 같은 조건을 409 로 막는다.
+      if (editing.status !== 'Done' && data.status === 'Done') {
+        const summary = await projectsApi.getOpenWork(editing.id);
+        if (summary.count > 0) {
+          setOpenWork({ summary, data });
+          return;
+        }
+      }
       const p = await projectsApi.update(editing.id, data);
       updateProject(p);
       setEditing(null);
     } catch { setError(t('projects:error.updateFailed')); }
+  };
+
+  const handleOpenWorkConfirm = async (action: OpenWorkAction) => {
+    if (!editing || !openWork) return;
+    setOpenWorkBusy(true);
+    try {
+      const p = await projectsApi.update(editing.id, openWork.data, action);
+      updateProject(p);
+      setOpenWork(null);
+      setEditing(null);
+    } catch { setError(t('projects:error.updateFailed')); }
+    finally { setOpenWorkBusy(false); }
   };
 
   const handleDelete = async (id: number) => {
@@ -304,6 +328,14 @@ export function ProjectList() {
           categorySuggestions={categorySuggestions}
           onSave={handleUpdate}
           onCancel={() => setEditing(null)}
+        />
+      )}
+      {openWork && (
+        <OpenWorkDialog
+          summary={openWork.summary}
+          busy={openWorkBusy}
+          onConfirm={handleOpenWorkConfirm}
+          onCancel={() => setOpenWork(null)}
         />
       )}
 

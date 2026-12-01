@@ -11,13 +11,44 @@ internal static class ProjectCommands
 {
     public static Command Build(IServiceProvider services)
     {
-        var cmd = new Command("project", "프로젝트 (list/get/create/update/delete)");
+        var cmd = new Command("project", "프로젝트 (list/get/create/update/delete/open-work/close-open-work)");
         cmd.AddCommand(BuildList(services));
         cmd.AddCommand(BuildGet(services));
         cmd.AddCommand(BuildCreate(services));
         cmd.AddCommand(BuildUpdate(services));
         cmd.AddCommand(BuildDelete(services));
+        cmd.AddCommand(BuildOpenWork(services));
+        cmd.AddCommand(BuildCloseOpenWork(services));
         return cmd;
+    }
+
+    private static Command BuildOpenWork(IServiceProvider services)
+    {
+        var idOpt = new Option<int>("--id", "프로젝트 ID") { IsRequired = true };
+        var c = new Command("open-work", "미완 WBS 작업 요약 (그룹 제외, 완료·중단 아님) — 건수 + 마감일 순 최대 10건") { idOpt };
+        c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
+        {
+            var id = ctx.ParseResult.GetValueForOption(idOpt);
+            var svc = services.GetRequiredService<ProjectService>();
+            if (await svc.GetByIdAsync(id) is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"Project {id} 없음"); return; }
+            CliJson.WriteSuccess(await svc.GetOpenWorkAsync(id));
+        }));
+        return c;
+    }
+
+    private static Command BuildCloseOpenWork(IServiceProvider services)
+    {
+        var idOpt = new Option<int>("--id", "프로젝트 ID") { IsRequired = true };
+        var actionOpt = new Option<OpenWorkAction>("--action", "Complete(일괄 완료) | Suspend(일괄 중단)") { IsRequired = true };
+        var c = new Command("close-open-work", "미완 WBS 작업 일괄 정리 — 이미 완료된 프로젝트에 남은 작업 정리용. 업무일지에는 남기지 않는다") { idOpt, actionOpt };
+        c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
+        {
+            var id = ctx.ParseResult.GetValueForOption(idOpt);
+            var svc = services.GetRequiredService<ProjectService>();
+            if (await svc.GetByIdAsync(id) is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"Project {id} 없음"); return; }
+            CliJson.WriteSuccess(await svc.CloseOpenWorkAsync(id, ctx.ParseResult.GetValueForOption(actionOpt)));
+        }));
+        return c;
     }
 
     private static Command BuildList(IServiceProvider services)
@@ -132,9 +163,11 @@ internal static class ProjectCommands
         var linksOpt = new Option<string?>("--links", "관련 링크");
         var gitOpt = new Option<string?>("--git", "git 저장소 경로 (절대 경로). 미지정 시 기존 값 유지.");
         var completedOpt = new Option<DateTime?>("--completed", "완료일(실적) YYYY-MM-DD — Done 전환 시 자동, 직접 보정 가능");
+        var openWorkOpt = new Option<OpenWorkAction?>("--open-work",
+            "Done 전환 시 남은 미완 작업 처리: Keep(그대로) | Complete(일괄 완료) | Suspend(일괄 중단). 미완 작업이 있는데 생략하면 open_work 오류");
 
         var c = new Command("update", "프로젝트 부분 갱신 (지정한 옵션만 덮어쓰기)")
-        { idOpt, nameOpt, categoryOpt, descOpt, goalOpt, statusOpt, startOpt, endOpt, budgetOpt, partOpt, delivOpt, linksOpt, gitOpt, completedOpt };
+        { idOpt, nameOpt, categoryOpt, descOpt, goalOpt, statusOpt, startOpt, endOpt, budgetOpt, partOpt, delivOpt, linksOpt, gitOpt, completedOpt, openWorkOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -155,8 +188,14 @@ internal static class ProjectCommands
                 Deliverables: pr.GetValueForOption(delivOpt) ?? existing.Deliverables,
                 RelatedLinks: pr.GetValueForOption(linksOpt) ?? existing.RelatedLinks,
                 GitRepoPath: pr.GetValueForOption(gitOpt) ?? existing.GitRepoPath,
-                CompletedDate: pr.GetValueForOption(completedOpt) ?? existing.CompletedDate);
-            CliJson.WriteSuccess(await svc.UpdateAsync(id, dto));
+                CompletedDate: pr.GetValueForOption(completedOpt) ?? existing.CompletedDate,
+                OpenWork: pr.GetValueForOption(openWorkOpt));
+            try { CliJson.WriteSuccess(await svc.UpdateAsync(id, dto)); }
+            catch (ProjectOpenWorkException ex)
+            {
+                var names = string.Join(", ", ex.Summary.Items.Select(i => $"#{i.Id} {i.Name}"));
+                ctx.ExitCode = CliJson.WriteError("open_work", $"{ex.Message} (--open-work 지정) 예: {names}");
+            }
         }));
         return c;
     }

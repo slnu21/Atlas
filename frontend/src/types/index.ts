@@ -33,6 +33,14 @@ export interface Project {
   completedDate?: string; // 실적 완료일 (Done 전환 시 자동, 수정 가능)
 }
 
+// 프로젝트를 완료로 바꿀 때 남은 미완 WBS 작업 처리 — Keep(그대로) | Complete(일괄 완료) | Suspend(일괄 중단).
+export type OpenWorkAction = 'Keep' | 'Complete' | 'Suspend';
+
+export interface OpenWorkSummary {
+  count: number;
+  items: { id: number; name: string; status: WbsStatus; endDate?: string | null; assignee: string }[];
+}
+
 export interface ProjectDashboard {
   project: Project;
   upcomingMilestones: WbsItem[];
