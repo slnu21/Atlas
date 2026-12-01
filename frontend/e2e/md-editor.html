@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>md harness</title></head>
+<body><div id="root"></div>
+<script type="module">
+import React, { useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { markdownEditHandlers } from '/src/utils/markdownTextarea.ts';
+function App() {
+  const [v, setV] = useState('');
+  window.__state = v;
+  return React.createElement('textarea', {
+    id: 'ta', value: v, rows: 20, cols: 60,
+    onChange: (e) => setV(e.target.value),
+    ...markdownEditHandlers(setV),
+  });
+}
+createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body></html>

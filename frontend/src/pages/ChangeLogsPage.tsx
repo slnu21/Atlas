@@ -24,7 +24,7 @@ import { useIntersectionLoader } from '../hooks/useIntersectionLoader';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { useCurrentProject } from '../hooks/useCurrentProject';
 import { findItemName } from '../utils/wbsHelpers';
-import { applyTextareaTab } from '../utils/textareaTab';
+import { markdownEditHandlers } from '../utils/markdownTextarea';
 import type { ChangeLog, ImpactLevel, Meeting, Issue, WbsItem } from '../types';
 
 const impactColor: Record<ImpactLevel, string> = {
@@ -423,7 +423,7 @@ function ChangeLogForm({ projectId, initial, issues, wbsItems, onRefreshIssues, 
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                onKeyDown={(e) => applyTextareaTab(e, setContent)}
+                {...markdownEditHandlers(setContent)}
                 onFocus={() => setContentEditing(true)}
                 onBlur={() => setContentEditing(false)}
                 className={`${inputClass} resize-none font-mono flex-1 min-h-0`}

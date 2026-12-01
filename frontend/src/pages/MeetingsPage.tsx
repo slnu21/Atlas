@@ -24,7 +24,7 @@ import { AssigneeTagInput } from '../components/AssigneeTagInput';
 import { parseAssigneeTokens, serializeAssigneeTokens } from '../utils/assigneeTokens';
 import { PageHeader } from '../components/PageHeader';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
-import { applyTextareaTab } from '../utils/textareaTab';
+import { markdownEditHandlers } from '../utils/markdownTextarea';
 import { useHighlightFromQuery } from '../hooks/useHighlightFromQuery';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { useCurrentProject } from '../hooks/useCurrentProject';
@@ -519,7 +519,7 @@ function MeetingForm({ projectId, initial, onSave, onCancel }: {
                 ref={discussionRef}
                 value={discussion}
                 onChange={(e) => setDiscussion(e.target.value)}
-                onKeyDown={(e) => applyTextareaTab(e, setDiscussion)}
+                {...markdownEditHandlers(setDiscussion)}
                 onFocus={() => setDiscussionEditing(true)}
                 onBlur={() => setDiscussionEditing(false)}
                 className={`${inputClass} resize-none font-mono flex-1 min-h-0`}

@@ -14,7 +14,7 @@ import type { DevInfoItem, DevInfoType, DevInfoStorageMode, Project } from '../t
 import { projectsApi } from '../api/projects';
 import { Button, Card, Modal, Input, Badge, EmptyState, FilterBar, Skeleton, FormField, inputClass } from '../components/ui';
 import { devInfoTypeBadge } from '../utils/statusMaps';
-import { applyTextareaTab } from '../utils/textareaTab';
+import { markdownEditHandlers } from '../utils/markdownTextarea';
 import { isHostBridgeAvailable, pickFile, pickFolder, getConnectionConfig, type ConnectionMode } from '../utils/hostBridge';
 import { useHighlightFromQuery } from '../hooks/useHighlightFromQuery';
 import { useCreateForm } from '../hooks/useCreateForm';
@@ -191,7 +191,7 @@ function DevInfoForm({
               <textarea
                 value={form.content}
                 onChange={(e) => set('content', e.target.value)}
-                onKeyDown={(e) => applyTextareaTab(e, (next) => set('content', next))}
+                {...markdownEditHandlers((next) => set('content', next))}
                 className={`${inputClass} font-mono flex-1 min-h-0`}
               />
             </FormField>
