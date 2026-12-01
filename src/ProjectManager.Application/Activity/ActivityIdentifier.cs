@@ -18,6 +18,10 @@ public static class ActivityIdentifier
         Resource r => new(null, "Resource", r.Id, r.Name),
         Issue i => new(i.ProjectId, "Issue", i.Id, i.Title),
         WorkLog wl => new(wl.ProjectId, "WorkLog", wl.Id, $"{wl.Date:yyyy-MM-dd} 업무일지"),
+        // 서브태스크는 자기 ProjectId 가 없다 — 부모 WBS 가 같은 컨텍스트에 로드돼 있으면(서비스가 미리 읽음) 그 값.
+        // 예전엔 여기 케이스가 없어 서브태스크 활동이 통째로 버려졌다(엔티티 주석은 '자동 캡처'라고 했지만).
+        WbsSubtask s => new(s.WbsItem?.ProjectId, "WbsSubtask", s.Id, s.Title),
+        TodoItem t => new(t.ProjectId, "TodoItem", t.Id, t.Title),
         _ => null,
     };
 

@@ -7,6 +7,7 @@ import { todosApi } from '../api/todos';
 import { Button, Card, Modal, Badge, EmptyState, FilterBar, FormField, Spinner, inputClass } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { loadSettings } from '../store/settings';
+import { useProjectStore } from '../store/useProjectStore';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { wbsStatusBadge, issueStatusBadge, issuePriorityBadge, wbsImportanceBadge } from '../utils/statusMaps';
 import { groupMyWork, dueDisplay, type TodoBucket, type DueTone } from '../utils/todoView';
@@ -29,12 +30,14 @@ function TodoForm({ initial, defaultAssignee, onSave, onCancel }: {
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
+  const projects = useProjectStore((s) => s.projects);
   const initialForm = {
     title: initial?.title ?? '',
     notes: initial?.notes ?? '',
     dueDate: initial?.dueDate?.slice(0, 10) ?? '',
     recurrence: (initial?.recurrence ?? 'None') as TodoRecurrence,
     recurrenceInterval: (initial?.recurrenceInterval ?? 1).toString(),
+    projectId: initial?.projectId != null ? String(initial.projectId) : '',
   };
   const [form, setForm] = useState(initialForm);
   const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
@@ -48,6 +51,7 @@ function TodoForm({ initial, defaultAssignee, onSave, onCancel }: {
       dueDate: form.dueDate || undefined,
       recurrence: form.recurrence,
       recurrenceInterval: Math.max(1, parseInt(form.recurrenceInterval) || 1),
+      projectId: form.projectId ? Number(form.projectId) : null,
       ...(initial ? {} : (defaultAssignee != null ? { assigneeResourceId: defaultAssignee } : {})),
     });
   };
@@ -72,6 +76,14 @@ function TodoForm({ initial, defaultAssignee, onSave, onCancel }: {
         </FormField>
         <FormField label={t('todos:form.due')}>
           <input type="date" value={form.dueDate} onChange={(e) => set('dueDate', e.target.value)} className={inputClass} />
+        </FormField>
+        <FormField label={t('todos:form.project')} hint={t('todos:form.projectHint')}>
+          <select value={form.projectId} onChange={(e) => set('projectId', e.target.value)} className={inputClass}>
+            <option value="">{t('todos:form.projectNone')}</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
         </FormField>
         <div className="grid grid-cols-2 gap-3">
           <FormField label={t('todos:form.recurrence')} hint={t('todos:form.recurrenceHint')}>

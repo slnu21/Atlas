@@ -152,6 +152,7 @@ export interface WbsSubtask {
   title: string;
   isDone: boolean;
   sortOrder: number;
+  completedAt?: string | null; // 완료 시각(실적) — 완료 시 업무일지에도 기록
 }
 
 export interface WbsVersion {
@@ -335,6 +336,9 @@ export interface TodoItem {
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
+  // 선택적 프로젝트 귀속 — 있으면 완료 시 그 프로젝트 업무일지 '한 일'에 기록된다.
+  projectId?: number | null;
+  projectName?: string | null;
 }
 
 // 통합 '내 업무' 한 줄 — WBS/이슈/독립 TODO 를 한 리스트로 합친 결과.
@@ -855,7 +859,9 @@ export type ActivityEntityType =
   | 'DevInfoItem'
   | 'Resource'
   | 'Issue'
-  | 'WorkLog';
+  | 'WorkLog'
+  | 'WbsSubtask'
+  | 'TodoItem';
 
 export type ActivityAction = 'Create' | 'Update' | 'Delete' | 'Promote';
 

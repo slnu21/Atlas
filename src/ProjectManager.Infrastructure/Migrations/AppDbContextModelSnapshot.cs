@@ -651,6 +651,9 @@ namespace ProjectManager.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("ProjectId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Recurrence")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -690,6 +693,8 @@ namespace ProjectManager.Infrastructure.Migrations
                     b.HasIndex("AssigneeResourceId");
 
                     b.HasIndex("DueDate");
+
+                    b.HasIndex("ProjectId");
 
                     b.HasIndex("Status");
 
@@ -935,6 +940,9 @@ namespace ProjectManager.Infrastructure.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
@@ -1203,7 +1211,14 @@ namespace ProjectManager.Infrastructure.Migrations
                         .HasForeignKey("AssigneeResourceId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("ProjectManager.Core.Domain.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("AssigneeResource");
+
+                    b.Navigation("Project");
                 });
 
             modelBuilder.Entity("ProjectManager.Core.Domain.WbsAssignment", b =>

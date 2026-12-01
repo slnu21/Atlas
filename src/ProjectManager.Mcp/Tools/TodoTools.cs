@@ -38,7 +38,8 @@ public static class TodoTools
         [Description("마감일 YYYY-MM-DD")] DateTime? dueDate = null,
         [Description("Open|Done (기본 Open)")] TodoStatus? status = null,
         [Description("None|Daily|Weekly|Monthly|Yearly (기본 None)")] TodoRecurrence? recurrence = null,
-        [Description("반복 간격(N 주기마다, 기본 1)")] int? recurrenceInterval = null) =>
+        [Description("반복 간격(N 주기마다, 기본 1)")] int? recurrenceInterval = null,
+        [Description("귀속 프로젝트 ID(선택) — 완료 시 그 프로젝트 업무일지에 기록")] int? projectId = null) =>
         McpJson.Serialize(await svc.CreateAsync(new CreateTodoItemDto(
             Title: title,
             Notes: notes ?? string.Empty,
@@ -46,7 +47,8 @@ public static class TodoTools
             DueDate: dueDate,
             Status: status ?? TodoStatus.Open,
             Recurrence: recurrence ?? TodoRecurrence.None,
-            RecurrenceInterval: recurrenceInterval ?? 1)));
+            RecurrenceInterval: recurrenceInterval ?? 1,
+            ProjectId: projectId)));
 
     [McpServerTool(Name = "atlas_todo_update"),
      Description("TODO 부분 갱신 — null 인 필드는 기존 값 유지")]
@@ -56,7 +58,8 @@ public static class TodoTools
         int? assigneeResourceId = null, DateTime? dueDate = null,
         TodoStatus? status = null, DateTime? completedDate = null,
         TodoRecurrence? recurrence = null, int? recurrenceInterval = null,
-        int? sortOrder = null)
+        int? sortOrder = null,
+        [Description("귀속 프로젝트 ID (0 = 귀속 해제, 생략 = 유지)")] int? projectId = null)
     {
         var existing = await svc.GetByIdAsync(id)
             ?? throw new InvalidOperationException($"Todo {id} 없음");
@@ -70,7 +73,8 @@ public static class TodoTools
             Recurrence: recurrence ?? existing.Recurrence,
             RecurrenceInterval: recurrenceInterval ?? existing.RecurrenceInterval,
             SortOrder: sortOrder ?? existing.SortOrder,
-            UpdatedAt: existing.UpdatedAt)));
+            UpdatedAt: existing.UpdatedAt,
+            ProjectId: projectId is int p ? (p == 0 ? null : p) : existing.ProjectId)));
     }
 
     [McpServerTool(Name = "atlas_todo_complete"),

@@ -11,6 +11,8 @@ export const ACTIVITY_TYPE_META: Record<ActivityEntityType, { labelKey: string }
   DevInfoItem: { labelKey: 'activity:entityType.DevInfoItem' },
   WorkLog:     { labelKey: 'activity:entityType.WorkLog' },
   Resource:    { labelKey: 'activity:entityType.Resource' },
+  WbsSubtask:  { labelKey: 'activity:entityType.WbsSubtask' },
+  TodoItem:    { labelKey: 'activity:entityType.TodoItem' },
 };
 
 export const ACTION_META: Record<ActivityAction, { labelKey: string; variant: 'success' | 'info' | 'danger' }> = {
@@ -25,11 +27,14 @@ export const ACTION_META: Record<ActivityAction, { labelKey: string; variant: 's
 // CommandPalette urlFor 와 같은 규약 (?highlight=, ?date=). 두 곳 모두 변경되는 entity 라우팅이 생기면 헬퍼 추출.
 export function activityUrl(a: ActivityLog): string | null {
   if (a.entityType === 'Resource') return '/resources';
+  if (a.entityType === 'TodoItem') return '/todos';
   const pid = a.projectId;
   if (pid == null) return null;
   switch (a.entityType) {
     case 'Project':     return `/projects/${pid}/dashboard`;
     case 'WbsItem':     return `/projects/${pid}/wbs?highlight=${a.entityId}`;
+    // 서브태스크 id 로는 부모 작업을 강조할 수 없다 — WBS 화면까지만.
+    case 'WbsSubtask':  return `/projects/${pid}/wbs`;
     case 'Issue':       return `/projects/${pid}/issues?highlight=${a.entityId}`;
     case 'Meeting':     return `/projects/${pid}/meetings?highlight=${a.entityId}`;
     case 'ChangeLog':   return `/projects/${pid}/changelogs?highlight=${a.entityId}`;

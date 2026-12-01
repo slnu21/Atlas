@@ -10,15 +10,37 @@ public class TodoService(
     IIssueRepository issueRepo,
     IResourceRepository resourceRepo,
     ResourceService resourceService,
-    IActorAccessor actorAccessor)
+    IActorAccessor actorAccessor,
+    IProjectRepository projectRepo,
+    WorkLogService workLogService,
+    IWorkLogScopeAccessor workLogScope)
 {
-    public async Task<IEnumerable<TodoItemDto>> GetAllAsync(TodoListFilter? filter = null) =>
-        (await repo.GetAllAsync(filter)).Select(ToDto);
+    // 프로젝트 이름은 Include 대신 따로 조회한다 — 저장소 UpdateAsync 가 DbSet.Update(그래프 전체)라
+    // Project 를 Include 해 두면 TODO 저장 때마다 프로젝트까지 '수정됨'으로 잡혀 활동 기록이 오염된다.
+    private async Task<IReadOnlyDictionary<int, string>> ProjectNamesAsync() =>
+        (await projectRepo.GetAllAsync()).ToDictionary(p => p.Id, p => p.Name);
+
+    public async Task<IEnumerable<TodoItemDto>> GetAllAsync(TodoListFilter? filter = null)
+    {
+        var names = await ProjectNamesAsync();
+        return (await repo.GetAllAsync(filter)).Select(t => ToDto(t, names));
+    }
 
     public async Task<TodoItemDto?> GetByIdAsync(int id)
     {
         var t = await repo.GetByIdAsync(id);
-        return t is null ? null : ToDto(t);
+        return t is null ? null : ToDto(t, await ProjectNamesAsync());
+    }
+
+    // 프로젝트에 귀속된 TODO 가 완료되면 그 프로젝트 업무일지 '한 일'에 평면 줄로 남긴다(GitHub #6-1).
+    // 범위 게이트('자신만')는 작업·이슈와 같은 규칙 — 담당자 이름으로 판정.
+    private async Task LogDoneAsync(TodoItem t)
+    {
+        if (t.ProjectId is not int pid) return;
+        var assignee = t.AssigneeResource?.Name;
+        if (!WorkLogScopeGate.ShouldAutoLog(workLogScope, actorAccessor, assignee)) return;
+        await workLogService.UpsertDoneHierarchicalAsync(pid, t.CompletedDate ?? DateTime.Today, [],
+            WorkLogMerge.TodoKind, t.Title, assignee, WorkLogMerge.DoneMarker.Completed);
     }
 
     public async Task<TodoItemDto> CreateAsync(CreateTodoItemDto dto)
@@ -48,8 +70,11 @@ public class TodoService(
             Recurrence = dto.Recurrence,
             RecurrenceInterval = dto.RecurrenceInterval < 1 ? 1 : dto.RecurrenceInterval,
             SortOrder = nextSort,
+            ProjectId = dto.ProjectId,
         };
-        return ToDto(await repo.CreateAsync(item));
+        var created = await repo.CreateAsync(item);
+        if (created.Status == TodoStatus.Done) await LogDoneAsync(created);
+        return ToDto(created, await ProjectNamesAsync());
     }
 
     public async Task<TodoItemDto?> UpdateAsync(int id, UpdateTodoItemDto dto)
@@ -65,6 +90,7 @@ public class TodoService(
         item.SortOrder = dto.SortOrder;
         item.Recurrence = dto.Recurrence;
         item.RecurrenceInterval = dto.RecurrenceInterval < 1 ? 1 : dto.RecurrenceInterval;
+        item.ProjectId = dto.ProjectId;
         // 완료일(실적): 클라값 우선. Done 진입 시 없으면 오늘, 벗어나면 클리어.
         // 반복 재생성은 여기서 하지 않는다 — CompleteAsync(완료 버튼) 한 곳에서만 처리해 중복 생성 방지.
         item.CompletedDate = dto.CompletedDate;
@@ -72,7 +98,9 @@ public class TodoService(
             item.CompletedDate = DateTime.Today;
         else if (wasDone && dto.Status != TodoStatus.Done)
             item.CompletedDate = null;
-        return ToDto(await repo.UpdateAsync(item, dto.UpdatedAt));
+        var saved = await repo.UpdateAsync(item, dto.UpdatedAt);
+        if (!wasDone && saved.Status == TodoStatus.Done) await LogDoneAsync(saved);
+        return ToDto(saved, await ProjectNamesAsync());
     }
 
     // 완료 처리 — 멱등(이미 Done 이면 재스폰 없이 통과). 반복 TODO 면 다음 1회차를 자동 생성.
@@ -84,6 +112,7 @@ public class TodoService(
         item.Status = TodoStatus.Done;
         item.CompletedDate = DateTime.Today;
         await repo.UpdateAsync(item, item.UpdatedAt);
+        await LogDoneAsync(item);
         if (item.Recurrence != TodoRecurrence.None)
             await repo.CreateAsync(SpawnNext(item));
         return true;
@@ -118,6 +147,7 @@ public class TodoService(
                 .FirstOrDefault(r => r.Type == ResourceType.Person
                     && string.Equals(r.Name, actor, StringComparison.OrdinalIgnoreCase))?.Id;
 
+        var projectNames = await ProjectNamesAsync();
         foreach (var t in await repo.GetOpenAsync(null))
         {
             var mine =
@@ -126,7 +156,9 @@ public class TodoService(
                     && string.Equals(t.CreatedBy, actor, StringComparison.OrdinalIgnoreCase));
             if (!mine) continue;
             items.Add(new MyWorkItemDto(
-                "todo", t.Id, null, null, t.Title, t.Status.ToString(), null, null,
+                "todo", t.Id, t.ProjectId,
+                t.ProjectId is int tp && projectNames.TryGetValue(tp, out var tpn) ? tpn : null,
+                t.Title, t.Status.ToString(), null, null,
                 t.DueDate, t.CompletedDate,
                 t.Recurrence == TodoRecurrence.None ? null : t.Recurrence.ToString()));
         }
@@ -177,6 +209,7 @@ public class TodoService(
             Recurrence = done.Recurrence,
             RecurrenceInterval = done.RecurrenceInterval,
             SortOrder = done.SortOrder,
+            ProjectId = done.ProjectId,
         };
     }
 
@@ -193,10 +226,11 @@ public class TodoService(
         };
     }
 
-    private static TodoItemDto ToDto(TodoItem t) => new(
+    private static TodoItemDto ToDto(TodoItem t, IReadOnlyDictionary<int, string> projectNames) => new(
         t.Id, t.Title, t.Notes,
         t.AssigneeResourceId, t.AssigneeResource?.Name,
         t.DueDate, t.Status, t.CompletedDate,
         t.Recurrence, t.RecurrenceInterval, t.SortOrder,
-        t.CreatedAt, t.UpdatedAt);
+        t.CreatedAt, t.UpdatedAt,
+        t.ProjectId, t.ProjectId is int pid && projectNames.TryGetValue(pid, out var n) ? n : null);
 }

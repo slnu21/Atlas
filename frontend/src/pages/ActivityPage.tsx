@@ -20,7 +20,7 @@ const PAGE_SIZE = 100;
 type RangePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
 
 const ENTITY_TYPES: ActivityEntityType[] = [
-  'Project', 'WbsItem', 'Issue', 'Meeting', 'ChangeLog', 'DevInfoItem', 'WorkLog', 'Resource',
+  'Project', 'WbsItem', 'WbsSubtask', 'Issue', 'Meeting', 'ChangeLog', 'DevInfoItem', 'WorkLog', 'TodoItem', 'Resource',
 ];
 const ACTION_KEYS: ActivityAction[] = ['Create', 'Update', 'Delete'];
 

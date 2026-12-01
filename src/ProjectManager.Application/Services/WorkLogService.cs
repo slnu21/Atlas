@@ -159,6 +159,12 @@ public static class WorkLogMerge
 {
     public enum DoneMarker { Started, InProgress, Waiting, Completed } // [시작] / [진행] / [대기] / [완료]
 
+    // 줄의 '(종류)' 표기. 호출부가 문자열을 흩어 쓰지 않도록 여기 모은다.
+    public const string TaskKind = "작업";
+    public const string IssueKind = "이슈";
+    public const string SubtaskKind = "세부";
+    public const string TodoKind = "TODO";
+
     private static string MarkerText(DoneMarker m) => m switch
     {
         DoneMarker.Completed => "[완료]",
@@ -211,7 +217,10 @@ public static class WorkLogMerge
                 if (IsBlank(line)) continue;
                 var ind = LeadingSpaces(line);
                 if (ind < target) break; // dedent → 블록 경계
-                if (ind == target && IsListItem(line) && ContentOf(line).TrimEnd() == ancestorNames[k])
+                // 부모는 컨텍스트 줄("- 이름") 또는 그 작업 자신의 리프 줄("- [시작] (작업) 이름 - …")로 매칭한다.
+                // 후자가 없으면 서브태스크·하위 작업이 부모 리프 줄 옆에 같은 이름의 컨텍스트 줄을 하나 더 만들어 중복된다.
+                if (ind == target && IsListItem(line)
+                    && (ContentOf(line).TrimEnd() == ancestorNames[k] || TokenMatch(line, $"({TaskKind}) {ancestorNames[k]}")))
                 {
                     found = idx;
                     break;

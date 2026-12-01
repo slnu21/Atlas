@@ -35,7 +35,9 @@
     "ChangeLog": "Change log",
     "DevInfoItem": "Work info",
     "WorkLog": "Work log",
-    "Resource": "Resource"
+    "Resource": "Resource",
+    "WbsSubtask": "Subtask",
+    "TodoItem": "To-do"
   },
   "action": {
     "Create": "Created",
