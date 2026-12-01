@@ -8,6 +8,7 @@ export interface StoredWbsFilters {
   unassignedOnly: boolean;
   lateOnly: boolean;
   overdueStartOnly: boolean;
+  undatedOnly?: boolean; // 일정 미정(백로그) 칩 — 옛 저장본엔 없음
   matchOnly: boolean;
 }
 
@@ -24,6 +25,7 @@ export function loadWbsFilters(projectId: number): StoredWbsFilters | null {
       unassignedOnly: !!p.unassignedOnly,
       lateOnly: !!p.lateOnly,
       overdueStartOnly: !!p.overdueStartOnly,
+      undatedOnly: !!p.undatedOnly,
       matchOnly: !!p.matchOnly,
     };
   } catch {

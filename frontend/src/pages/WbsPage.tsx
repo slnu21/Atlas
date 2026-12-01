@@ -23,7 +23,7 @@ import { AssigneeTagInput } from '../components/AssigneeTagInput';
 import { markdownEditHandlers } from '../utils/markdownTextarea';
 import {
   collectAncestorIds, collectCollapsibleIds, collectDescendantIds, collectMatchedIds, filterWbsTree, findItem, findItemName, flattenWbsTree,
-  applySortOrderPatchesLocal, hasAnyFilter, uniqueAssigneesSplit, isGroupWbs, type WbsFilterOpts,
+  applySortOrderPatchesLocal, hasAnyFilter, uniqueAssigneesSplit, isGroupWbs, countUndated, type WbsFilterOpts,
 } from '../utils/wbsHelpers';
 import { wbsStatusBadge, devInfoTypeBadge } from '../utils/statusMaps';
 import { sortWbsTree } from '../utils/wbsSort';
@@ -1028,6 +1028,7 @@ export function WbsPage() {
   const [unassignedOnly, setUnassignedOnly] = useState(false);
   const [lateOnly, setLateOnly] = useState(false);
   const [overdueStartOnly, setOverdueStartOnly] = useState(false);
+  const [undatedOnly, setUndatedOnly] = useState(false);
   const [filterStatuses, setFilterStatuses] = useState<Set<WbsStatus>>(new Set());
   const [filterAssignees, setFilterAssignees] = useState<Set<string>>(new Set());
   const [showFilters, setShowFilters] = useState(false);
@@ -1056,16 +1057,20 @@ export function WbsPage() {
       unassigned: unassignedOnly,
       late: lateOnly,
       overdueStart: overdueStartOnly,
+      undated: undatedOnly,
       statuses: filterStatuses,
       assignees: filterAssignees,
       todayMs: t.getTime(),
     };
-  }, [keyword, unassignedOnly, lateOnly, overdueStartOnly, filterStatuses, filterAssignees]);
+  }, [keyword, unassignedOnly, lateOnly, overdueStartOnly, undatedOnly, filterStatuses, filterAssignees]);
+
+  // 일정 미정(백로그) 건수 — 칩에 상시 표시해 '일정 지표가 절반만 보고 계산되는' 상황을 드러낸다(#6-3).
+  const undatedCount = useMemo(() => countUndated(items), [items]);
 
   const assigneeOptions = useMemo(() => uniqueAssigneesSplit(items), [items]);
 
   // 패널 칩 필터 활성 개수 (상태·담당자·미할당·지연). 키워드는 별도(바).
-  const chipFilterCount = filterStatuses.size + filterAssignees.size + (unassignedOnly ? 1 : 0) + (lateOnly ? 1 : 0) + (overdueStartOnly ? 1 : 0);
+  const chipFilterCount = filterStatuses.size + filterAssignees.size + (unassignedOnly ? 1 : 0) + (lateOnly ? 1 : 0) + (overdueStartOnly ? 1 : 0) + (undatedOnly ? 1 : 0);
 
   const toggleStatus = (s: WbsStatus) => setFilterStatuses((prev) => {
     const next = new Set(prev);
@@ -1082,6 +1087,7 @@ export function WbsPage() {
     setUnassignedOnly(false);
     setLateOnly(false);
     setOverdueStartOnly(false);
+    setUndatedOnly(false);
     setFilterStatuses(new Set());
     setFilterAssignees(new Set());
     setMatchOnly(false);
@@ -1096,8 +1102,9 @@ export function WbsPage() {
     unassignedOnly,
     lateOnly,
     overdueStartOnly,
+    undatedOnly,
     matchOnly,
-  }), [filterStatuses, filterAssignees, unassignedOnly, lateOnly, overdueStartOnly, matchOnly]);
+  }), [filterStatuses, filterAssignees, unassignedOnly, lateOnly, overdueStartOnly, undatedOnly, matchOnly]);
 
   // 하이드레이션 직후 1회의 저장(아직 반영 안 된 이전 렌더 값) 을 건너뛰기 위한 플래그.
   const skipNextSaveRef = useRef(false);
@@ -1113,6 +1120,7 @@ export function WbsPage() {
     setUnassignedOnly(saved.unassignedOnly);
     setLateOnly(saved.lateOnly);
     setOverdueStartOnly(saved.overdueStartOnly ?? false);
+    setUndatedOnly(saved.undatedOnly ?? false);
     setMatchOnly(saved.matchOnly);
   }, [pid]);
 
@@ -1157,6 +1165,7 @@ export function WbsPage() {
     setUnassignedOnly(f.unassignedOnly);
     setLateOnly(f.lateOnly);
     setOverdueStartOnly(f.overdueStartOnly ?? false);
+    setUndatedOnly(f.undatedOnly ?? false);
     setMatchOnly(f.matchOnly);
   }, []);
 
@@ -1736,6 +1745,17 @@ export function WbsPage() {
               title={t('wbs:page.overdueStartTitle')}
             >
               {t('wbs:page.overdueStart')}
+            </button>
+            <button
+              onClick={() => setUndatedOnly((v) => !v)}
+              className={`px-2 py-0.5 rounded border transition-colors ${
+                undatedOnly ? 'bg-accent-soft border-accent text-accent'
+                  : undatedCount > 0 ? 'border-default text-on-warning hover:border-strong'
+                  : 'border-default text-secondary hover:border-strong'
+              }`}
+              title={t('wbs:page.undatedTitle')}
+            >
+              {t('wbs:page.undated', { count: undatedCount })}
             </button>
             {/* '매칭만' — 상태 행 우측에 항상 고정(필터 선택해도 패널 높이 불변). 표 전용, 필터 없으면 비활성. */}
             {view === 'table' && (

@@ -21,9 +21,12 @@ public record UpcomingMilestoneDto(
     int WbsItemId, int ProjectId, string ProjectName,
     string Name, DateTime EndDate, WbsStatus Status);
 
+// Total/Done 은 건수(표시용 N/M). ProgressPercent 는 가중치(WbsWeight — 공수 → 영업일 → 1, 인일) 기준(#6-2).
+// Undated = 미완인데 계획 시작·종료가 비어 일정 지표에서 빠지는 작업 수 — '일정 미정' 경고(#6-3).
 public record WbsProgressDto(
     int ProjectId, string ProjectName, ProjectStatus ProjectStatus,
-    int Total, int Done, double ProgressPercent);
+    int Total, int Done, double ProgressPercent,
+    double WeightTotal = 0, double WeightDone = 0, int Undated = 0);
 
 public record MonitoringChartsDto(
     ProjectStatusBreakdownDto ProjectStatus,

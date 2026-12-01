@@ -21,6 +21,8 @@
     "lateTitle": "Past due & incomplete",
     "overdueStart": "Late start",
     "overdueStartTitle": "Planned start passed but still not started (Planned)",
+    "undated": "No dates {{count}}",
+    "undatedTitle": "Unfinished tasks without a planned start or end (backlog). They're left out of schedule metrics such as late, due soon and critical path until dated.",
     "filterAssignee": "Assignee",
     "unassigned": "Unassigned",
     "filterView": "View",

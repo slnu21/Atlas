@@ -79,12 +79,16 @@
     "empty": "프로젝트 없음",
     "tooltip": "{{name}}: {{count}}개 ({{percent}}%)"
   },
+  "wbsProgress": {
+    "tooltip": "완료 {{done}} / {{total}}건 · 진척 {{pct}}% (공수·기간 가중)",
+    "undated": "일정 미정 {{count}}건 — 일정 지표에서 빠짐"
+  },
   "kpi": {
     "title": "요약",
     "totalProjects": "전체 프로젝트",
     "inProgress": "진행중",
     "done": "완료",
-    "avgWbsProgress": "평균 WBS 진행률",
+    "avgWbsProgress": "WBS 진척 (진행 중·가중)",
     "openIssues": "미해결 이슈",
     "upcomingMilestones": "다가오는 마일스톤"
   },

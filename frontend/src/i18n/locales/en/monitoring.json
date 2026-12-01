@@ -79,12 +79,16 @@
     "empty": "No projects",
     "tooltip": "{{name}}: {{count}} ({{percent}}%)"
   },
+  "wbsProgress": {
+    "tooltip": "Done {{done}} / {{total}} · {{pct}}% (weighted by effort/duration)",
+    "undated": "{{count}} without dates — left out of schedule metrics"
+  },
   "kpi": {
     "title": "Summary",
     "totalProjects": "Total projects",
     "inProgress": "In progress",
     "done": "Done",
-    "avgWbsProgress": "Avg WBS progress",
+    "avgWbsProgress": "WBS progress (active, weighted)",
     "openIssues": "Open issues",
     "upcomingMilestones": "Upcoming milestones"
   },
