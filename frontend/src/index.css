@@ -610,6 +610,8 @@ html.light .cmd-hit mark {
 .map-glass { background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent); }
 .map-pulse { animation: map-pulse 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes map-pulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+.map-breathe { animation: map-breathe 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes map-breathe { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.12); opacity: .35; } }
 .map-bob { animation: map-bob 3.4s ease-in-out infinite; }
 @keyframes map-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 

@@ -1,4 +1,4 @@
-// 프로젝트 맵(GitHub #4, 4-2) — 시간축 없는 '지도'. 단계 = 땅, 작업 = 지점, 선후행 = 길, 지나온 길 = 완료 순서.
+// 프로젝트 맵(GitHub #4, 4-2) — 타일 지도. 작업 = 육각 칸, 단계 = 맞닿은 칸들의 판(2026-12-02 규모 비교 시안에서 사용자 선택).
 // 두 번째 모드 '다가오는 것' 은 같은 지도를 기울여 마감이 가까운 일이 떠올라 다가오게 한다.
 // 색은 전부 앱 테마 토큰(utils/projectMap/palette), 배치는 결정적 힘 배치(utils/projectMap/layout).
 // 시안: docs/mockups/project-map-concepts.html (사용자 결정 2026-12-02).
@@ -24,11 +24,11 @@ import { hasAssignee } from '../utils/assigneeTokens';
 import type { ChangeLog, DevInfoItem, Issue, Meeting, WbsItem } from '../types';
 import {
   attentionItems, blockedTasks, buildModel, formatDay, neighbors, searchNodes, todayDay,
-  type AttentionItem, type MapModel, type MapNode, type MapInput, type PhaseState,
+  type AttentionItem, type MapModel, type MapNode, type MapInput,
 } from '../utils/projectMap/model';
 import { computeLayout } from '../utils/projectMap/layout';
 import { MapNodePanel, type PanelSelection } from './projectMap/MapNodePanel';
-import { MapScene, type SceneText } from './projectMap/MapScene';
+import { TileScene, type SceneText } from './projectMap/TileScene';
 import { AheadScene, type AheadText } from './projectMap/AheadScene';
 import { MapMinimap } from './projectMap/MapMinimap';
 import { useMapZoom } from './projectMap/useMapZoom';
@@ -189,9 +189,8 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
   const reasonText = useCallback((a: AttentionItem) => t(`map:reason.${a.reason}`, { n: a.days }), [t]);
 
   const sceneText = useMemo<SceneText>(() => ({
-    start: t('map:scene.start'), now: t('map:scene.now'), noLink: t('map:scene.noLink'), suspended: t('map:scene.suspended'), resolved: t('map:scene.resolved'),
-    phaseMeta: (s: PhaseState) => s.state === 'done' ? t('map:scene.phaseDone', { done: s.nDone, n: s.n })
-      : s.state === 'active' ? t('map:scene.phaseActive', { pct: s.pct, done: s.nDone, n: s.n }) : t('map:scene.phasePlain', { n: s.n }),
+    now: t('map:scene.now'),
+    tag: { over: t('map:tag.over'), blocked: t('map:tag.blocked'), milestone: t('map:tag.milestone'), wait: t('map:tag.wait'), active: t('map:tag.active'), now: t('map:tag.now') },
   }), [t]);
   const aheadText = useMemo<AheadText>(() => ({
     overdue: (n) => t('map:ahead.overdue', { n }), dday: (n) => t('map:ahead.dday', { n }),
@@ -213,6 +212,12 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
   };
 
   const showMap = mode === 'map' && tilt === 0;
+  // 칸이 없는(어느 작업에도 이어지지 않은) 기록 — 지도 대신 범례 줄에 숫자로
+  const lone = useMemo(() => {
+    const n = { change: 0, issue: 0, doc: 0, meeting: 0 };
+    for (const x of model.nodes.values()) if (x.type !== 'task' && !layout.pos.has(x.id) && (x.created == null || x.created <= cursor + 0.999)) n[x.type === 'issue' ? 'issue' : x.type === 'doc' ? 'doc' : x.type === 'meeting' ? 'meeting' : 'change']++;
+    return n.change + n.issue + n.doc + n.meeting ? n : null;
+  }, [model, layout, cursor]);
   const tasks = useMemo(() => [...model.nodes.values()].filter((n) => n.type === 'task').length, [model]);
 
   return (
@@ -232,7 +237,7 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
         aria-label={t('map:title')}
       >
         {showMap ? (
-          <MapScene model={model} layout={layout} pal={pal} c={cursor + 0.999} sel={sel} focus={focus} attn={attnSet} blocked={blocked}
+          <TileScene model={model} layout={layout} pal={pal} c={cursor + 0.999} sel={sel} focus={focus} attn={attnSet} blocked={blocked}
             k={zoom.kSettled} upp={zoom.uppSettled} text={sceneText} />
         ) : (
           <AheadScene model={model} layout={layout} pal={pal} now={today + ahead} today={today} tilt={tilt} sel={sel} focus={focus}
@@ -300,17 +305,18 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
       {/* 범례 */}
       <div className="absolute left-3 bottom-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted map-glass border border-default rounded-lg px-2.5 py-1.5 max-w-[calc(100%-220px)] pointer-events-none z-10">
         {(showMap ? [
-          [pal.ok, t('map:legend.done'), 2], [pal.accent, t('map:legend.active'), 99], ['transparent', t('map:legend.planned'), -1],
-          [pal.route, t('map:legend.route'), 99], [pal.danger, t('map:legend.blocking'), 0], [pal.doc, t('map:legend.doc'), 1],
-          [pal.gold, t('map:legend.change'), 0], [pal.ink2, t('map:legend.meeting'), 3], [pal.hill2, t('map:legend.heat'), 99],
+          [pal.ok, t('map:legend.done'), 2], [pal.accent, t('map:legend.active'), 2], [pal.danger, t('map:legend.overdue'), 2], ['transparent', t('map:legend.planned'), -1],
+          [pal.warn, t('map:legend.issueDot'), 99], [pal.ink2, t('map:legend.meetingRing'), -2], [pal.gold, t('map:legend.now'), -3],
         ] as const : [
           [pal.danger, t('map:legend.over'), 99], [pal.gold, t('map:legend.week'), 99], [pal.accent, t('map:legend.month'), 99], [pal.done, t('map:legend.later'), 99], [pal.ink2, t('map:legend.meetingAhead'), 3],
         ] as const).map(([c, label, r]) => (
           <span key={label} className="inline-flex items-center gap-1.5">
-            <i className="inline-block w-2.5 h-2.5" style={{ background: c, borderRadius: r === 99 ? 999 : r === -1 ? 999 : r, border: r === -1 ? `1px dashed ${pal.inkSoft}` : undefined }} />
+            <i className="inline-block w-2.5 h-2.5" style={{ background: r < 0 ? 'transparent' : c, borderRadius: r === 99 || r === -2 ? 999 : r < 0 ? 2 : r,
+              border: r === -1 ? `1px solid ${pal.grid}` : r === -2 ? `1.5px solid ${c}` : r === -3 ? `2px solid ${c}` : undefined }} />
             {label}
           </span>
         ))}
+        {showMap && lone && <span className="text-secondary">· {t('map:scene.lone', lone)}</span>}
       </div>
 
       {/* 확대·축소 */}

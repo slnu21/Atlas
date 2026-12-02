@@ -1,9 +1,42 @@
-// 프로젝트 맵 배치 — 시간축 없이 '관계'로 자리를 정한다(힘 기반). 순수·결정적: 같은 데이터면 늘 같은 자리.
-// 초기 위치를 항목 id 해시로 정해, 항목이 하나 늘어도 나머지가 크게 흔들리지 않게 한다.
-import type { MapModel, MapNode, MeetingTrail } from './model';
+// 프로젝트 맵 배치 — 타일 지도(2026-12-02 사용자 선택, 시안 docs/mockups/project-map-scale.html 4b).
+// 작업 하나 = 육각 칸 하나, 단계 = 맞닿은 칸들의 구역(판). 칸이라 수백 개여도 겹치지 않는다.
+// 구역 안은 시작이 이른 작업이 한가운데 — 끝난 일이 속을 채우고 남은 일이 가장자리를 두른다.
+// 이슈·업무정보·변경이력·회의는 칸이 없다: 연결된 작업의 칸 자리를 같이 쓰고(표시는 칸 위 작은 표지), 연결이 없으면 자리 없음(바깥 요약 칩).
+// 순수·결정적: 같은 데이터면 늘 같은 자리.
+import type { MapModel, MapNode } from './model';
 
 export interface Pt { x: number; y: number }
-export interface MapLayout { pos: Map<string, Pt>; anchors: Map<string, Pt>; bounds: { x: number; y: number; w: number; h: number } }
+export interface Box { x: number; y: number; w: number; h: number }
+export interface MapLayout {
+  /** 자리가 있는 항목 — 작업 = 칸 중심, 그 밖 = 연결된 작업의 칸 중심. 연결이 전혀 없는 항목은 없다. */
+  pos: Map<string, Pt>;
+  /** 단계 구역의 무게중심 */
+  anchors: Map<string, Pt>;
+  bounds: Box;
+  /** 칸 반지름(배치 단위) */
+  hs: number;
+  /** 'q,r' → 단계 id */
+  cells: Map<string, string>;
+  /** 단계 id → 부드럽게 다듬은 판 외곽 고리들 */
+  loops: Map<string, Pt[][]>;
+  /** 주석 레일을 둘 좌우 여백(배치 단위, 0 이면 레일 없음) */
+  rail: number;
+}
+
+export const HS = 14;
+const SQ3 = Math.sqrt(3);
+export const HDIR: readonly [number, number][] = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+export const cellKey = (q: number, r: number) => `${q},${r}`;
+export const hexCenter = (q: number, r: number, hs = HS): Pt => ({ x: hs * SQ3 * (q + r / 2), y: hs * 1.5 * r });
+
+/** 화면 좌표 → 가장 가까운 칸(축 좌표, cube 반올림). */
+export function hexRound(x: number, y: number, hs = HS): [number, number] {
+  const q = (SQ3 / 3 * x - y / 3) / hs, r = (2 / 3 * y) / hs, s = -q - r;
+  let rq = Math.round(q), rr = Math.round(r);
+  const rs = Math.round(s), dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s);
+  if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
+  return [rq + 0, rr + 0];   // -0 제거
+}
 
 /** 문자열 → 0..1 두 값(FNV-1a 변형). */
 export function hash2(s: string): [number, number] {
@@ -16,7 +49,7 @@ export function hash2(s: string): [number, number] {
   return [((h1 >>> 0) % 100000) / 100000, ((h2 >>> 0) % 100000) / 100000];
 }
 
-/** 단계 중심점 — 5개 이하는 좌상→우하 물결 대각선(시안과 같은 흐름), 그보다 많으면 지그재그 격자. */
+/** 단계 중심점 — 5개 이하는 좌상→우하 물결 대각선, 그보다 많으면 지그재그 격자. */
 export function phaseAnchors(count: number, scale: number): Pt[] {
   if (count <= 0) return [];
   if (count === 1) return [{ x: 0, y: 0 }];
@@ -29,156 +62,182 @@ export function phaseAnchors(count: number, scale: number): Pt[] {
   const cols = Math.ceil(Math.sqrt(count * 1.4)), rows = Math.ceil(count / cols);
   const gx = (1.5 * scale) / Math.max(1, cols - 1), gy = (1.3 * scale) / Math.max(1, rows - 1);
   return Array.from({ length: count }, (_, i) => {
-    const r = Math.floor(i / cols), c0 = i % cols, c = r % 2 === 0 ? c0 : cols - 1 - c0;   // 행마다 방향을 바꿔 순서가 끊기지 않게
+    const r = Math.floor(i / cols), c0 = i % cols, c = r % 2 === 0 ? c0 : cols - 1 - c0;
     return { x: (c - (cols - 1) / 2) * gx, y: (r - (rows - 1) / 2) * gy + (c % 2 ? 0.18 : -0.18) * gy };
   });
 }
 
-/** 기호·라벨이 겹치지 않을 최소 간격 — 라벨이 옆으로 길어서 가로를 더 띄운다(타원 거리). */
-export const GAP = { task: 80, other: 46, xStretch: 2 };
-const gapOf = (a: MapNode, b: MapNode) => (a.type === 'task' && b.type === 'task' ? GAP.task : GAP.other);
-const ellDist = (dx: number, dy: number) => Math.hypot(dx / GAP.xStretch, dy);
-
-/** 연결 없는 회의 — 날짜로 정해진 길 위 자리(앞 작업 a → 뒤 작업 b 사이)에서 길 옆으로 살짝 비켜 놓는다. */
-export function trailPoint(tr: MeetingTrail, pos: Map<string, Pt>, id: string): Pt {
-  const [h1, h2] = hash2(id);
-  const A = tr.a ? pos.get(tr.a) : undefined, Bp = tr.b ? pos.get(tr.b) : undefined;
-  if (A && Bp) {
-    const x = A.x + (Bp.x - A.x) * tr.t, y = A.y + (Bp.y - A.y) * tr.t;
-    const dx = Bp.x - A.x, dy = Bp.y - A.y, d = Math.hypot(dx, dy) || 1, side = h1 < 0.5 ? 1 : -1;
-    return { x: x - (dy / d) * 30 * side, y: y + (dx / d) * 30 * side };
+/** 구역 기르기 — 단계마다 중심 칸에서 시작해 돌아가며 '중심에 가장 가까운 빈 이웃 칸'을 하나씩 차지. 빈틈 없이 맞닿는다. */
+export function growRegions(need: { id: string; n: number; anchor: Pt }[], hs = HS): Map<string, string> {
+  const owner = new Map<string, string>(), mine = new Map<string, [number, number][]>();
+  for (const p of need) {
+    if (p.n <= 0) continue;
+    const [q0, r] = hexRound(p.anchor.x, p.anchor.y, hs);
+    let q = q0;
+    while (owner.has(cellKey(q, r))) q++;
+    owner.set(cellKey(q, r), p.id);
+    mine.set(p.id, [[q, r]]);
   }
-  const P0 = A ?? Bp;
-  if (!P0) return { x: (h1 - 0.5) * 80, y: (h2 - 0.5) * 80 };
-  const ang = h2 * Math.PI * 2;
-  return { x: P0.x + Math.cos(ang) * 40, y: P0.y + Math.sin(ang) * 40 };
-}
-
-const REP_CUTOFF = 200;
-
-/** 격자 칸(cell)에 점을 담아, 같은·이웃 칸의 쌍(i<j)만 돈다. 칸 크기 ≥ 관심 거리여야 빠짐이 없다. */
-function forNearPairs<T extends { x: number; y: number }>(P: T[], cell: number, fn: (a: T, b: T, i: number, j: number) => void) {
-  const grid = new Map<number, number[]>(), key = (cx: number, cy: number) => cx * 100003 + cy;
-  const cs = P.map((p) => [Math.floor(p.x / cell), Math.floor(p.y / cell)] as const);
-  cs.forEach(([cx, cy], i) => { const k = key(cx, cy), a = grid.get(k); if (a) a.push(i); else grid.set(k, [i]); });
-  for (let i = 0; i < P.length; i++) {
-    const [cx, cy] = cs[i];
-    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
-      const bucket = grid.get(key(cx + ox, cy + oy));
-      if (bucket) for (const j of bucket) if (j > i) fn(P[i], P[j], i, j);
+  for (let left = true; left;) {
+    left = false;
+    for (const p of need) {
+      const cs = mine.get(p.id);
+      if (!cs || cs.length >= p.n) continue;
+      left = true;
+      let best: [number, number] | null = null, bd = Infinity;
+      for (const [q, r] of cs) for (const [dq, dr] of HDIR) {
+        const k = cellKey(q + dq, r + dr);
+        if (owner.has(k)) continue;
+        const c = hexCenter(q + dq, r + dr, hs), d = Math.hypot(c.x - p.anchor.x, (c.y - p.anchor.y) * 1.1) + hash2(p.id + k)[0] * 3;
+        if (d < bd) { bd = d; best = [q + dq, r + dr]; }
+      }
+      if (!best) best = nearestFree(owner, cs[0]);   // 사방이 막힌 드문 경우 — 가장 가까운 빈 칸(떨어진 섬)
+      owner.set(cellKey(best[0], best[1]), p.id);
+      cs.push(best);
     }
   }
+  return owner;
 }
 
-// 같은 데이터로 맵을 다시 열 때(페이지 이동 후 복귀·언어 전환) 다시 계산하지 않는다.
+function nearestFree(owner: Map<string, string>, from: [number, number]): [number, number] {
+  const seen = new Set([cellKey(from[0], from[1])]), queue: [number, number][] = [from];
+  for (let i = 0; i < queue.length; i++) {
+    for (const [dq, dr] of HDIR) {
+      const n: [number, number] = [queue[i][0] + dq, queue[i][1] + dr], k = cellKey(n[0], n[1]);
+      if (seen.has(k)) continue;
+      if (!owner.has(k)) return n;
+      seen.add(k); queue.push(n);
+    }
+  }
+  return [from[0] + 1, from[1]];
+}
+
+/** 한 단계 구역의 외곽 — 남과 맞닿거나 바깥에 면한 칸 변을 이어 닫힌 고리들로(회전 방향 일관). */
+export function regionLoops(cells: Map<string, string>, pid: string, hs = HS): Pt[][] {
+  const segs = new Map<string, [Pt, Pt]>(), k = (p: Pt) => `${Math.round(p.x * 4)}:${Math.round(p.y * 4)}`;
+  for (const [key, o] of cells) {
+    if (o !== pid) continue;
+    const [q, r] = key.split(',').map(Number), c = hexCenter(q, r, hs);
+    for (const [dq, dr] of HDIR) {
+      if (cells.get(cellKey(q + dq, r + dr)) === pid) continue;
+      const v = hexCenter(dq, dr, hs), th = Math.atan2(v.y, v.x);
+      const a = { x: c.x + hs * Math.cos(th - Math.PI / 6), y: c.y + hs * Math.sin(th - Math.PI / 6) };
+      const b = { x: c.x + hs * Math.cos(th + Math.PI / 6), y: c.y + hs * Math.sin(th + Math.PI / 6) };
+      segs.set(k(a), [a, b]);
+    }
+  }
+  const loops: Pt[][] = [];
+  while (segs.size) {
+    const [k0, s0] = segs.entries().next().value!;
+    segs.delete(k0);
+    const loop = [s0[0]];
+    let cur = s0[1];
+    for (let g = 0; g < 100000; g++) {
+      const nk = k(cur);
+      if (nk === k0) break;
+      const s = segs.get(nk);
+      if (!s) break;
+      segs.delete(nk);
+      loop.push(s[0]);
+      cur = s[1];
+    }
+    loops.push(loop);
+  }
+  return loops;
+}
+
+/** Chaikin 모서리 깎기 — 육각 계단을 부드러운 판 가장자리로(한 번에 점 수 2배). */
+export function chaikin(pts: Pt[], iterations = 2): Pt[] {
+  let p = pts;
+  for (let t = 0; t < iterations; t++) {
+    const o: Pt[] = [];
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length];
+      o.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 }, { x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 });
+    }
+    p = o;
+  }
+  return p;
+}
+
+const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
+
+/** 둥근 모서리 다각형 경로 — 꼭짓점마다 rr 비율만큼 깎아 2차 곡선으로. */
+export function roundPolyPath(pts: Pt[], rr: number): string {
+  const n = pts.length, lerp = (a: Pt, b: Pt, t: number): Pt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n], cur = pts[i], next = pts[(i + 1) % n], a = lerp(cur, prev, rr), b = lerp(cur, next, rr);
+    d += `${i ? 'L' : 'M'}${f1(a.x)},${f1(a.y)}Q${f1(cur.x)},${f1(cur.y)} ${f1(b.x)},${f1(b.y)}`;
+  }
+  return d + 'Z';
+}
+
+/** 칸(뾰족한 위) 꼭짓점 — i = 0..5, 반지름 s. */
+export const hexCorner = (c: Pt, i: number, s: number): Pt => ({ x: c.x + s * Math.cos((Math.PI / 180) * (60 * i - 30)), y: c.y + s * Math.sin((Math.PI / 180) * (60 * i - 30)) });
+export const hexCellPath = (c: Pt, s: number, rr = 0.22) => roundPolyPath(Array.from({ length: 6 }, (_, i) => hexCorner(c, i, s)), rr);
+export const loopPath = (pts: Pt[]) => 'M' + pts.map((p) => `${f1(p.x)},${f1(p.y)}`).join('L') + 'Z';
+
+/** 작업이 아닌 항목의 자리 — 연결된 작업 칸(없으면 연결된 이슈를 거쳐), 길 위 회의는 그 무렵 작업 칸. */
+function satelliteAnchor(m: MapModel, n: MapNode): string | null {
+  if (n.trail) return n.trail.t < 0.5 ? n.trail.a ?? n.trail.b : n.trail.b ?? n.trail.a;
+  const other = (id: string, e: MapNode['links'][number]) => m.nodes.get(e.s === id ? e.t : e.s)!;
+  for (const e of n.links) { const o = other(n.id, e); if (o.type === 'task') return o.id; }
+  for (const e of n.links) {
+    const o = other(n.id, e);
+    if (o.type !== 'task') for (const e2 of o.links) { const o2 = other(o.id, e2); if (o2.type === 'task') return o2.id; }
+  }
+  return null;
+}
+
+/** 작업 칸 배정 순서: 시작(없으면 끝·실제 시작) 이른 순, 날짜 없으면 뒤로. */
+const orderKey = (t: MapNode) => t.start ?? t.end ?? t.startedDay ?? Number.POSITIVE_INFINITY;
+const cmpOrder = (a: MapNode, b: MapNode) => { const x = orderKey(a), y = orderKey(b); return x === y ? a.refId - b.refId : x < y ? -1 : 1; };
+
 const cache = new Map<string, MapLayout>();
 function signature(m: MapModel): string {
   const parts: string[] = [];
-  for (const n of m.nodes.values()) parts.push(`${n.id}:${n.phase ?? ''}:${n.links.length}:${n.trail ? `${n.trail.a}>${n.trail.b}@${n.trail.t.toFixed(3)}` : ''}`);
+  for (const n of m.nodes.values()) parts.push(`${n.id}:${n.phase ?? ''}:${n.start ?? ''}:${n.links.length}:${n.trail ? `${n.trail.a}>${n.trail.b}@${n.trail.t.toFixed(2)}` : ''}`);
   for (const e of m.edges) parts.push(`${e.kind}${e.s}>${e.t}`);
   return m.phases.map((p) => p.id).join(',') + '|' + parts.join(';');
 }
 
+/** 같은 데이터로 다시 열 때(페이지 이동 후 복귀·언어 전환) 다시 계산하지 않는다. */
 export function computeLayout(m: MapModel): MapLayout {
   const sig = signature(m), hit = cache.get(sig);
   if (hit) return hit;
-  const L = computeLayoutUncached(m);
+  const L = computeLayoutFresh(m);
   cache.set(sig, L);
   if (cache.size > 6) cache.delete(cache.keys().next().value!);
   return L;
 }
 
-function computeLayoutUncached(m: MapModel): MapLayout {
-  const all = [...m.nodes.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
-  const onTrail = all.filter((nd) => nd.trail);         // 날짜로 놓이는 회의는 힘 배치에서 빼고 나중에 얹는다
-  const ns = all.filter((nd) => !nd.trail);
-  const n = ns.length;
-  // 2026-12-02: 지점이 너무 붙어 보인다는 피드백 → 단계 간 거리·반발·연결 길이를 키우고, 끝에 겹침 해소 패스를 둔다.
-  const scale = Math.max(300, 78 * Math.sqrt(Math.max(n, 1)));
-  const anchorList = phaseAnchors(m.phases.length, scale);
-  const anchors = new Map(m.phases.map((p, i) => [p.id, anchorList[i]]));
-  const outer = scale * 0.94, clamp = scale * 1.05, rep = 7000, k = 0.022;
-  const P = ns.map((nd) => {
-    const a = (nd.phase && anchors.get(nd.phase)) || { x: 0, y: 0 };
-    const [h1, h2] = hash2(nd.id);
-    return { x: a.x + (h1 - 0.5) * 160, y: a.y + (h2 - 0.5) * 160, vx: 0, vy: 0 };
-  });
-  const idx = new Map(ns.map((nd, i) => [nd.id, i]));
-  const springs = m.edges.filter((e) => idx.has(e.s) && idx.has(e.t))
-    .map((e) => [idx.get(e.s)!, idx.get(e.t)!, e.kind === 'dep' ? 84 : e.kind === 'child' ? 70 : 56] as const);
-  const lone = ns.map((nd) => nd.links.length === 0);
-  const iters = n <= 150 ? 450 : Math.max(150, Math.floor((450 * 150) / n));
-  for (let it = 0; it < iters; it++) {
-    // 반발은 가까운 점끼리만(격자 이웃, REP_CUTOFF) — 그 밖은 힘이 미미하고, 전 쌍 계산은 지점 수백 개에서 수백 ms 걸렸다.
-    forNearPairs(P, REP_CUTOFF, (a, b) => {
-      const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 1;
-      if (d2 > REP_CUTOFF * REP_CUTOFF) return;
-      const d = Math.sqrt(d2), f = Math.min(rep / d2, 5);
-      a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
-    });
-    for (const [s, t, L] of springs) {
-      const a = P[s], b = P[t], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) + 0.01, f = (d - L) * 0.04;
-      a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
-    }
-    for (let i = 0; i < n; i++) {
-      const p = P[i], nd = ns[i];
-      if (nd.type === 'task' && nd.phase) { const a = anchors.get(nd.phase)!; p.vx += (a.x - p.x) * k; p.vy += (a.y - p.y) * k; }
-      if (lone[i]) { const r = Math.hypot(p.x, p.y) || 1; p.vx += ((p.x / r) * outer - p.x) * 0.02; p.vy += ((p.y / r) * outer - p.y) * 0.02; }
-      p.vx -= p.x * 0.002; p.vy -= p.y * 0.002;
-      p.x += (p.vx *= 0.82); p.y += (p.vy *= 0.82);
-      const r = Math.hypot(p.x, p.y);
-      if (r > clamp) { p.x *= clamp / r; p.y *= clamp / r; }
-    }
-  }
-  // 외톨이 고리를 '연결된 무리' 바로 바깥으로 당긴다 — 고정 반경이면 외톨이가 경계를 키워 가운데가 작게 보인다.
-  let core = 0;
-  for (let i = 0; i < n; i++) if (!lone[i]) core = Math.max(core, Math.hypot(P[i].x, P[i].y));
-  if (core > 0) for (let i = 0; i < n; i++) {
-    if (!lone[i]) continue;
-    const p = P[i], r = Math.hypot(p.x, p.y) || 1, [h] = hash2(ns[i].id), want = core + 55 + h * 30;
-    p.x *= want / r; p.y *= want / r;
-  }
-  separate(P, ns, () => true);
+export function computeLayoutFresh(m: MapModel, hs = HS): MapLayout {
+  const tasks = [...m.nodes.values()].filter((n) => n.type === 'task');
+  const byPhase = new Map(m.phases.map((p) => [p.id, tasks.filter((t) => t.phase === p.id)]));
+  const live = m.phases.filter((p) => byPhase.get(p.id)!.length > 0);
+  const R = hs * Math.sqrt(Math.max(tasks.length, 1)) * 1.05, A = phaseAnchors(live.length, R);
+  const cells = growRegions(live.map((p, i) => ({ id: p.id, n: byPhase.get(p.id)!.length, anchor: A[i] })), hs);
 
-  const pos = new Map<string, Pt>();
-  ns.forEach((nd, i) => pos.set(nd.id, { x: P[i].x, y: P[i].y }));
-  // 날짜로 놓이는 회의: 길 위 자리 → 다른 지점과 겹치면 회의만 비켜선다
-  if (onTrail.length) {
-    const Q = [...P.map((p) => ({ x: p.x, y: p.y, vx: 0, vy: 0 })), ...onTrail.map((nd) => ({ ...trailPoint(nd.trail!, pos, nd.id), vx: 0, vy: 0 }))];
-    separate(Q, [...ns, ...onTrail], (i) => i >= n);
-    onTrail.forEach((nd, i) => pos.set(nd.id, { x: Q[n + i].x, y: Q[n + i].y }));
+  const pos = new Map<string, Pt>(), anchors = new Map<string, Pt>(), loops = new Map<string, Pt[][]>();
+  for (const p of live) {
+    const cs = [...cells].filter(([, o]) => o === p.id).map(([k]) => { const [q, r] = k.split(',').map(Number); return hexCenter(q, r, hs); });
+    const cx = cs.reduce((s, c) => s + c.x, 0) / cs.length, cy = cs.reduce((s, c) => s + c.y, 0) / cs.length;
+    anchors.set(p.id, { x: cx, y: cy });
+    const order = cs.map((c) => ({ c, d: Math.hypot(c.x - cx, c.y - cy) })).sort((a, b) => a.d - b.d || a.c.y - b.c.y || a.c.x - b.c.x);
+    byPhase.get(p.id)!.slice().sort(cmpOrder).forEach((t, i) => pos.set(t.id, order[i].c));
+    loops.set(p.id, regionLoops(cells, p.id, hs).map((l) => chaikin(l, 2)));
+  }
+  for (const n of m.nodes.values()) {
+    if (n.type === 'task') continue;
+    const a = satelliteAnchor(m, n);
+    if (a && pos.has(a)) pos.set(n.id, pos.get(a)!);
   }
 
+  const rail = tasks.length > 60 ? 190 : 0;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [id, p0] of pos) {
-    const p = { x: Math.round(p0.x * 10) / 10, y: Math.round(p0.y * 10) / 10 };
-    pos.set(id, p);
-    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
-  }
-  if (!pos.size) { x0 = y0 = -200; x1 = y1 = 200; }
-  const pad = 90;
-  return { pos, anchors, bounds: { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 } };
-}
-
-/** 겹침 해소 — 최소 간격(GAP, 타원 거리)보다 가까운 쌍을 서로 밀어낸다. movable(i) 가 거짓인 점은 고정. */
-function separate(P: { x: number; y: number }[], ns: MapNode[], movable: (i: number) => boolean) {
-  const cell = GAP.task * GAP.xStretch;
-  for (let it = 0; it < 60; it++) {
-    let moved = false;
-    forNearPairs(P, cell, (a, b, i, j) => {
-      const mi = movable(i), mj = movable(j);
-      if (!mi && !mj) return;
-      const g = gapOf(ns[i], ns[j]);
-      let dx = a.x - b.x, dy = a.y - b.y;
-      if (Math.abs(dx) > g * GAP.xStretch || Math.abs(dy) > g) return;
-      const d = ellDist(dx, dy);
-      if (d >= g) return;
-      if (d < 0.01) { const [h] = hash2(ns[i].id + ns[j].id); dx = Math.cos(h * 6.283); dy = Math.sin(h * 6.283); }
-      const dd = ellDist(dx, dy) || 1, push = (g - d) / dd;
-      const wi = mi && mj ? 0.5 : mi ? 1 : 0, wj = mi && mj ? 0.5 : mj ? 1 : 0;
-      a.x += dx * push * wi; a.y += dy * push * wi; b.x -= dx * push * wj; b.y -= dy * push * wj;
-      moved = true;
-    });
-    if (!moved) break;
-  }
+  for (const p of pos.values()) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  if (!pos.size) { x0 = y0 = -150; x1 = y1 = 150; }
+  const padX = hs * 3 + rail, padTop = hs * 5, padBottom = hs * 4;
+  return { pos, anchors, bounds: { x: x0 - padX, y: y0 - padTop, w: x1 - x0 + padX * 2, h: y1 - y0 + padTop + padBottom }, hs, cells, loops, rail };
 }

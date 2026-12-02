@@ -50,14 +50,8 @@
     "meeting": "Meeting"
   },
   "scene": {
-    "start": "Start",
     "now": "Now",
-    "noLink": "not linked",
-    "suspended": "suspended",
-    "resolved": "resolved",
-    "phaseDone": "Done {{done}}/{{n}}",
-    "phaseActive": "In progress {{pct}}% · {{done}}/{{n}}",
-    "phasePlain": "Not started · {{n}}"
+    "lone": "Unlinked: {{change}} changes · {{issue}} issues · {{doc}} docs · {{meeting}} meetings"
   },
   "ahead": {
     "overdue": "{{n}}d overdue",
@@ -72,18 +66,16 @@
   "legend": {
     "done": "Done",
     "active": "In progress",
-    "planned": "Not started",
-    "route": "Path so far · now",
-    "blocking": "Blocking issue",
-    "doc": "Work info",
-    "change": "Direction change",
-    "heat": "Darker = recent activity",
+    "planned": "Not started (empty)",
     "over": "Overdue",
     "week": "Within 7 days",
     "month": "Within 30 days",
     "later": "Later (on the ground)",
-    "meeting": "Meeting (outline = placed by date)",
-    "meetingAhead": "Upcoming meeting (outlined box)"
+    "meetingAhead": "Upcoming meeting (outlined box)",
+    "overdue": "Overdue",
+    "issueDot": "Open issue",
+    "meetingRing": "Meeting",
+    "now": "You are here"
   },
   "links": {
     "title": "Links",
@@ -133,5 +125,13 @@
     "discussion": "Discussion",
     "filePath": "File path",
     "due": "Due"
+  },
+  "tag": {
+    "over": "Overdue",
+    "blocked": "Blocked",
+    "milestone": "Milestone",
+    "wait": "Waiting",
+    "active": "Active",
+    "now": "Now"
   }
 }

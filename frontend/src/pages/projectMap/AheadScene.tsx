@@ -55,7 +55,7 @@ function AheadSceneImpl({ model, layout, pal: C, now, today, tilt, sel, focus, b
   const landOf = (pid: string) => { const s = phaseState(model, pid, today + 0.999).state; return s === 'done' ? C.landDone : s === 'active' ? C.landActive : C.landPlain; };
 
   // 열린 작업 + 앞으로의 회의(오늘 이후 날짜). 지난 회의는 떠오르지 않는다.
-  const items = nodes.filter((n) => (isOpenTask(n) || (n.type === 'meeting' && n.end != null && n.end >= Math.floor(now))) && who(n)).map((n) => {
+  const items = nodes.filter((n) => P.has(n.id) && (isOpenTask(n) || (n.type === 'meeting' && n.end != null && n.end >= Math.floor(now))) && who(n)).map((n) => {
     const q = P.get(n.id)!;
     const dl = n.end != null ? n.end - now : null;
     const uu = dl == null ? 0 : dl < 0 ? 1 : Math.max(0, 1 - Math.sqrt(Math.min(dl, 90) / 90));
@@ -111,8 +111,8 @@ function AheadSceneImpl({ model, layout, pal: C, now, today, tilt, sel, focus, b
       <g className="pointer-events-none">{grid}</g>
       {model.phases.map((ph) => (
         <g key={ph.id} filter={`url(#land${uid})`}>
-          {nodes.filter((n) => n.phase === ph.id && (n.type === 'task' || n.links.length > 0)).map((n) => {
-            const q = P.get(n.id)!, [x, y, s] = proj(q.x, q.y, 0), R = (n.type === 'task' ? 46 : 28) * s;
+          {nodes.filter((n) => n.phase === ph.id && n.type === 'task' && P.has(n.id)).map((n) => {
+            const q = P.get(n.id)!, [x, y, s] = proj(q.x, q.y, 0), R = 22 * s;   // 타일 간격(≈24)에 맞춘 땅 반지름
             return <ellipse key={n.id} cx={x} cy={y} rx={R * (1 + 0.12 * tilt)} ry={R * ct * (1 + 0.1 * tilt)} fill={landOf(ph.id)} />;
           })}
         </g>
@@ -125,11 +125,11 @@ function AheadSceneImpl({ model, layout, pal: C, now, today, tilt, sel, focus, b
         return <text key={ph.id} x={lx} y={ly} textAnchor="middle" fontSize={14 * s * upp} fontWeight={800} letterSpacing="0.05em" fill={C.ink2} opacity={0.85}
           stroke={C.sea} strokeWidth={3 * upp} paintOrder="stroke" className="pointer-events-none">{ph.name}</text>;
       })}
-      {model.edges.filter((e) => e.kind === 'dep').map((e) => {
+      {model.edges.filter((e) => e.kind === 'dep' && P.has(e.s) && P.has(e.t)).map((e) => {
         const a = P.get(e.s)!, b = P.get(e.t)!, [x1, y1] = proj(a.x, a.y, 0), [x2, y2] = proj(b.x, b.y, 0);
         return <line key={`${e.s}>${e.t}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={C.road} strokeWidth={upp} strokeDasharray={`${4 * upp} ${3 * upp}`} opacity={0.5} className="pointer-events-none" />;
       })}
-      {nodes.filter((n) => n.type === 'task' && !isOpenTask(n)).map((n) => {
+      {nodes.filter((n) => n.type === 'task' && !isOpenTask(n) && P.has(n.id)).map((n) => {
         const q = P.get(n.id)!, [x, y, s] = proj(q.x, q.y, 0);
         return <rect key={n.id} data-id={n.id} x={x - 2.5 * s * u} y={y - 1.6 * s * u} width={5 * s * u} height={3.2 * s * u} fill={C.ok} opacity={0.55} />;
       })}
