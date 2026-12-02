@@ -3,7 +3,7 @@
 // 구역 안은 시작이 이른 작업이 한가운데 — 끝난 일이 속을 채우고 남은 일이 가장자리를 두른다.
 // 이슈·업무정보·변경이력·회의는 칸이 없다: 연결된 작업의 칸 자리를 같이 쓰고(표시는 칸 위 작은 표지), 연결이 없으면 자리 없음(바깥 요약 칩).
 // 순수·결정적: 같은 데이터면 늘 같은 자리.
-import type { MapModel, MapNode } from './model';
+import { trailHost, type MapModel, type MapNode } from './model';
 
 export interface Pt { x: number; y: number }
 export interface Box { x: number; y: number; w: number; h: number }
@@ -180,7 +180,7 @@ export const loopPath = (pts: Pt[]) => 'M' + pts.map((p) => `${f1(p.x)},${f1(p.y
 
 /** 작업이 아닌 항목의 자리 — 연결된 작업 칸(없으면 연결된 이슈를 거쳐), 길 위 회의는 그 무렵 작업 칸. */
 function satelliteAnchor(m: MapModel, n: MapNode): string | null {
-  if (n.trail) return n.trail.t < 0.5 ? n.trail.a ?? n.trail.b : n.trail.b ?? n.trail.a;
+  if (n.trail) return trailHost(n.trail);
   const other = (id: string, e: MapNode['links'][number]) => m.nodes.get(e.s === id ? e.t : e.s)!;
   for (const e of n.links) { const o = other(n.id, e); if (o.type === 'task') return o.id; }
   for (const e of n.links) {

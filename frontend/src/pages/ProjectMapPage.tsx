@@ -23,7 +23,7 @@ import { loadSettings } from '../store/settings';
 import { hasAssignee } from '../utils/assigneeTokens';
 import type { ChangeLog, DevInfoItem, Issue, Meeting, WbsItem } from '../types';
 import {
-  attentionItems, blockedTasks, buildModel, formatDay, neighbors, searchNodes, todayDay,
+  attentionItems, blockedTasks, buildModel, formatDay, meetingsOn, neighbors, searchNodes, todayDay,
   type AttentionItem, type MapModel, type MapNode, type MapInput,
 } from '../utils/projectMap/model';
 import { computeLayout } from '../utils/projectMap/layout';
@@ -406,6 +406,7 @@ function LinksBlock({ model, id, attn, reasonText, onGo }: {
   const { t } = useTranslation();
   const n = model.nodes.get(id);
   if (!n) return null;
+  const near = n.type === 'task' ? meetingsOn(model, id) : [];
   const rel = (e: MapNode['links'][number]): string => {
     switch (e.kind) {
       case 'dep': return t(e.s === id ? 'map:links.succ' : 'map:links.pred');
@@ -450,6 +451,19 @@ function LinksBlock({ model, id, attn, reasonText, onGo }: {
             );
           })}
         </ul>
+      )}
+      {near.length > 0 && (
+        <div className="space-y-1">
+          <div className="text-[11px] uppercase tracking-wider text-muted">{t('map:links.nearMeetings')} {near.length}</div>
+          <ul className="space-y-1">
+            {near.map((m) => (
+              <li key={m.id} className="text-xs flex items-baseline gap-1.5">
+                <span className="text-muted shrink-0 w-14 tabular-nums">{m.created != null ? formatDay(m.created) : ''}</span>
+                <button onClick={() => onGo(m.id)} className="text-accent hover:underline text-left truncate">{m.name}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

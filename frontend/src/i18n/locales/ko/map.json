@@ -74,7 +74,7 @@
     "meetingAhead": "다가오는 회의(사각 테두리)",
     "overdue": "지연",
     "issueDot": "열린 이슈",
-    "meetingRing": "회의",
+    "meetingRing": "회의(말풍선)",
     "now": "지금 위치"
   },
   "links": {
@@ -93,7 +93,8 @@
     "produced": "나온 일",
     "fromMeeting": "회의",
     "trail": "연결된 작업이 없어 회의 날짜({{date}})에 지나던 길 위에 놓았습니다.",
-    "trailNear": "그 무렵"
+    "trailNear": "그 무렵",
+    "nearMeetings": "그 무렵 회의"
   },
   "milestone": "마일스톤",
   "cat": {

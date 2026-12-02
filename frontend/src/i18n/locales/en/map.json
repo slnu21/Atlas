@@ -74,7 +74,7 @@
     "meetingAhead": "Upcoming meeting (outlined box)",
     "overdue": "Overdue",
     "issueDot": "Open issue",
-    "meetingRing": "Meeting",
+    "meetingRing": "Meeting (bubble)",
     "now": "You are here"
   },
   "links": {
@@ -93,7 +93,8 @@
     "produced": "Produced",
     "fromMeeting": "Meeting",
     "trail": "No linked work, so it sits on the trail where the project was on the meeting date ({{date}}).",
-    "trailNear": "Around"
+    "trailNear": "Around",
+    "nearMeetings": "Meetings around then"
   },
   "milestone": "Milestone",
   "cat": {
