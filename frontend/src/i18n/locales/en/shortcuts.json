@@ -24,12 +24,11 @@
     "modalNext": "Next element in modal",
     "modalPrev": "Previous element in modal",
     "modalClose": "Close (confirm if there are changes)",
-    "mapToggleWbs": "Toggle WBS nodes",
-    "mapToggleChangelog": "Toggle change-log nodes",
-    "mapToggleMeeting": "Toggle meeting nodes",
-    "mapToggleDevinfo": "Toggle work-info nodes",
-    "mapToggleIssue": "Toggle issue nodes",
-    "mapFocusSearch": "Focus search input",
-    "mapFitReset": "Reset map fit"
+    "mapFocusSearch": "Focus name search",
+    "mapAttention": "Previous / next attention item",
+    "mapZoom": "Zoom in / out",
+    "mapFitReset": "Fit all",
+    "mapMode": "Toggle Map ↔ Coming up",
+    "mapPan": "Drag to pan · wheel to zoom · double-click to zoom in (Shift: out)"
   }
 }

@@ -51,13 +51,12 @@ export const SHORTCUT_REGISTRY: ShortcutGroup[] = [
   {
     groupKey: 'shortcuts:group.map',
     items: [
-      { keys: ['1'], descKey: 'shortcuts:desc.mapToggleWbs' },
-      { keys: ['2'], descKey: 'shortcuts:desc.mapToggleChangelog' },
-      { keys: ['3'], descKey: 'shortcuts:desc.mapToggleMeeting' },
-      { keys: ['4'], descKey: 'shortcuts:desc.mapToggleDevinfo' },
-      { keys: ['5'], descKey: 'shortcuts:desc.mapToggleIssue' },
       { keys: ['/'], descKey: 'shortcuts:desc.mapFocusSearch' },
-      { keys: ['F'], descKey: 'shortcuts:desc.mapFitReset' },
+      { keys: ['[ / ]'], descKey: 'shortcuts:desc.mapAttention' },
+      { keys: ['+ / −'], descKey: 'shortcuts:desc.mapZoom' },
+      { keys: ['0'], descKey: 'shortcuts:desc.mapFitReset' },
+      { keys: ['V'], descKey: 'shortcuts:desc.mapMode' },
+      { keys: ['Drag'], descKey: 'shortcuts:desc.mapPan' },
     ],
   },
 ];

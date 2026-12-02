@@ -606,6 +606,13 @@ html.light .cmd-hit mark {
 }
 .sidebar-drawer-in { animation: sidebar-drawer-in 200ms ease-out; }
 
+/* 프로젝트 맵 — 반투명 도구 줄, 주의 맥동, 다가오는 것의 떠 있는 흔들림. 동작 줄이기면 아래 전역 규칙이 멈춘다. */
+.map-glass { background-color: color-mix(in srgb, var(--bg-surface) 86%, transparent); }
+.map-pulse { animation: map-pulse 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes map-pulse { 0% { transform: scale(.7); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
+.map-bob { animation: map-bob 3.4s ease-in-out infinite; }
+@keyframes map-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
 /* 접근성(WCAG 2.3.3): OS '동작 줄이기'(prefers-reduced-motion) 설정 시 애니메이션·트랜지션 최소화.
    전정기관 민감 사용자 보호. 0 이 아닌 0.01ms 로 둬 onTransitionEnd 등 이벤트는 보존. */
 @media (prefers-reduced-motion: reduce) {

@@ -1,31 +1,102 @@
 {
   "title": "Project map",
-  "loadFailed": "Couldn't load map data.",
-  "searchPlaceholder": "Search…  (/)",
-  "clearSearch": "Clear search (Esc)",
-  "clearSearchAria": "Clear search",
-  "zoomOut": "Zoom out",
-  "zoomIn": "Zoom in",
-  "fit": "Fit",
-  "fitTitle": "Fit to screen (f)",
-  "legend": "Legend",
-  "period": "Period",
-  "restoreRange": "Restore full range",
-  "all": "All",
-  "dateRange": "Full data: {{min}} ~ {{max}}",
-  "noDateData": "No date data",
-  "timelineEmpty": "No items to show on the timeline.",
+  "loadFailed": "Could not load map data.",
+  "empty": "No WBS tasks yet — nothing to map.",
+  "ungrouped": "Ungrouped",
+  "undated": "No dates",
+  "modeLabel": "View",
+  "mode": {
+    "map": "Map",
+    "ahead": "Coming up"
+  },
+  "modeTitle": {
+    "map": "Map — how far we came and what is stuck (V)",
+    "ahead": "Coming up — near deadlines rise toward you (V)"
+  },
+  "replay": "Replay",
+  "stop": "Stop",
+  "replayTitle": "Replay from the start to today",
+  "cursorAria": "Reference date",
+  "today": "today",
+  "playAhead": "Play ahead",
+  "playAheadTitle": "Play from today to 60 days ahead",
+  "aheadAria": "Days ahead",
+  "aheadDays": "{{date}} (+{{n}}d)",
+  "who": "Who",
+  "whoAll": "Everyone",
+  "whoMine": "Mine",
+  "searchPlaceholder": "Search names (/)",
+  "searchAria": "Search names",
+  "clearSearch": "Clear search",
+  "attention": "Attention {{n}}",
+  "attnTitle": "Highlight items needing attention",
+  "attnPrev": "Previous attention item ([)",
+  "attnNext": "Next attention item (])",
+  "reason": {
+    "overdue": "{{n}}d overdue",
+    "blocked": "Blocked by an issue",
+    "cold": "Quiet for {{n}}d",
+    "orphan": "Not linked to anything"
+  },
+  "zoomIn": "Zoom in (+)",
+  "zoomOut": "Zoom out (−)",
+  "fitTitle": "Fit all (0)",
+  "minimap": "Minimap",
+  "type": {
+    "task": "Task",
+    "issue": "Issue",
+    "doc": "Work info",
+    "change": "Change log"
+  },
+  "scene": {
+    "start": "Start",
+    "now": "Now",
+    "noLink": "not linked",
+    "suspended": "suspended",
+    "resolved": "resolved",
+    "phaseDone": "Done {{done}}/{{n}}",
+    "phaseActive": "In progress {{pct}}% · {{done}}/{{n}}",
+    "phasePlain": "Not started · {{n}}"
+  },
+  "ahead": {
+    "overdue": "{{n}}d overdue",
+    "dday": "D-{{n}}",
+    "scale0": "Due today",
+    "scale7": "7 days",
+    "scale30": "30 days",
+    "scale90": "90+ days",
+    "titleNow": "Coming up now",
+    "titleLater": "As of {{date}} — {{n}} days ahead"
+  },
+  "legend": {
+    "done": "Done",
+    "active": "In progress",
+    "planned": "Not started",
+    "route": "Path so far · now",
+    "blocking": "Blocking issue",
+    "doc": "Work info",
+    "change": "Direction change",
+    "heat": "Darker = recent activity",
+    "over": "Overdue",
+    "week": "Within 7 days",
+    "month": "Within 30 days",
+    "later": "Later (on the ground)"
+  },
+  "links": {
+    "title": "Links",
+    "none": "No links",
+    "pred": "Predecessor",
+    "succ": "Successor",
+    "parent": "Parent",
+    "child": "Subtask",
+    "blocks": "Blocks",
+    "blockedBy": "Blocked by",
+    "relates": "Related",
+    "doc": "Work info",
+    "source": "Source",
+    "sourceOf": "Led to"
+  },
   "milestone": "Milestone",
-  "layout": {
-    "radial": "Radial",
-    "hierarchy": "Hierarchy",
-    "timeline": "Timeline"
-  },
-  "layoutTitle": {
-    "radial": "Radial layout — project at center, categories around",
-    "hierarchy": "Hierarchy layout (dagre) — project→category→item tree",
-    "timeline": "Timeline layout — left→right time axis, top→bottom category lanes"
-  },
   "cat": {
     "project": "Project",
     "wbs": "WBS",
@@ -33,36 +104,6 @@
     "meetings": "Meetings",
     "dev": "Work info",
     "issues": "Issues"
-  },
-  "filterShort": {
-    "changes": "Changes",
-    "meetings": "Meetings",
-    "dev": "Work",
-    "issues": "Issues"
-  },
-  "toggle": {
-    "wbs": "Toggle WBS (1)",
-    "changes": "Toggle change logs (2)",
-    "meetings": "Toggle meetings (3)",
-    "dev": "Toggle work info (4)",
-    "issues": "Toggle issues (5)"
-  },
-  "catNode": "{{label}}\n({{count}})",
-  "tooltip": {
-    "project": "Project · {{name}}",
-    "category": "Category · {{label}} ({{count}})",
-    "wbs": "{{kind}} · {{name}}\nStatus: {{status}} / Due: {{date}}\nAssignee: {{assignee}}",
-    "change": "Change · {{impact}}\n{{content}}\n{{date}}",
-    "meeting": "Meeting · {{topic}}\n{{date}}",
-    "dev": "Work info · {{type}}\n{{title}}",
-    "issue": "Issue · {{priority}} / {{status}}\n{{title}}\nDue: {{due}}"
-  },
-  "help": {
-    "clickPanel": "Click → panel · Double-click → page ·",
-    "search": "search ·",
-    "fit": "fit ·",
-    "filter": "filter ·",
-    "close": "close"
   },
   "panel": {
     "openFull": "Open in full page",

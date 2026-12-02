@@ -1,5 +1,6 @@
 import { AlertTriangle, CalendarDays, Code2, ExternalLink, FileText, GitBranch, Link as LinkIcon, Network, X } from 'lucide-react';
 import { Markdown } from '../../components/ui/Markdown';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { ChangeLog, DevInfoItem, Issue, Meeting, Project, WbsItem } from '../../types';
@@ -21,9 +22,11 @@ interface Props {
   selection: PanelSelection | null;
   projectId: number;
   onClose: () => void;
+  /** 본문 아래에 덧붙일 내용 — 프로젝트 맵의 '연결' 목록 등. */
+  extra?: ReactNode;
 }
 
-export function MapNodePanel({ selection, projectId, onClose }: Props) {
+export function MapNodePanel({ selection, projectId, onClose, extra }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const open = selection !== null;
@@ -74,6 +77,7 @@ export function MapNodePanel({ selection, projectId, onClose }: Props) {
             {selection.kind === 'meeting' && <MeetingView entity={selection.entity} />}
             {selection.kind === 'dev' && <DevView entity={selection.entity} />}
             {selection.kind === 'issue' && <IssueView entity={selection.entity} />}
+            {extra}
           </div>
         </>
       )}

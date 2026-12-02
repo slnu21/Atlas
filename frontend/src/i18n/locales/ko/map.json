@@ -1,31 +1,102 @@
 {
   "title": "프로젝트 맵",
   "loadFailed": "맵 데이터를 불러올 수 없습니다.",
-  "searchPlaceholder": "검색…  (/)",
-  "clearSearch": "검색 초기화 (Esc)",
-  "clearSearchAria": "검색 초기화",
-  "zoomOut": "축소",
-  "zoomIn": "확대",
-  "fit": "화면 맞춤",
-  "fitTitle": "화면 맞춤 (f)",
-  "legend": "범례",
-  "period": "기간",
-  "restoreRange": "전체 범위로 복원",
-  "all": "전체",
-  "dateRange": "전체 데이터: {{min}} ~ {{max}}",
-  "noDateData": "날짜 데이터 없음",
-  "timelineEmpty": "타임라인에 표시할 항목이 없습니다.",
+  "empty": "WBS 작업이 없어 그릴 지도가 없습니다.",
+  "ungrouped": "그룹 없음",
+  "undated": "일정 없음",
+  "modeLabel": "보기",
+  "mode": {
+    "map": "지도",
+    "ahead": "다가오는 것"
+  },
+  "modeTitle": {
+    "map": "지도 — 어디까지 왔고 어디가 막혔나 (V)",
+    "ahead": "다가오는 것 — 마감이 가까운 일이 떠올라 다가온다 (V)"
+  },
+  "replay": "재생",
+  "stop": "정지",
+  "replayTitle": "처음부터 오늘까지 재생",
+  "cursorAria": "기준 날짜",
+  "today": "오늘",
+  "playAhead": "앞으로 재생",
+  "playAheadTitle": "오늘부터 60일 뒤까지 재생",
+  "aheadAria": "며칠 뒤",
+  "aheadDays": "{{date}} (+{{n}}일)",
+  "who": "누구",
+  "whoAll": "전체",
+  "whoMine": "내 작업",
+  "searchPlaceholder": "이름 검색 (/)",
+  "searchAria": "이름 검색",
+  "clearSearch": "검색 지우기",
+  "attention": "주의 {{n}}",
+  "attnTitle": "주의할 곳 표시",
+  "attnPrev": "이전 주의 항목 ([)",
+  "attnNext": "다음 주의 항목 (])",
+  "reason": {
+    "overdue": "{{n}}일 지연",
+    "blocked": "이슈에 막힘",
+    "cold": "{{n}}일째 조용",
+    "orphan": "어디에도 연결 안 됨"
+  },
+  "zoomIn": "확대 (+)",
+  "zoomOut": "축소 (−)",
+  "fitTitle": "전체 보기 (0)",
+  "minimap": "미니맵",
+  "type": {
+    "task": "작업",
+    "issue": "이슈",
+    "doc": "업무정보",
+    "change": "변경이력"
+  },
+  "scene": {
+    "start": "시작",
+    "now": "지금",
+    "noLink": "연결 없음",
+    "suspended": "중단",
+    "resolved": "해결",
+    "phaseDone": "완료 {{done}}/{{n}}",
+    "phaseActive": "진행 {{pct}}% · {{done}}/{{n}}",
+    "phasePlain": "시작 전 · {{n}}개"
+  },
+  "ahead": {
+    "overdue": "{{n}}일 지연",
+    "dday": "D-{{n}}",
+    "scale0": "오늘 마감",
+    "scale7": "7일",
+    "scale30": "30일",
+    "scale90": "90일+",
+    "titleNow": "지금 다가오는 것",
+    "titleLater": "{{date}} 기준 — {{n}}일 뒤"
+  },
+  "legend": {
+    "done": "완료",
+    "active": "진행 중",
+    "planned": "시작 전",
+    "route": "지나온 길·지금",
+    "blocking": "막는 이슈",
+    "doc": "업무정보",
+    "change": "방향 전환",
+    "heat": "진할수록 최근 활동",
+    "over": "지연",
+    "week": "7일 안",
+    "month": "30일 안",
+    "later": "그 뒤(땅에 붙음)"
+  },
+  "links": {
+    "title": "연결",
+    "none": "연결 없음",
+    "pred": "선행",
+    "succ": "후행",
+    "parent": "상위 작업",
+    "child": "하위 작업",
+    "blocks": "막음",
+    "blockedBy": "막힘",
+    "relates": "관련",
+    "doc": "업무정보",
+    "source": "출처",
+    "sourceOf": "변경 발생"
+  },
   "milestone": "마일스톤",
-  "layout": {
-    "radial": "방사형",
-    "hierarchy": "계층",
-    "timeline": "타임라인"
-  },
-  "layoutTitle": {
-    "radial": "방사형 레이아웃 — 중앙 프로젝트, 사방 카테고리",
-    "hierarchy": "계층 레이아웃 (dagre) — 프로젝트→카테고리→항목 트리",
-    "timeline": "타임라인 레이아웃 — 좌→우 시간축, 위→아래 카테고리 레인"
-  },
   "cat": {
     "project": "프로젝트",
     "wbs": "WBS",
@@ -33,36 +104,6 @@
     "meetings": "회의록",
     "dev": "업무 정보",
     "issues": "이슈"
-  },
-  "filterShort": {
-    "changes": "변경",
-    "meetings": "회의",
-    "dev": "업무",
-    "issues": "이슈"
-  },
-  "toggle": {
-    "wbs": "WBS 토글 (1)",
-    "changes": "변경이력 토글 (2)",
-    "meetings": "회의록 토글 (3)",
-    "dev": "업무 정보 토글 (4)",
-    "issues": "이슈 토글 (5)"
-  },
-  "catNode": "{{label}}\n({{count}})",
-  "tooltip": {
-    "project": "프로젝트 · {{name}}",
-    "category": "카테고리 · {{label}} ({{count}}건)",
-    "wbs": "{{kind}} · {{name}}\n상태: {{status}} / 종료: {{date}}\n담당: {{assignee}}",
-    "change": "변경이력 · {{impact}}\n{{content}}\n{{date}}",
-    "meeting": "회의록 · {{topic}}\n{{date}}",
-    "dev": "업무 정보 · {{type}}\n{{title}}",
-    "issue": "이슈 · {{priority}} / {{status}}\n{{title}}\n마감: {{due}}"
-  },
-  "help": {
-    "clickPanel": "클릭 → 패널 · 더블클릭 → 페이지 ·",
-    "search": "검색 ·",
-    "fit": "맞춤 ·",
-    "filter": "필터 ·",
-    "close": "닫기"
   },
   "panel": {
     "openFull": "전체 페이지에서 열기",

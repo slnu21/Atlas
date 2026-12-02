@@ -1,6 +1,8 @@
 import { api } from './client';
 import type { ActivityAction, ActivityEntityType, ActivityLog } from '../types';
 
+export interface ActivityPulse { entityType: string; entityId: number; timestamp: string }
+
 // 전역 활동 피드 필터 (ActivityPage 사용). 모두 optional — 미지정 시 미적용.
 export interface ActivityListFilter {
   projectId?: number | null;
@@ -32,6 +34,9 @@ export const activityApi = {
   // 전역 활동 피드 — /activity 페이지가 호출. limit 은 서버에서 1~200 으로 clamp.
   getAll: (filter: ActivityListFilter = {}) =>
     api.get<ActivityLog[]>(`/activity?${buildQuery(filter)}`),
+  // 프로젝트 맵 — 항목별 활동 시각만(본문·diff 없음). 서브태스크 활동은 부모 작업(WbsItem)으로 접혀 온다.
+  getPulse: (projectId: number, days = 180) =>
+    api.get<ActivityPulse[]>(`/projects/${projectId}/activity/pulse?days=${days}`),
   // 액터 필터 dropdown 옵션 — 빈도순 distinct actors.
   getActors: () => api.get<string[]>(`/activity/actors`),
 };

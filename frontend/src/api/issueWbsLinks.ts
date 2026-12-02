@@ -12,10 +12,11 @@ export interface IssueWbsLink {
   createdBy: string;
 }
 
-// 카운트 배지용 경량 tuple (제목·날짜·타입 없음).
+// 카운트 배지·프로젝트 맵용 경량 tuple (제목·날짜 없음). type 은 맵의 막음 표시에 쓴다.
 export interface IssueWbsLinkLite {
   issueId: number;
   wbsItemId: number;
+  type: IssueWbsLinkType;
 }
 
 export const issueWbsLinksApi = {

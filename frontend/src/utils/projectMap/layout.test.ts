@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { computeLayout, hash2, phaseAnchors } from './layout';
+import { buildModel } from './model';
+import { sampleInput } from './fixtures';
+
+describe('phaseAnchors', () => {
+  it('개수만큼, 1개면 가운데', () => {
+    expect(phaseAnchors(0, 300)).toEqual([]);
+    expect(phaseAnchors(1, 300)).toEqual([{ x: 0, y: 0 }]);
+    expect(phaseAnchors(4, 300)).toHaveLength(4);
+    expect(phaseAnchors(12, 300)).toHaveLength(12);
+  });
+  it('5개 이하는 좌→우로 흐른다', () => {
+    const a = phaseAnchors(4, 300);
+    for (let i = 1; i < a.length; i++) expect(a[i].x).toBeGreaterThan(a[i - 1].x);
+  });
+  it('격자는 서로 겹치지 않는다', () => {
+    const a = phaseAnchors(9, 300), keys = new Set(a.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`));
+    expect(keys.size).toBe(9);
+  });
+});
+
+describe('computeLayout', () => {
+  const m = buildModel(sampleInput());
+  const L = computeLayout(m);
+
+  it('같은 데이터면 같은 자리(결정적)', () => {
+    const L2 = computeLayout(buildModel(sampleInput()));
+    for (const [id, p] of L.pos) expect(L2.pos.get(id)).toEqual(p);
+  });
+  it('모든 지점이 유한한 좌표, 경계 안', () => {
+    for (const p of L.pos.values()) {
+      expect(Number.isFinite(p.x) && Number.isFinite(p.y)).toBe(true);
+      expect(p.x).toBeGreaterThanOrEqual(L.bounds.x);
+      expect(p.y).toBeLessThanOrEqual(L.bounds.y + L.bounds.h);
+    }
+    expect(L.pos.size).toBe(m.nodes.size);
+  });
+  it('작업은 남의 단계보다 제 단계 중심에 더 가깝다', () => {
+    for (const n of m.nodes.values()) {
+      if (n.type !== 'task' || !n.phase) continue;
+      const p = L.pos.get(n.id)!, own = L.anchors.get(n.phase)!;
+      const dOwn = Math.hypot(p.x - own.x, p.y - own.y);
+      for (const [pid, a] of L.anchors) if (pid !== n.phase) expect(dOwn).toBeLessThan(Math.hypot(p.x - a.x, p.y - a.y) + 1);
+    }
+  });
+  it('연결 없는 항목은 바깥으로 밀린다', () => {
+    const r = (id: string) => Math.hypot(L.pos.get(id)!.x, L.pos.get(id)!.y);
+    expect(r('dev-2')).toBeGreaterThan(r('dev-1'));
+    expect(r('issue-2')).toBeGreaterThan(r('issue-1'));
+  });
+  it('hash2 는 0..1', () => {
+    for (const s of ['a', 'wbs-1', '한글']) for (const v of hash2(s)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); }
+  });
+});
