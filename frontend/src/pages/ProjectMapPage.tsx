@@ -222,7 +222,7 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
         viewBox={zoom.viewBox}
         preserveAspectRatio="xMidYMid meet"
         className="absolute inset-0 w-full h-full select-none"
-        style={{ cursor: zoom.panning ? 'grabbing' : 'grab', touchAction: 'none' }}
+        style={{ ...zoom.style, cursor: zoom.panning ? 'grabbing' : 'grab', touchAction: 'none' }}
         onPointerDown={zoom.handlers.onPointerDown}
         onDoubleClick={zoom.handlers.onDoubleClick}
         onClick={onSvgClick}

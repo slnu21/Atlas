@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, GAP, hash2, phaseAnchors, trailPoint } from './layout';
 import { buildModel } from './model';
-import { meetingInput, sampleInput } from './fixtures';
+import { change, g, meetingInput, sampleInput, w } from './fixtures';
 
 describe('phaseAnchors', () => {
   it('개수만큼, 1개면 가운데', () => {
@@ -77,5 +77,23 @@ describe('간격과 회의 자리', () => {
     const p = trailPoint({ a: 'a', b: 'b', t: 0.5 }, pos, 'meet-9');
     expect(p.x).toBeCloseTo(50);
     expect(Math.abs(p.y)).toBeCloseTo(30);
+  });
+});
+
+describe('규모', () => {
+  it('같은 데이터면 다시 계산하지 않는다(캐시)', () => {
+    const a = computeLayout(buildModel(sampleInput())), b = computeLayout(buildModel(sampleInput()));
+    expect(b).toBe(a);
+  });
+  it('지점 400개도 겹침 없이(격자 이웃만 계산해도 최소 간격 유지)', () => {
+    const tasks = Array.from({ length: 300 }, (_, i) => w(1000 + i, `t${i}`));
+    const m = buildModel({ ...sampleInput(), wbs: [g(1, 'A', tasks.slice(0, 150)), g(2, 'B', tasks.slice(150))], changes: Array.from({ length: 100 }, (_, i) => change(i + 1, `c${i}`)) });
+    const L = computeLayout(m), ps = [...m.nodes.values()];
+    let bad = 0;
+    for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
+      const p = L.pos.get(ps[i].id)!, q = L.pos.get(ps[j].id)!, both = ps[i].type === 'task' && ps[j].type === 'task';
+      if (Math.hypot((p.x - q.x) / GAP.xStretch, p.y - q.y) < (both ? GAP.task : GAP.other) * 0.8) bad++;
+    }
+    expect(bad).toBe(0);
   });
 });
