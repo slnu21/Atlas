@@ -54,13 +54,14 @@ function AheadSceneImpl({ model, layout, pal: C, now, today, tilt, sel, focus, b
 
   const landOf = (pid: string) => { const s = phaseState(model, pid, today + 0.999).state; return s === 'done' ? C.landDone : s === 'active' ? C.landActive : C.landPlain; };
 
-  const items = nodes.filter((n) => isOpenTask(n) && who(n)).map((n) => {
+  // 열린 작업 + 앞으로의 회의(오늘 이후 날짜). 지난 회의는 떠오르지 않는다.
+  const items = nodes.filter((n) => (isOpenTask(n) || (n.type === 'meeting' && n.end != null && n.end >= Math.floor(now))) && who(n)).map((n) => {
     const q = P.get(n.id)!;
     const dl = n.end != null ? n.end - now : null;
     const uu = dl == null ? 0 : dl < 0 ? 1 : Math.max(0, 1 - Math.sqrt(Math.min(dl, 90) / 90));
     const z = uu * ZMAX;
     const yOff = (z * 0.75) * u;
-    const urg: Urg = dl == null ? 'far' : dl < 0 ? 'over' : dl <= 7 ? 'wk' : dl <= 30 ? 'mo' : 'far';
+    const urg: Urg = dl == null ? 'far' : dl < 0 && n.type !== 'meeting' ? 'over' : dl <= 7 ? 'wk' : dl <= 30 ? 'mo' : 'far';
     return { n, dl, uu, z, top: proj(q.x, q.y + yOff, z), base: proj(q.x, q.y, 0), urg };
   }).sort((a, b) => a.top[2] - b.top[2]);
 
@@ -154,7 +155,9 @@ function AheadSceneImpl({ model, layout, pal: C, now, today, tilt, sel, focus, b
             <g data-id={n.id} style={{ cursor: 'pointer' }}>
               <g className={uu > 0.3 ? 'map-bob' : undefined} style={{ animationDelay: `${(n.refId % 7) * 0.3}s` }}>
                 {urg === 'over' && <circle cx={tx} cy={ty} r={R + 4 * upp} fill="none" stroke={C.danger} strokeWidth={1.5 * upp} className="map-pulse" />}
-                {n.milestone
+                {n.type === 'meeting'
+                  ? <rect x={tx - R * 1.15} y={ty - R * 0.85} width={R * 2.3} height={R * 1.7} rx={R * 0.5} fill={C.sea} stroke={`url(#orb${urg}${uid})`} strokeWidth={Math.max(1.5 * upp, R * 0.32)} />
+                  : n.milestone
                   ? <path d={`M${tx},${ty - R * 1.3} L${tx + R * 1.3},${ty} L${tx},${ty + R * 1.3} L${tx - R * 1.3},${ty} Z`} fill={`url(#orb${urg}${uid})`} filter={uu > 0.3 ? `url(#glow${uid})` : undefined} />
                   : <circle cx={tx} cy={ty} r={R} fill={`url(#orb${urg}${uid})`} filter={uu > 0.3 ? `url(#glow${uid})` : undefined} stroke={sel === n.id ? C.ink : 'none'} strokeWidth={1.5 * upp} />}
                 {blocked.has(n.id) && <path d={`M${tx + R * 0.7},${ty - R - 9 * upp} l${6 * upp},${10 * upp} l${-12 * upp},0 Z`} fill={C.danger} stroke={C.sea} strokeWidth={0.8 * upp} />}

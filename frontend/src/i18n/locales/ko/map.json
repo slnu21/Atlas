@@ -46,7 +46,8 @@
     "task": "작업",
     "issue": "이슈",
     "doc": "업무정보",
-    "change": "변경이력"
+    "change": "변경이력",
+    "meeting": "회의록"
   },
   "scene": {
     "start": "시작",
@@ -80,7 +81,9 @@
     "over": "지연",
     "week": "7일 안",
     "month": "30일 안",
-    "later": "그 뒤(땅에 붙음)"
+    "later": "그 뒤(땅에 붙음)",
+    "meeting": "회의(테두리 = 날짜로 놓임)",
+    "meetingAhead": "다가오는 회의(사각 테두리)"
   },
   "links": {
     "title": "연결",
@@ -94,7 +97,11 @@
     "relates": "관련",
     "doc": "업무정보",
     "source": "출처",
-    "sourceOf": "변경 발생"
+    "sourceOf": "변경 발생",
+    "produced": "나온 일",
+    "fromMeeting": "회의",
+    "trail": "연결된 작업이 없어 회의 날짜({{date}})에 지나던 길 위에 놓았습니다.",
+    "trailNear": "그 무렵"
   },
   "milestone": "마일스톤",
   "cat": {

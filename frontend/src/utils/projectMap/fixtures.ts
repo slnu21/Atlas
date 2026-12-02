@@ -1,6 +1,6 @@
 // 테스트용 최소 픽스처 — 맵이 읽는 필드만 채운다.
 import type { ChangeLog, DevInfoItem, Issue, WbsDependency, WbsItem } from '../../types';
-import type { MapInput } from './model';
+import type { MapInput, MeetingRow } from './model';
 
 let seq = 0;
 export function w(id: number, name: string, extra: Partial<WbsItem> = {}, children: WbsItem[] = []): WbsItem {
@@ -47,5 +47,20 @@ export function sampleInput(): MapInput {
       { entityType: 'Meeting', entityId: 5, timestamp: '2026-11-27T05:00:00Z' },
     ],
     ungroupedName: '그룹 없음',
+  };
+}
+
+export const meeting = (id: number, date: string, topic: string, actionItems: unknown[] = [], attendees = ''): MeetingRow =>
+  ({ id, date, topic, attendees, actionItems: JSON.stringify(actionItems) });
+
+/** sampleInput + 회의 3건: 완료 사이(9/15, 연결 없음) · 승격 연결(이슈 #1) · 길 끝 너머(12/10, 연결 없음). */
+export function meetingInput(): MapInput {
+  return {
+    ...sampleInput(),
+    meetings: [
+      meeting(1, '2026-09-15T00:00:00', '범위 검토', [], JSON.stringify([{ org: '우리', members: ['김', '이'] }])),
+      meeting(2, '2026-11-18', '페이징 논의', [{ id: 'a', content: 'x', assignee: '', deadline: '', promotedIssueId: 1 }]),
+      meeting(3, '2026-12-10', '', []),
+    ],
   };
 }
