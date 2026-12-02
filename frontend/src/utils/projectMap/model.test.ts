@@ -168,3 +168,20 @@ describe('회의록', () => {
     expect(journey(m, D('2026-12-01')).done.some((n) => n.type === 'meeting')).toBe(false);
   });
 });
+
+describe('길 위 회의가 얹히는 작업', () => {
+  it('trailHost: 날짜상 가까운 쪽, 한쪽이 없으면 있는 쪽', async () => {
+    const { trailHost } = await import('./model');
+    expect(trailHost({ a: 'x', b: 'y', t: 0.2 })).toBe('x');
+    expect(trailHost({ a: 'x', b: 'y', t: 0.7 })).toBe('y');
+    expect(trailHost({ a: null, b: 'y', t: 1 })).toBe('y');
+    expect(trailHost({ a: 'x', b: null, t: 0 })).toBe('x');
+  });
+  it('meetingsOn: 그 작업에 얹힌 회의만, 날짜 순', async () => {
+    const { meetingsOn, trailHost } = await import('./model');
+    const m = buildModel(meetingInput());
+    const host = trailHost(m.nodes.get('meet-1')!.trail!)!;
+    expect(meetingsOn(m, host).map((n) => n.id)).toContain('meet-1');
+    expect(meetingsOn(m, host).some((n) => n.id === 'meet-2')).toBe(false);   // 승격 연결 회의는 길 위가 아니다
+  });
+});

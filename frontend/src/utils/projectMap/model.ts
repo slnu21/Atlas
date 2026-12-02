@@ -226,7 +226,7 @@ export function buildModel(input: MapInput): MapModel {
   for (const n of nodes.values()) {
     if (n.type !== 'meeting' || n.links.length) continue;
     n.trail = meetingTrail(route, openTasks, n.created, allTasks);
-    const near = n.trail.t < 0.5 ? n.trail.a ?? n.trail.b : n.trail.b ?? n.trail.a;
+    const near = trailHost(n.trail);
     n.phase = near ? nodes.get(near)!.phase : null;
   }
 
@@ -322,6 +322,14 @@ export function journey(m: MapModel, c: number): { done: MapNode[]; current: Map
     if (l > best) { best = l; current = t; }
   }
   return { done, current: Number.isFinite(best) ? current : null };
+}
+
+/** 길 위 회의가 '얹히는' 작업 — 앞뒤 중 날짜상 더 가까운 쪽. 지도의 칸 자리·서랍의 '그 무렵 회의'가 같은 규칙을 쓴다. */
+export const trailHost = (tr: MeetingTrail): string | null => (tr.t < 0.5 ? tr.a ?? tr.b : tr.b ?? tr.a);
+
+/** 이 작업 칸에 얹힌(길 위) 회의들 — 날짜 순. */
+export function meetingsOn(m: MapModel, taskId: string): MapNode[] {
+  return [...m.nodes.values()].filter((n) => n.type === 'meeting' && n.trail && trailHost(n.trail) === taskId).sort((a, b) => (a.created ?? 0) - (b.created ?? 0));
 }
 
 /**

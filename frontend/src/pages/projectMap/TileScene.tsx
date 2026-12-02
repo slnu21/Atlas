@@ -55,18 +55,19 @@ function TileSceneImpl({ model, layout: L, pal: C, c, sel, focus, attn, blocked,
   // 칸 안 이름: 글자가 화면에서 7.5px 이상일 때만(칸이 충분히 클 때)
   const fIn = Math.min(fs, hs * 0.3), perLine = Math.floor((hs * 1.45) / (fIn * 0.98)), inCell = fIn / upp >= 7.5 && perLine >= 2;
 
-  // 곁가지 표지: 칸 위 작은 점(열린 이슈)·고리(회의)
-  const issueAt = new Map<string, 'danger' | 'warn'>(), meetAt = new Set<string>(), satAt = new Map<string, string[]>();
+  // 곁가지 표지: 칸 위 작은 점(열린 이슈)·말풍선(회의) — 따로 눌러 선택할 수 있다(data-id)
+  const issueAt = new Map<string, { id: string; danger: boolean }>(), meetAt = new Map<string, string[]>(), satAt = new Map<string, string[]>();
   for (const n of nodes) {
     if (n.type === 'task' || !born(n) || !P.has(n.id)) continue;
     const host = tasks.find((t) => P.get(t.id) === P.get(n.id));
     if (!host) continue;
     satAt.set(host.id, [...(satAt.get(host.id) ?? []), n.id]);
-    if (isOpenIssue(n)) issueAt.set(host.id, n.links.some((e) => e.kind === 'blocks') || issueAt.get(host.id) === 'danger' ? 'danger' : 'warn');
-    if (n.type === 'meeting') meetAt.add(host.id);
+    if (isOpenIssue(n)) { const danger = n.links.some((e) => e.kind === 'blocks' && e.t === host.id); if (!issueAt.get(host.id)?.danger) issueAt.set(host.id, { id: n.id, danger }); }
+    if (n.type === 'meeting') meetAt.set(host.id, [...(meetAt.get(host.id) ?? []), n.id]);
   }
 
-  const els: ReactNode[] = [], under: ReactNode[] = [], top: ReactNode[] = [];
+  const els: ReactNode[] = [], under: ReactNode[] = [], top: ReactNode[] = [], marks: ReactNode[] = [];
+  const hit = Math.max(3.6, 7 * upp);   // 표지 누르는 영역(화면 7px 이상)
 
   // 판: 부드러운 외곽 + 그림자, 판 사이 바다색 틈, 머리카락 선
   const plates = model.phases.filter((ph) => L.loops.has(ph.id)).map((ph) => ({ ph, d: L.loops.get(ph.id)!.map(loopPath).join('') }));
@@ -104,11 +105,32 @@ function TileSceneImpl({ model, layout: L, pal: C, c, sel, focus, attn, blocked,
         <path d={hexCellPath(p, r)} fill={fill} stroke={stroke} strokeWidth={sw} />
         {s0 === 'susp' && <path d={`M${p.x - 4},${p.y - 4} L${p.x + 4},${p.y + 4} M${p.x + 4},${p.y - 4} L${p.x - 4},${p.y + 4}`} stroke={C.done} strokeWidth={1.2} />}
         {t.milestone && <path d={star(p, 5.5)} fill={s0 === 'done' ? C.sea : C.gold} opacity={s0 === 'done' ? 0.55 : 1} />}
-        {blocked.has(t.id) && s0 !== 'done' ? <circle cx={hexCorner(p, 0, r * 0.82).x} cy={hexCorner(p, 0, r * 0.82).y} r={2.8} fill={C.danger} stroke={surf} strokeWidth={1.2} />
-          : issueAt.has(t.id) && s0 !== 'done' && <circle cx={hexCorner(p, 0, r * 0.82).x} cy={hexCorner(p, 0, r * 0.82).y} r={2.6} fill={issueAt.get(t.id) === 'danger' ? C.danger : C.warn} stroke={surf} strokeWidth={1.2} />}
-        {meetAt.has(t.id) && <circle cx={hexCorner(p, 3, r * 0.78).x} cy={hexCorner(p, 3, r * 0.78).y} r={2.2} fill="none" stroke={C.ink2} strokeWidth={1} />}
       </g>,
     );
+    const iss = issueAt.get(t.id);
+    if (iss && s0 !== 'done') {
+      const q = hexCorner(p, 0, r * 0.82), danger = iss.danger || blocked.has(t.id);
+      marks.push(
+        <g key={`mi${t.id}`} data-id={iss.id} opacity={dim(t.id) && dim(iss.id) ? 0.3 : 1} style={{ cursor: 'pointer' }}>
+          <circle cx={q.x} cy={q.y} r={hit} fill="transparent" />
+          <circle cx={q.x} cy={q.y} r={danger ? 2.9 : 2.6} fill={danger ? C.danger : C.warn} stroke={surf} strokeWidth={1.2} />
+        </g>,
+      );
+    }
+    const ms = meetAt.get(t.id);
+    if (ms) {
+      const q = hexCorner(p, 3, r * 0.74), b = 3.6;   // 말풍선(칸 왼쪽 꼭짓점)
+      marks.push(
+        <g key={`mm${t.id}`} data-id={ms[0]} opacity={dim(t.id) && ms.every(dim) ? 0.3 : 1} style={{ cursor: 'pointer' }}>
+          <circle cx={q.x} cy={q.y} r={hit} fill="transparent" />
+          <path d={`M${fx(q.x - b * 0.3)},${fx(q.y + b * 0.6)} l${fx(-b * 0.55)},${fx(b * 0.65)} l${fx(b * 1.05)},${fx(-b * 0.65)}Z`} fill={sel && ms.includes(sel) ? C.accent : surf} stroke={C.ink2} strokeWidth={0.9} strokeLinejoin="round" />
+          <rect x={q.x - b} y={q.y - b * 0.75} width={b * 2} height={b * 1.5} rx={b * 0.45} fill={sel && ms.includes(sel) ? C.accent : surf} stroke={C.ink2} strokeWidth={0.9} />
+          {ms.length > 1
+            ? <text x={q.x} y={q.y + b * 0.42} textAnchor="middle" fontSize={b * 1.15} fontWeight={800} fill={sel && ms.includes(sel) ? C.sea : C.ink2}>{ms.length}</text>
+            : [-0.5, 0, 0.5].map((o) => <circle key={o} cx={q.x + o * b} cy={q.y} r={b * 0.16} fill={sel && ms.includes(sel) ? C.sea : C.ink2} />)}
+        </g>,
+      );
+    }
     if (attn?.has(t.id) || (satAt.get(t.id) ?? []).some((id) => attn?.has(id)))
       top.push(<path key={`at${t.id}`} d={hexCellPath(p, hs * 1.05)} fill="none" stroke={C.danger} strokeWidth={1.6 * upp} className="map-pulse pointer-events-none" />);
   }
@@ -234,6 +256,7 @@ function TileSceneImpl({ model, layout: L, pal: C, c, sel, focus, attn, blocked,
       <rect x={B.x - pad} y={B.y - pad} width={B.w + pad * 2} height={B.h + pad * 2} fill={C.sea} />
       <g className="pointer-events-none">{under}</g>
       {els}
+      {marks}
       {top}
       {pills}
       {labels}
