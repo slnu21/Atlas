@@ -49,6 +49,7 @@ export type Tokens = Record<TokenName, string>;
 
 export interface MapPalette {
   light: boolean;
+  land: string;            // 판(구역) 바탕 — 라이트 = surface, 다크 = surface-2
   sea: string; sky: string; shoal: string; grid: string; edge: string;
   landPlain: string; landActive: string; landDone: string;
   hill: string; hill2: string; hillTop: string;
@@ -68,7 +69,7 @@ export function buildPalette(t: Tokens): MapPalette {
   const gold = legible(t['accent-2'], base, ink);
   const land = light ? t['bg-surface'] : t['bg-surface-2'];
   return {
-    light,
+    light, land,
     sea: base, sky: t['bg-sidebar'], shoal: mix(base, land, 0.5), grid: t['border-default'], edge: t['border-strong'],
     landPlain: mix(land, base, 0.4),
     landActive: mix(land, accent, light ? 0.06 : 0.09),

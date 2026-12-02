@@ -39,7 +39,7 @@ function MapMinimapImpl({ model, layout, pal: C, view, sel, label, onJump }: Pro
 
 /** 지점 점들 — 보는 영역이 움직일 때마다 수백 개를 다시 만들지 않게 따로 메모. */
 const Dots = memo(function Dots({ model, layout, pal: C, s }: { model: MapModel; layout: MapLayout; pal: MapPalette; s: number }) {
-  return <>{[...model.nodes.values()].map((n) => {
+  return <>{[...model.nodes.values()].filter((n) => n.type === 'task' && layout.pos.has(n.id)).map((n) => {
     const p = layout.pos.get(n.id)!;
     const fill = n.type !== 'task' ? C.done : n.status === 'Done' ? C.ok : n.status === 'InProgress' || n.status === 'Waiting' ? C.accent : C.inkSoft;
     return <circle key={n.id} cx={p.x} cy={p.y} r={(n.type === 'task' ? 2.2 : 1.5) * s} fill={fill} opacity={0.85} />;

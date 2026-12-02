@@ -50,14 +50,8 @@
     "meeting": "회의록"
   },
   "scene": {
-    "start": "시작",
     "now": "지금",
-    "noLink": "연결 없음",
-    "suspended": "중단",
-    "resolved": "해결",
-    "phaseDone": "완료 {{done}}/{{n}}",
-    "phaseActive": "진행 {{pct}}% · {{done}}/{{n}}",
-    "phasePlain": "시작 전 · {{n}}개"
+    "lone": "연결 없는 기록: 변경 {{change}} · 이슈 {{issue}} · 자료 {{doc}} · 회의 {{meeting}}"
   },
   "ahead": {
     "overdue": "{{n}}일 지연",
@@ -72,18 +66,16 @@
   "legend": {
     "done": "완료",
     "active": "진행 중",
-    "planned": "시작 전",
-    "route": "지나온 길·지금",
-    "blocking": "막는 이슈",
-    "doc": "업무정보",
-    "change": "방향 전환",
-    "heat": "진할수록 최근 활동",
+    "planned": "아직(빈 칸)",
     "over": "지연",
     "week": "7일 안",
     "month": "30일 안",
     "later": "그 뒤(땅에 붙음)",
-    "meeting": "회의(테두리 = 날짜로 놓임)",
-    "meetingAhead": "다가오는 회의(사각 테두리)"
+    "meetingAhead": "다가오는 회의(사각 테두리)",
+    "overdue": "지연",
+    "issueDot": "열린 이슈",
+    "meetingRing": "회의",
+    "now": "지금 위치"
   },
   "links": {
     "title": "연결",
@@ -133,5 +125,13 @@
     "discussion": "논의",
     "filePath": "파일 경로",
     "due": "마감"
+  },
+  "tag": {
+    "over": "지연",
+    "blocked": "막힘",
+    "milestone": "마일스톤",
+    "wait": "대기",
+    "active": "진행",
+    "now": "지금"
   }
 }
