@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { computeLayout, hash2, phaseAnchors } from './layout';
+import { computeLayout, GAP, hash2, phaseAnchors, trailPoint } from './layout';
 import { buildModel } from './model';
-import { sampleInput } from './fixtures';
+import { meetingInput, sampleInput } from './fixtures';
 
 describe('phaseAnchors', () => {
   it('개수만큼, 1개면 가운데', () => {
@@ -51,5 +51,31 @@ describe('computeLayout', () => {
   });
   it('hash2 는 0..1', () => {
     for (const s of ['a', 'wbs-1', '한글']) for (const v of hash2(s)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThan(1); }
+  });
+});
+
+describe('간격과 회의 자리', () => {
+  const m = buildModel(meetingInput());
+  const L = computeLayout(m);
+  const ell = (a: string, b: string) => { const p = L.pos.get(a)!, q = L.pos.get(b)!; return Math.hypot((p.x - q.x) / GAP.xStretch, p.y - q.y); };
+
+  it('어떤 두 지점도 최소 간격보다 가깝지 않다(작업끼리는 더 넓게)', () => {
+    const ids = [...m.nodes.keys()];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const both = m.nodes.get(ids[i])!.type === 'task' && m.nodes.get(ids[j])!.type === 'task';
+      expect(ell(ids[i], ids[j])).toBeGreaterThan((both ? GAP.task : GAP.other) - 1.5);
+    }
+  });
+  it('회의도 배치된다 — 날짜로 놓인 회의는 앞뒤 작업 근처', () => {
+    expect(L.pos.size).toBe(m.nodes.size);
+    const p = L.pos.get('meet-1')!, a = L.pos.get('wbs-11')!, b = L.pos.get('wbs-12')!;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, span = Math.hypot(a.x - b.x, a.y - b.y);
+    expect(Math.hypot(p.x - mid.x, p.y - mid.y)).toBeLessThan(span / 2 + 70);
+  });
+  it('trailPoint: 앞뒤가 있으면 둘 사이에서 길 옆으로 30 만큼', () => {
+    const pos = new Map([['a', { x: 0, y: 0 }], ['b', { x: 100, y: 0 }]]);
+    const p = trailPoint({ a: 'a', b: 'b', t: 0.5 }, pos, 'meet-9');
+    expect(p.x).toBeCloseTo(50);
+    expect(Math.abs(p.y)).toBeCloseTo(30);
   });
 });

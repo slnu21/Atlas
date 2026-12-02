@@ -16,11 +16,12 @@ import { issueWbsLinksApi } from '../api/issueWbsLinks';
 import { devInfoApi } from '../api/devinfo';
 import { wbsDevInfoLinksApi } from '../api/wbsDevInfoLinks';
 import { changeLogsApi } from '../api/changelogs';
+import { meetingsApi } from '../api/meetings';
 import { activityApi } from '../api/activity';
 import { resourcesApi } from '../api/resources';
 import { loadSettings } from '../store/settings';
 import { hasAssignee } from '../utils/assigneeTokens';
-import type { ChangeLog, DevInfoItem, Issue, WbsItem } from '../types';
+import type { ChangeLog, DevInfoItem, Issue, Meeting, WbsItem } from '../types';
 import {
   attentionItems, blockedTasks, buildModel, formatDay, neighbors, searchNodes, todayDay,
   type AttentionItem, type MapModel, type MapNode, type MapInput, type PhaseState,
@@ -33,7 +34,7 @@ import { MapMinimap } from './projectMap/MapMinimap';
 import { useMapZoom } from './projectMap/useMapZoom';
 import { useMapPalette } from './projectMap/useMapPalette';
 
-type Loaded = { input: Omit<MapInput, 'ungroupedName'>; wbsFlat: WbsItem[]; issues: Issue[]; docs: DevInfoItem[]; changes: ChangeLog[]; myName: string | null };
+type Loaded = { input: Omit<MapInput, 'ungroupedName'>; wbsFlat: WbsItem[]; issues: Issue[]; docs: DevInfoItem[]; changes: ChangeLog[]; meetings: Meeting[]; myName: string | null };
 type Mode = 'map' | 'ahead';
 
 const flatten = (items: WbsItem[]): WbsItem[] => items.flatMap((it) => [it, ...flatten(it.children ?? [])]);
@@ -55,10 +56,11 @@ export function ProjectMapPage() {
       wbsApi.getByProject(pid), wbsDependenciesApi.byProject(pid), issuesApi.getByProject(pid), issueWbsLinksApi.byProject(pid),
       devInfoApi.getByProject(pid), wbsDevInfoLinksApi.byProject(pid), changeLogsApi.getByProject(pid),
       activityApi.getPulse(pid).catch(() => []),                          // 활동 기록이 없어도 지도는 그린다(fail-soft)
+      meetingsApi.getByProject(pid).catch(() => [] as Meeting[]),         // 회의록도 곁가지 — 실패해도 지도는 그린다
       myId != null ? resourcesApi.getById(myId).then((r) => r.name).catch(() => null) : Promise.resolve(null),
-    ]).then(([wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, myName]) => {
+    ]).then(([wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, meetings, myName]) => {
       if (!alive) return;
-      setData({ input: { wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse }, wbsFlat: flatten(wbs), issues, docs, changes, myName });
+      setData({ input: { wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, meetings }, wbsFlat: flatten(wbs), issues, docs, changes, meetings, myName });
     }).catch(() => { if (alive) setError(t('map:loadFailed')); });
     return () => { alive = false; };
   }, [pid, t]);
@@ -179,6 +181,7 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
     if (n.type === 'task') { const e = data.wbsFlat.find((w) => w.id === n.refId); return e ? { kind: 'wbs', entity: e } : null; }
     if (n.type === 'issue') { const e = data.issues.find((i) => i.id === n.refId); return e ? { kind: 'issue', entity: e } : null; }
     if (n.type === 'doc') { const e = data.docs.find((d) => d.id === n.refId); return e ? { kind: 'dev', entity: e } : null; }
+    if (n.type === 'meeting') { const e = data.meetings.find((x) => x.id === n.refId); return e ? { kind: 'meeting', entity: e } : null; }
     const e = data.changes.find((c) => c.id === n.refId);
     return e ? { kind: 'change', entity: e } : null;
   }, [sel, model, data]);
@@ -299,9 +302,9 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
         {(showMap ? [
           [pal.ok, t('map:legend.done'), 2], [pal.accent, t('map:legend.active'), 99], ['transparent', t('map:legend.planned'), -1],
           [pal.route, t('map:legend.route'), 99], [pal.danger, t('map:legend.blocking'), 0], [pal.doc, t('map:legend.doc'), 1],
-          [pal.gold, t('map:legend.change'), 0], [pal.hill2, t('map:legend.heat'), 99],
+          [pal.gold, t('map:legend.change'), 0], [pal.ink2, t('map:legend.meeting'), 3], [pal.hill2, t('map:legend.heat'), 99],
         ] as const : [
-          [pal.danger, t('map:legend.over'), 99], [pal.gold, t('map:legend.week'), 99], [pal.accent, t('map:legend.month'), 99], [pal.done, t('map:legend.later'), 99],
+          [pal.danger, t('map:legend.over'), 99], [pal.gold, t('map:legend.week'), 99], [pal.accent, t('map:legend.month'), 99], [pal.done, t('map:legend.later'), 99], [pal.ink2, t('map:legend.meetingAhead'), 3],
         ] as const).map(([c, label, r]) => (
           <span key={label} className="inline-flex items-center gap-1.5">
             <i className="inline-block w-2.5 h-2.5" style={{ background: c, borderRadius: r === 99 ? 999 : r === -1 ? 999 : r, border: r === -1 ? `1px dashed ${pal.inkSoft}` : undefined }} />
@@ -375,6 +378,11 @@ function Tip({ tip, model, today, attn, reasonText, t }: {
     if (n.end != null && n.status !== 'Done' && n.status !== 'Suspended' && n.end >= today) meta.push(t('map:ahead.dday', { n: n.end - today }));
     if (n.assignee) meta.push(n.assignee);
   } else if (n.type === 'issue') meta.push(t(`status:issue.${n.issueStatus}`, { defaultValue: n.issueStatus }));
+  else if (n.type === 'meeting') {
+    if (n.created != null) meta.push(formatDay(n.created));
+    if (n.created != null && n.created > today) meta.push(t('map:ahead.dday', { n: n.created - today }));
+    if (n.assignee) meta.push(n.assignee);
+  }
   else if (n.created != null) meta.push(formatDay(n.created));
   const left = Math.min(tip.x + 14, window.innerWidth - 320);
   return (
@@ -400,6 +408,7 @@ function LinksBlock({ model, id, attn, reasonText, onGo }: {
       case 'relates': return t('map:links.relates');
       case 'doc': return t('map:links.doc');
       case 'source': return t(e.t === id ? 'map:links.source' : 'map:links.sourceOf');
+      case 'meeting': return t(e.s === id ? 'map:links.produced' : 'map:links.fromMeeting');
     }
   };
   return (
@@ -408,7 +417,19 @@ function LinksBlock({ model, id, attn, reasonText, onGo }: {
         <div className="flex items-center gap-1.5 text-xs text-on-danger"><AlertTriangle size={12} /> {reasonText(attn)}</div>
       )}
       <div className="text-[11px] uppercase tracking-wider text-muted">{t('map:links.title')} {n.links.length}</div>
-      {n.links.length === 0 ? (
+      {n.trail ? (
+        <div className="space-y-1">
+          <p className="text-xs text-muted">{t('map:links.trail', { date: n.created != null ? formatDay(n.created) : '' })}</p>
+          <ul className="space-y-1">
+            {[n.trail.a, n.trail.b].filter((x): x is string => !!x).map((o) => (
+              <li key={o} className="text-xs flex items-baseline gap-1.5">
+                <span className="text-muted shrink-0 w-14">{t('map:links.trailNear')}</span>
+                <button onClick={() => onGo(o)} className="text-accent hover:underline text-left truncate">{model.nodes.get(o)!.name}</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : n.links.length === 0 ? (
         <p className="text-xs text-muted">{t('map:links.none')}</p>
       ) : (
         <ul className="space-y-1">

@@ -46,7 +46,8 @@
     "task": "Task",
     "issue": "Issue",
     "doc": "Work info",
-    "change": "Change log"
+    "change": "Change log",
+    "meeting": "Meeting"
   },
   "scene": {
     "start": "Start",
@@ -80,7 +81,9 @@
     "over": "Overdue",
     "week": "Within 7 days",
     "month": "Within 30 days",
-    "later": "Later (on the ground)"
+    "later": "Later (on the ground)",
+    "meeting": "Meeting (outline = placed by date)",
+    "meetingAhead": "Upcoming meeting (outlined box)"
   },
   "links": {
     "title": "Links",
@@ -94,7 +97,11 @@
     "relates": "Related",
     "doc": "Work info",
     "source": "Source",
-    "sourceOf": "Led to"
+    "sourceOf": "Led to",
+    "produced": "Produced",
+    "fromMeeting": "Meeting",
+    "trail": "No linked work, so it sits on the trail where the project was on the meeting date ({{date}}).",
+    "trailNear": "Around"
   },
   "milestone": "Milestone",
   "cat": {

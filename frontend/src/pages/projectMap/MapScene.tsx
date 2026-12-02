@@ -150,6 +150,14 @@ function MapSceneImpl({ model, layout, pal: C, c, sel, focus, attn, blocked, k, 
       body = <><path d="M-4.5,-6 L2,-6 L5,-3 L5,6 L-4.5,6 Z" fill={C.doc} stroke={C.sea} strokeWidth={0.9} /><path d="M2,-6 L2,-3 L5,-3" fill="none" stroke={C.sea} strokeWidth={0.8} /></>;
       if (!n.links.length || k >= 1.6 || focus?.has(n.id)) { lbl = n.name + (!n.links.length ? ` · ${text.noLink}` : ''); lcol = C.doc; }
       sub = n.created != null ? formatDay(n.created) : '';
+    } else if (n.type === 'meeting') {
+      // 말풍선 — 연결 있는 회의는 채움, 날짜로 길 위에 놓인 회의는 테두리만
+      const linked = n.links.length > 0;
+      body = <><path d="M-7,-6 Q-7,-9 -4,-9 L4,-9 Q7,-9 7,-6 L7,1 Q7,4 4,4 L-1,4 L-4.5,7.5 L-4,4 Q-7,4 -7,1 Z"
+        fill={linked ? C.ink2 : C.sea} stroke={C.ink2} strokeWidth={1.2} />
+        {[-3, 0, 3].map((x) => <circle key={x} cx={x} cy={-2.5} r={0.95} fill={linked ? C.sea : C.ink2} />)}</>;
+      if (k >= 1.6 || focus?.has(n.id) || linked) { lbl = n.name; lcol = C.ink2; soft = !linked; }
+      lr = 9; sub = n.created != null ? formatDay(n.created) : '';
     } else {
       body = <><path d="M0,6 L0,-12" stroke={C.ink2} strokeWidth={1.3} /><path d="M0,-11 L10,-11 L13,-8.5 L10,-6 L0,-6 Z M0,-4 L-10,-4 L-13,-1.5 L-10,1 L0,1 Z" fill={C.gold} stroke={C.sea} strokeWidth={0.8} /></>;
       if (k >= 1.6 || focus?.has(n.id)) { lbl = n.name; lcol = C.gold; }
@@ -157,7 +165,7 @@ function MapSceneImpl({ model, layout, pal: C, c, sel, focus, attn, blocked, k, 
     }
     if (lbl) {
       const pri = sel === n.id ? 20 : focus?.has(n.id) ? 15 : attn?.has(n.id) ? 14
-        : n.type === 'task' ? (doneAt(n, c) ? 3 : Number.isFinite(last) ? 8 : n.milestone ? 6 : 2) : n.type === 'issue' ? 7 : 4;
+        : n.type === 'task' ? (doneAt(n, c) ? 3 : Number.isFinite(last) ? 8 : n.milestone ? 6 : 2) : n.type === 'issue' ? 7 : n.type === 'meeting' ? 5 : 4;
       lbls.push({ id: n.id, x: p.x + (lr + 3) * gs, xl: p.x - (lr + 3) * gs, y: p.y + fs * 0.35, text: lbl, sub, pri, fill: lcol, soft });
     }
     return (
@@ -170,6 +178,8 @@ function MapSceneImpl({ model, layout, pal: C, c, sel, focus, attn, blocked, k, 
     );
   });
 
+  // 기호 자리도 먼저 잡아 둔다 — 라벨이 남의 기호(특히 길 위 회의 말풍선)를 덮지 않게
+  for (const n of nodes) if (born(n)) { const p = P.get(n.id)!, r = 4.5 * gs; L.place(p.x - r, p.y + r, 2 * r, 2 * r, true); }
   const lh = fs * (detail ? 2.15 : 1), dy = detail ? fs * 1.15 : 0;
   const labelEls: ReactNode[] = [];
   for (const l of lbls.sort((a, b) => b.pri - a.pri)) {
@@ -209,7 +219,7 @@ function MapSceneImpl({ model, layout, pal: C, c, sel, focus, attn, blocked, k, 
         </g>
       ))}
       <g filter={`url(#land${uid})`}>
-        {nodes.filter((n) => born(n) && !n.links.length && n.type !== 'task').map((n) => { const p = P.get(n.id)!; return <circle key={n.id} cx={p.x} cy={p.y} r={20} fill={C.landPlain} />; })}
+        {nodes.filter((n) => born(n) && !n.links.length && n.type !== 'task' && n.type !== 'meeting').map((n) => { const p = P.get(n.id)!; return <circle key={n.id} cx={p.x} cy={p.y} r={20} fill={C.landPlain} />; })}
       </g>
       {([[0.2, C.hill, 14, 24], [0.5, C.hill2, 7, 16]] as const).map(([min, col, base, kk]) => (
         <g key={min} filter={`url(#hill${uid})`}>
@@ -234,6 +244,12 @@ function MapSceneImpl({ model, layout, pal: C, c, sel, focus, attn, blocked, k, 
           </g>
         );
       })}
+      {/* 길 위 회의 → 그날 지나던 길 지점과 가는 점선(선택했을 때만) */}
+      {sel && model.nodes.get(sel)!.trail && (() => {
+        const tr = model.nodes.get(sel)!.trail!, p = P.get(sel)!;
+        return [tr.a, tr.b].filter((x): x is string => !!x).map((o) => { const q = P.get(o)!; return (
+          <line key={o} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={C.route} strokeWidth={1.2 * ls} strokeDasharray={`${2 * ls} ${3 * ls}`} opacity={0.8} className="pointer-events-none" />); });
+      })()}
       {sel && model.nodes.get(sel)!.links.filter((e) => e.kind !== 'dep').map((e) => {
         const p = P.get(e.s)!, q = P.get(e.t)!;
         return <line key={`${e.kind}${e.s}${e.t}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={e.kind === 'blocks' ? C.danger : C.accent}
