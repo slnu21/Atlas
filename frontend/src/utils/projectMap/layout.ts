@@ -54,7 +54,41 @@ export function trailPoint(tr: MeetingTrail, pos: Map<string, Pt>, id: string): 
   return { x: P0.x + Math.cos(ang) * 40, y: P0.y + Math.sin(ang) * 40 };
 }
 
+const REP_CUTOFF = 200;
+
+/** 격자 칸(cell)에 점을 담아, 같은·이웃 칸의 쌍(i<j)만 돈다. 칸 크기 ≥ 관심 거리여야 빠짐이 없다. */
+function forNearPairs<T extends { x: number; y: number }>(P: T[], cell: number, fn: (a: T, b: T, i: number, j: number) => void) {
+  const grid = new Map<number, number[]>(), key = (cx: number, cy: number) => cx * 100003 + cy;
+  const cs = P.map((p) => [Math.floor(p.x / cell), Math.floor(p.y / cell)] as const);
+  cs.forEach(([cx, cy], i) => { const k = key(cx, cy), a = grid.get(k); if (a) a.push(i); else grid.set(k, [i]); });
+  for (let i = 0; i < P.length; i++) {
+    const [cx, cy] = cs[i];
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      const bucket = grid.get(key(cx + ox, cy + oy));
+      if (bucket) for (const j of bucket) if (j > i) fn(P[i], P[j], i, j);
+    }
+  }
+}
+
+// 같은 데이터로 맵을 다시 열 때(페이지 이동 후 복귀·언어 전환) 다시 계산하지 않는다.
+const cache = new Map<string, MapLayout>();
+function signature(m: MapModel): string {
+  const parts: string[] = [];
+  for (const n of m.nodes.values()) parts.push(`${n.id}:${n.phase ?? ''}:${n.links.length}:${n.trail ? `${n.trail.a}>${n.trail.b}@${n.trail.t.toFixed(3)}` : ''}`);
+  for (const e of m.edges) parts.push(`${e.kind}${e.s}>${e.t}`);
+  return m.phases.map((p) => p.id).join(',') + '|' + parts.join(';');
+}
+
 export function computeLayout(m: MapModel): MapLayout {
+  const sig = signature(m), hit = cache.get(sig);
+  if (hit) return hit;
+  const L = computeLayoutUncached(m);
+  cache.set(sig, L);
+  if (cache.size > 6) cache.delete(cache.keys().next().value!);
+  return L;
+}
+
+function computeLayoutUncached(m: MapModel): MapLayout {
   const all = [...m.nodes.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
   const onTrail = all.filter((nd) => nd.trail);         // 날짜로 놓이는 회의는 힘 배치에서 빼고 나중에 얹는다
   const ns = all.filter((nd) => !nd.trail);
@@ -75,15 +109,13 @@ export function computeLayout(m: MapModel): MapLayout {
   const lone = ns.map((nd) => nd.links.length === 0);
   const iters = n <= 150 ? 450 : Math.max(150, Math.floor((450 * 150) / n));
   for (let it = 0; it < iters; it++) {
-    for (let i = 0; i < n; i++) {
-      const a = P[i];
-      for (let j = i + 1; j < n; j++) {
-        const b = P[j];
-        const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 1, d = Math.sqrt(d2);
-        const f = Math.min(rep / d2, 5);
-        a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
-      }
-    }
+    // 반발은 가까운 점끼리만(격자 이웃, REP_CUTOFF) — 그 밖은 힘이 미미하고, 전 쌍 계산은 지점 수백 개에서 수백 ms 걸렸다.
+    forNearPairs(P, REP_CUTOFF, (a, b) => {
+      const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy + 1;
+      if (d2 > REP_CUTOFF * REP_CUTOFF) return;
+      const d = Math.sqrt(d2), f = Math.min(rep / d2, 5);
+      a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
+    });
     for (const [s, t, L] of springs) {
       const a = P[s], b = P[t], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) + 0.01, f = (d - L) * 0.04;
       a.vx += (dx / d) * f; a.vy += (dy / d) * f; b.vx -= (dx / d) * f; b.vy -= (dy / d) * f;
@@ -130,23 +162,23 @@ export function computeLayout(m: MapModel): MapLayout {
 
 /** 겹침 해소 — 최소 간격(GAP, 타원 거리)보다 가까운 쌍을 서로 밀어낸다. movable(i) 가 거짓인 점은 고정. */
 function separate(P: { x: number; y: number }[], ns: MapNode[], movable: (i: number) => boolean) {
-  const n = P.length;
+  const cell = GAP.task * GAP.xStretch;
   for (let it = 0; it < 60; it++) {
     let moved = false;
-    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    forNearPairs(P, cell, (a, b, i, j) => {
       const mi = movable(i), mj = movable(j);
-      if (!mi && !mj) continue;
-      const a = P[i], b = P[j], g = gapOf(ns[i], ns[j]);
+      if (!mi && !mj) return;
+      const g = gapOf(ns[i], ns[j]);
       let dx = a.x - b.x, dy = a.y - b.y;
-      if (Math.abs(dx) > g * GAP.xStretch || Math.abs(dy) > g) continue;
+      if (Math.abs(dx) > g * GAP.xStretch || Math.abs(dy) > g) return;
       const d = ellDist(dx, dy);
-      if (d >= g) continue;
+      if (d >= g) return;
       if (d < 0.01) { const [h] = hash2(ns[i].id + ns[j].id); dx = Math.cos(h * 6.283); dy = Math.sin(h * 6.283); }
       const dd = ellDist(dx, dy) || 1, push = (g - d) / dd;
       const wi = mi && mj ? 0.5 : mi ? 1 : 0, wj = mi && mj ? 0.5 : mj ? 1 : 0;
       a.x += dx * push * wi; a.y += dy * push * wi; b.x -= dx * push * wj; b.y -= dy * push * wj;
       moved = true;
-    }
+    });
     if (!moved) break;
   }
 }

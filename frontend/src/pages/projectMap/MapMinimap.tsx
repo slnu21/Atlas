@@ -30,15 +30,20 @@ function MapMinimapImpl({ model, layout, pal: C, view, sel, label, onJump }: Pro
     <svg ref={ref} viewBox={`${B.x} ${B.y} ${B.w} ${B.h}`} onClick={jump} role="img" aria-label={label}
       className="absolute right-14 bottom-3 w-[120px] h-[120px] rounded-lg border border-default bg-surface shadow-lg cursor-pointer z-10">
       <rect x={B.x} y={B.y} width={B.w} height={B.h} fill={C.sea} />
-      {[...model.nodes.values()].map((n) => {
-        const p = layout.pos.get(n.id)!;
-        const fill = n.type !== 'task' ? C.done : n.status === 'Done' ? C.ok : n.status === 'InProgress' || n.status === 'Waiting' ? C.accent : C.inkSoft;
-        return <circle key={n.id} cx={p.x} cy={p.y} r={(n.type === 'task' ? 2.2 : 1.5) * s} fill={fill} opacity={0.85} />;
-      })}
+      <Dots model={model} layout={layout} pal={C} s={s} />
       {sel && layout.pos.get(sel) && <circle cx={layout.pos.get(sel)!.x} cy={layout.pos.get(sel)!.y} r={4 * s} fill="none" stroke={C.accent} strokeWidth={1.2 * s} />}
       <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={C.accent} fillOpacity={0.1} stroke={C.accent} strokeWidth={1.6 * s} rx={2 * s} />
     </svg>
   );
 }
+
+/** 지점 점들 — 보는 영역이 움직일 때마다 수백 개를 다시 만들지 않게 따로 메모. */
+const Dots = memo(function Dots({ model, layout, pal: C, s }: { model: MapModel; layout: MapLayout; pal: MapPalette; s: number }) {
+  return <>{[...model.nodes.values()].map((n) => {
+    const p = layout.pos.get(n.id)!;
+    const fill = n.type !== 'task' ? C.done : n.status === 'Done' ? C.ok : n.status === 'InProgress' || n.status === 'Waiting' ? C.accent : C.inkSoft;
+    return <circle key={n.id} cx={p.x} cy={p.y} r={(n.type === 'task' ? 2.2 : 1.5) * s} fill={fill} opacity={0.85} />;
+  })}</>;
+});
 
 export const MapMinimap = memo(MapMinimapImpl);
