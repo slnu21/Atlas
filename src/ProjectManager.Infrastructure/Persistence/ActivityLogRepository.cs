@@ -95,6 +95,28 @@ public class ActivityLogRepository(AppDbContext db) : IActivityLogRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ActivityPulseDto>> GetPulseAsync(int projectId, DateTime sinceUtc, int max)
+    {
+        // 서브태스크 활동은 ProjectId 가 비어 있을 수 있어(ActivityIdentifier 가 WbsItem 내비게이션에 의존) 프로젝트의 서브태스크 id 로 따로 잡는다.
+        var subToWbs = await db.WbsSubtasks
+            .Where(s => s.WbsItem.ProjectId == projectId)
+            .Select(s => new { s.Id, s.WbsItemId })
+            .ToDictionaryAsync(s => s.Id, s => s.WbsItemId);
+        var subIds = subToWbs.Keys.ToList();
+        var rows = await db.ActivityLogs
+            .Where(a => a.Timestamp >= sinceUtc && a.Action != ActivityAction.Delete
+                && (a.EntityType == "WbsSubtask" ? subIds.Contains(a.EntityId) : a.ProjectId == projectId))
+            .OrderByDescending(a => a.Timestamp)
+            .Take(max)
+            .Select(a => new { a.EntityType, a.EntityId, a.Timestamp })
+            .ToListAsync();
+        return rows
+            .Select(r => r.EntityType == "WbsSubtask"
+                ? new ActivityPulseDto("WbsItem", subToWbs[r.EntityId], r.Timestamp)
+                : new ActivityPulseDto(r.EntityType, r.EntityId, r.Timestamp))
+            .ToList();
+    }
+
     public Task<int> PruneOlderThanAsync(DateTime cutoffUtc) =>
         db.ActivityLogs.Where(x => x.Timestamp < cutoffUtc).ExecuteDeleteAsync();
 

@@ -14,6 +14,11 @@ public class ActivityController(ActivityLogService svc) : ControllerBase
     public async Task<IActionResult> GetByProject(int projectId, [FromQuery] int limit = 20) =>
         Ok(await svc.GetByProjectAsync(projectId, limit));
 
+    // 프로젝트 맵 — 항목별 활동 시각만(본문·diff 없음). 서브태스크 활동은 부모 작업으로 접힌다.
+    [HttpGet("api/projects/{projectId:int}/activity/pulse")]
+    public async Task<IActionResult> GetPulse(int projectId, [FromQuery] int days = 180) =>
+        Ok(await svc.GetPulseAsync(projectId, days));
+
     // 전역 활동 피드 — 모든 프로젝트 across, 시간순 페이지네이션. /activity 페이지가 호출.
     // 필터: projectId 단일값, entityType/action/actor 콤마 구분 다중값, from/to ISO 날짜.
     [HttpGet("api/activity")]

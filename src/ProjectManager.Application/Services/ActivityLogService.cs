@@ -36,6 +36,10 @@ public class ActivityLogService(IActivityLogRepository repo)
     public Task<IReadOnlyList<string>> GetDistinctActorsAsync() =>
         repo.GetDistinctActorsAsync();
 
+    // 프로젝트 맵 활동 맥박. days 1~400, 최대 5000건(최근순) — 맵의 '최근 활동' 강조와 재생에 충분.
+    public Task<IReadOnlyList<ActivityPulseDto>> GetPulseAsync(int projectId, int days) =>
+        repo.GetPulseAsync(projectId, DateTime.UtcNow.AddDays(-Math.Clamp(days, 1, 400)), 5000);
+
     private static ActivityLogDto ToDto(ActivityLogWithProject x)
     {
         var a = x.Log;

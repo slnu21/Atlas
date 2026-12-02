@@ -53,7 +53,7 @@ public class IssueWbsLinkService(
 
     public async Task<IEnumerable<IssueWbsLinkLite>> GetByProjectAsync(int projectId) =>
         (await repo.GetByProjectAsync(projectId))
-            .Select(t => new IssueWbsLinkLite(t.IssueId, t.WbsItemId));
+            .Select(t => new IssueWbsLinkLite(t.IssueId, t.WbsItemId, t.Type));
 
     private static IssueWbsLinkDto ToDto(IssueWbsLink l) => new(
         l.Id, l.IssueId, l.WbsItemId, l.Type,

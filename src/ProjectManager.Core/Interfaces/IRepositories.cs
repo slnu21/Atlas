@@ -147,6 +147,8 @@ public interface IActivityLogRepository
     Task<bool> RewriteLatestActionAsync(string entityType, int entityId, ActivityAction expected, ActivityAction next);
     // 활동 페이지 액터 필터 dropdown 옵션 — 빈도(많이 등장한 순) 정렬.
     Task<IReadOnlyList<string>> GetDistinctActorsAsync();
+    // 프로젝트 맵 — sinceUtc 이후 활동의 (EntityType, EntityId, Timestamp) 만, 최근 max 건. WbsSubtask 는 부모 WbsItem 으로 접는다.
+    Task<IReadOnlyList<ActivityPulseDto>> GetPulseAsync(int projectId, DateTime sinceUtc, int max);
 }
 
 public interface IIssueWbsLinkRepository
@@ -159,7 +161,7 @@ public interface IIssueWbsLinkRepository
     Task<IssueWbsLink> UpdateAsync(IssueWbsLink link);
     Task<bool> DeleteAsync(int issueId, int wbsItemId);
     // 프로젝트의 모든 link tuple 반환 (카운트 배지용). Issue.ProjectId 기준 — Issue/WBS 양쪽 ProjectId 는 동일하다는 서비스 가드 전제.
-    Task<IReadOnlyList<(int IssueId, int WbsItemId)>> GetByProjectAsync(int projectId);
+    Task<IReadOnlyList<(int IssueId, int WbsItemId, IssueWbsLinkType Type)>> GetByProjectAsync(int projectId);
 }
 
 // WbsItem ↔ Resource 배정 + 배분율. ReconcileFromFreeText 가 자유텍스트 Assignee 와 동기화.

@@ -24,12 +24,11 @@
     "modalNext": "모달 안 다음 요소",
     "modalPrev": "모달 안 이전 요소",
     "modalClose": "닫기 (변경사항 있으면 확인)",
-    "mapToggleWbs": "WBS 노드 토글",
-    "mapToggleChangelog": "변경이력 노드 토글",
-    "mapToggleMeeting": "회의록 노드 토글",
-    "mapToggleDevinfo": "업무 정보 노드 토글",
-    "mapToggleIssue": "이슈 노드 토글",
-    "mapFocusSearch": "검색 입력 포커스",
-    "mapFitReset": "맵 fit 리셋"
+    "mapFocusSearch": "이름 검색 입력",
+    "mapAttention": "주의 큐 이전/다음 항목으로 이동",
+    "mapZoom": "확대 / 축소",
+    "mapFitReset": "전체 보기",
+    "mapMode": "지도 ↔ 다가오는 것 전환",
+    "mapPan": "드래그 이동 · 휠 확대 · 더블클릭 확대(Shift 축소)"
   }
 }
