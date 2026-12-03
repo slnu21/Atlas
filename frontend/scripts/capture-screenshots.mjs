@@ -30,7 +30,7 @@ const SHOTS = [
   { name: 'dashboard',   path: '/projects/1/dashboard', wait: 2500 },
   { name: 'todos',       path: '/todos',                 wait: 1800 }, // 내 업무 (통합 할 일)
   { name: 'wbs-gantt',   path: '/projects/1/wbs',        wait: 3200, gantt: true }, // Gantt chart view
-  { name: 'project-map', path: '/projects/1/map',        wait: 3500 }, // cytoscape layout
+  { name: 'project-map', path: '/projects/1/map',        wait: 3500, lens: 'people' }, // 관계 탐색 — 사람 렌즈(담당 무리 + 회의가 참석자 사이에)
   { name: 'issues',      path: '/projects/1/issues' },
   { name: 'meetings',    path: '/projects/1/meetings' },
   { name: 'changelog',   path: '/projects/1/changelogs', wait: 2500 }, // echarts bar
@@ -42,7 +42,7 @@ const SHOTS = [
 
 await mkdir(out, { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: 'msedge' }); // 시스템 Edge(WebView2 와 같은 엔진) — playwright 번들 브라우저 설치 불필요
 const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
 // 프로젝트 페이지가 새 dual-pane 사이드바(아이콘 레일 + 프로젝트 패널)로 보이도록 프로젝트 1 자동선택.
 await context.addInitScript((s) => {
@@ -65,6 +65,8 @@ for (const s of SHOTS) {
     if (s.path === '/') {
       if (!page.url().endsWith('/')) await page.click('a[href="/"]');
     } else {
+      // 맵 렌즈는 마운트 때 localStorage(atlas.map.lens)에서 읽는다 — 이동 전에 넣어 둔다
+      if (s.lens) await page.evaluate((l) => localStorage.setItem('atlas.map.lens', l), s.lens);
       await page.click(`a[href="${s.path}"]`);
     }
     if (s.gantt) {

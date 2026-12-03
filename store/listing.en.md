@@ -21,7 +21,7 @@ Atlas is a Windows desktop app for one person to manage multiple projects at a g
 
 It is local-first: all data lives in a SQLite database and per-project file folders on your own PC. No sign-up, no remote server. You can move the data folder anywhere — point it at a synced folder (e.g. OneDrive) or an external drive for off-site backup and multi-device use.
 
-Meetings are auto-exported as human-readable Markdown (compatible with Obsidian and other tools), and the project map visualizes the relationships between WBS items, issues, meetings, change logs, and notes as a graph. Dark/light plus a 12-color custom theme, and a Korean/English UI toggle, are included. You can also automate it: query and update your data from external tools and AI agents through atlas-cli, an MCP server, and a Claude Code skill.
+Meetings are auto-exported as human-readable Markdown (compatible with Obsidian and other tools), and the project map lets you explore how WBS items, issues, meetings, change logs, and notes relate — switching between links, structure, time, people, and status lenses. Dark/light plus a 12-color custom theme, and a Korean/English UI toggle, are included. You can also automate it: query and update your data from external tools and AI agents through atlas-cli, an MCP server, and a Claude Code skill.
 
 AI & automation setup — installing from the Store also installs the automation commands atlas-cli (shell) and atlas-mcp (MCP), exposed everywhere on your terminal PATH. To use it with Claude Code, run atlas-cli skill install once: the usage-guide skill is installed to ~/.claude/skills/atlas, so whichever project you open Claude Code in, a request like "use atlas-cli to …" automatically applies the gather-context / targeted-filter / update-status workflow (use --force to update). To let an AI agent call it directly as MCP tools, register it once with claude mcp add --scope user atlas atlas-mcp. All of this is optional — the app works out of the box with no setup.
 
@@ -36,7 +36,7 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Meetings — internal/external, attendees, decisions, discussion, action items; auto Markdown export
 - Change log — impact level, daily chart, links to related docs and meetings
 - Work info — Markdown / file / link / Git repo types plus tagging (repo commit graph)
-- Project map — relationship graph (radial / timeline layouts, minimap)
+- Project map — explore relationships (links, structure, time, people and status lenses; path between two records; minimap)
 - Integrated monitoring — cross-project summary charts + assignee × deadline heatmap
 - Notifications — toasts for approaching deadlines & a daily work summary, with a bell-icon panel (shown even when minimized)
 - Global search — Ctrl+K command palette to instantly find tasks, issues, meetings, and notes across projects
@@ -49,10 +49,15 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Local storage (SQLite + file folders), no account, no remote server
 
 ## What's new in this version
-- Click a column header to sort in Issues — category, title, status, priority, assignee, dates, and your own custom columns. Cycles ascending → descending → default; favorites stay pinned on top and empty values sort last. Remembered per project
-- Horizontal scrolling for the issue table — narrowing the window no longer squeezes the Title column; the table scrolls sideways when space runs short (including with extra columns)
-- Column headers stay put while you scroll the issue list, keeping labels and sort buttons in view
-- The page frame stays fixed; only content scrolls — Issues scrolls inside the table so the horizontal scrollbar is always within reach, and Meetings scrolls the list and the body independently
+- Rebuilt project map — explore relationships through five lenses (links, structure, time, people, status); switching lenses moves each record to its new place, and records show type/state icons, a progress ring, alert dots, and size by link count
+- Find the path between two records (Shift+click), step back through visited records (Backspace), and the map now fits around the side panel
+- Cleaner Gantt dependency lines — attached to the right side per dependency type, arrowheads no longer hidden
+- Export WBS to Excel — a table plus a Gantt drawn in date cells, in one .xlsx
+- Easier Markdown editing — list continuation, multi-line Tab indent, table cell navigation, Excel tables and URLs converted on paste
+- Progress weighted by task size (effort or business days); tasks without dates gathered under a "No dates" chip
+- When completing a project, complete, suspend, or keep the remaining open tasks in one step
+- Subtasks and to-dos are logged in the work log; change records are now for changes of direction
+- A single Atlas entry in the Start menu
 
 ## License (EULA)
 Under the provided End User License Agreement (EULA), this app may be used for **both personal and commercial (business) purposes**. The license is granted upon acquiring the app (currently free); the **usage scope stays the same** even if pricing or discounts apply later. It does not include source code, redistribution, or resale rights.
