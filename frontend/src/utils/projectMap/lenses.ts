@@ -190,9 +190,25 @@ export function hostOf(m: MapModel, n: MapNode): string | null {
 
 // ───────── 렌즈별 배치 ─────────
 
-export interface LensOpts { center: string | null; today: number; blocked: Set<string>; rel: Map<string, Map<string, RelKind>>; text: LensText }
+export interface LensOpts {
+  center: string | null; today: number; blocked: Set<string>; rel: Map<string, Map<string, RelKind>>; text: LensText;
+  /** 이 렌즈에서 빼고 그릴 기록(접힌 것). 시간 렌즈는 무시 — 언제 있었는지는 늘 보여 준다. */
+  fold?: string[];
+}
+
+/**
+ * 어디에도 연결되지 않은 변경이력 — 커밋 기록처럼 쌓인 것들(실데이터 166건 중 124건). 맵에서는 기본으로 접는다.
+ * 변경이력은 '방향 전환'용이고(#5), 결정은 앞으로 결정 기록(#7)으로 간다.
+ */
+export function foldedChanges(m: MapModel, rel: Map<string, Map<string, RelKind>>): string[] {
+  return [...m.nodes.values()].filter((n) => n.type === 'change' && !(rel.get(n.id)?.size)).map((n) => n.id);
+}
 
 export function lensLayout(m: MapModel, lens: LensId, o: LensOpts): LensLayout {
+  if (o.fold?.length && lens !== 'time') {
+    const skip = new Set(o.fold.filter((id) => id !== o.center));   // 고른 기록은 접지 않는다
+    m = { ...m, nodes: new Map([...m.nodes].filter(([id]) => !skip.has(id))) };
+  }
   switch (lens) {
     case 'link': return layoutLink(m, o);
     case 'struct': return layoutStruct(m, o);

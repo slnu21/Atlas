@@ -24,7 +24,7 @@ import {
   type AttentionItem, type MapModel, type MapNode, type MapInput,
 } from '../utils/projectMap/model';
 import {
-  badgeState, LENS_IDS, lensLayout, peopleOf, relations, shortestPath, statusGroup,
+  badgeState, foldedChanges, LENS_IDS, lensLayout, peopleOf, relations, shortestPath, statusGroup,
   type BadgeState, type LensId, type LensText, type RelKind, type StatusGroup,
 } from '../utils/projectMap/lenses';
 import { mix, type MapPalette } from '../utils/projectMap/palette';
@@ -92,6 +92,7 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
   const [hist, setHist] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const [attnOn, setAttnOn] = useState(false);
+  const [showLoose, setShowLoose] = useState(false);   // 연결 없는 변경이력(커밋 기록처럼 쌓인 것) — 기본은 접어 둔다
   const [tip, setTip] = useState<{ x: number; y: number; id: string } | null>(null);
 
   const rel = useMemo(() => relations(model), [model]);
@@ -114,7 +115,9 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
   }, [t, i18n.language]);
 
   const center = lens === 'link' ? sel : null;
-  const L = useMemo(() => lensLayout(model, lens, { center, today, blocked, rel, text: lensText }), [model, lens, center, today, blocked, rel, lensText]);
+  const folded = useMemo(() => (showLoose ? [] : foldedChanges(model, rel)), [model, rel, showLoose]);
+  const L = useMemo(() => lensLayout(model, lens, { center, today, blocked, rel, text: lensText, fold: folded }), [model, lens, center, today, blocked, rel, lensText, folded]);
+  const looseCount = useMemo(() => foldedChanges(model, rel).length, [model, rel]);
   // 서랍(380px)이 열리면 그만큼을 가려진 영역으로 보고 맞춘다
   const inset = sel && model.nodes.has(sel) ? DRAWER_W : 0;
   const zoom = useMapZoom(svgRef, L.bounds, inset);
@@ -236,7 +239,8 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
       )}
 
       {/* 도구 줄 */}
-      <div className="absolute left-3 top-3 right-3 flex flex-wrap items-center gap-2 pointer-events-none z-10">
+      <div className="absolute left-3 top-3 flex flex-col items-start gap-2 pointer-events-none z-10 transition-[right] duration-200" style={{ right: 12 + inset }}>
+      <div className="flex flex-wrap items-center gap-2">
         <Group label={t('map:lensLabel')}>
           {LENS_IDS.map((l, i) => (
             <Chip key={l} on={lens === l} onClick={() => setLens(l)} title={`${t(`map:lens.${l}.q`)} (${i + 1})`}>
@@ -268,21 +272,27 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
           <Chip onClick={() => stepAttn(1)} title={t('map:attnNext')} aria-label={t('map:attnNext')} disabled={!attn.length}><ChevronRight size={13} /></Chip>
         </Group>
       </div>
-
-      {/* 이 렌즈가 답하는 질문 */}
-      <div className="absolute left-3 top-14 z-10 max-w-[340px] rounded-xl map-glass border border-default px-3 py-2 pointer-events-none">
+      {/* 이 렌즈가 답하는 질문 — 도구 줄 아래(줄이 두 줄로 접혀도 겹치지 않게 같은 세로 묶음) */}
+      <div className="max-w-[340px] rounded-xl map-glass border border-default px-3 py-2">
         <div className="text-sm font-semibold text-primary">{t(`map:lens.${lens}.q`)}</div>
         <div className="text-xs text-secondary mt-0.5">{t(`map:lens.${lens}.desc`)}</div>
         {shownCenter && <div className="text-xs text-muted mt-1">{t('map:hub')}</div>}
         {lens !== 'link' && !sel && <div className="text-xs text-muted mt-1">{t('map:pickHint')}</div>}
+        {looseCount > 0 && lens !== 'time' && (
+          <button onClick={() => setShowLoose((v) => !v)} className="pointer-events-auto mt-1.5 inline-flex items-center gap-1 text-xs text-accent hover:underline">
+            {t(showLoose ? 'map:loose.hide' : 'map:loose.show', { n: looseCount })}
+          </button>
+        )}
+      </div>
       </div>
 
       {/* 탐색 경로 */}
       {hist.length > 0 && (
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-14 z-10 flex items-center gap-0.5 rounded-full map-glass border border-default p-1 max-w-[60%] overflow-hidden">
+        <div className="absolute -translate-x-1/2 bottom-14 z-10 flex items-center gap-0.5 rounded-full map-glass border border-default p-1 overflow-hidden transition-[left,max-width] duration-200"
+          style={{ left: `calc((100% - ${inset}px) / 2)`, maxWidth: `calc(100% - ${inset}px - 48px)` }}>
           <button onClick={back} disabled={hist.length < 2} title={t('map:trail.back')} aria-label={t('map:trail.back')}
             className="w-7 h-7 rounded-full flex items-center justify-center text-secondary hover:text-primary hover:bg-surface-2 disabled:opacity-30"><ArrowLeft size={14} /></button>
-          {hist.slice(-6).map((id, i, arr) => {
+          {hist.slice(inset ? -4 : -6).map((id, i, arr) => {
             const n = model.nodes.get(id);
             if (!n) return null;
             return (
@@ -296,7 +306,7 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
       )}
 
       {/* 범례 */}
-      <div className="absolute left-3 bottom-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted map-glass border border-default rounded-lg px-2.5 py-1.5 max-w-[calc(100%-120px)] pointer-events-none z-10">
+      <div className={`absolute left-3 bottom-3 flex ${inset ? 'flex-nowrap overflow-hidden whitespace-nowrap' : 'flex-wrap'} items-center gap-x-3 gap-y-1 text-[11px] text-muted map-glass border border-default rounded-lg px-2.5 py-1.5 pointer-events-none z-10`} style={{ maxWidth: `calc(100% - ${inset}px - 120px)` }}>
         {(['task', 'meeting', 'issue', 'change', 'doc'] as const).map((k) => (
           <span key={k} className="inline-flex items-center gap-1"><MiniBadge kind={k} col={pal.ink2} pal={pal} />{t(`map:type.${k}`)}</span>
         ))}
@@ -308,14 +318,14 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
       </div>
 
       {/* 확대·축소 */}
-      <div className="absolute right-3 bottom-3 z-10 flex flex-col items-center gap-0.5 rounded-lg border border-default bg-surface shadow-lg p-0.5">
+      <div className="absolute bottom-3 z-10 flex flex-col items-center gap-0.5 rounded-lg border border-default bg-surface shadow-lg p-0.5 transition-[right] duration-200" style={{ right: 12 + inset }}>
         <ZoomBtn onClick={() => zoom.zoomBy(1.4)} label={t('map:zoomIn')}><Plus size={15} /></ZoomBtn>
         <span className="text-[10px] text-muted tabular-nums py-0.5">{Math.round(zoom.k * 100)}%</span>
         <ZoomBtn onClick={() => zoom.zoomBy(1 / 1.4)} label={t('map:zoomOut')}><Minus size={15} /></ZoomBtn>
         <ZoomBtn onClick={zoom.fit} label={t('map:fitTitle')}><Maximize2 size={13} /></ZoomBtn>
       </div>
       {zoom.k > 1.05 && (
-        <MapMinimap model={model} layout={L} pal={pal} view={zoom.box} sel={sel} label={t('map:minimap')} onJump={(x, y) => zoom.flyTo(x, y, zoom.k)} />
+        <MapMinimap model={model} layout={L} pal={pal} view={zoom.box} sel={sel} label={t('map:minimap')} offsetRight={inset} onJump={(x, y) => zoom.flyTo(x, y, zoom.k)} />
       )}
 
       {tip && !selection && <Tip tip={tip} model={model} today={today} attn={attn} reasonText={reasonText} t={t} rel={sel ? rel.get(sel) : undefined} />}

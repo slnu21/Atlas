@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  badgeR, badgeState, convexHull, hops, hostOf, hubOf, LENS_IDS, lensLayout, peopleOf, progressOf, relations, shortestPath, statusGroup,
+  badgeR, badgeState, convexHull, foldedChanges, hops, hostOf, hubOf, LENS_IDS, lensLayout, peopleOf, progressOf, relations, shortestPath, statusGroup,
   type LensText,
 } from './lenses';
 import { blockedTasks, buildModel, dateDay } from './model';
@@ -144,6 +144,19 @@ describe('렌즈 배치', () => {
     expect(L.groups[0].id).toBe('attn');
     const xs = L.groups.map((g) => Math.min(...g.ids.map((id) => L.pos.get(id)!.x)));
     expect([...xs].sort((x, y) => x - y)).toEqual(xs);
+  });
+});
+
+describe('연결 없는 변경이력 접기', () => {
+  it('연결이 하나도 없는 변경이력만 접힌다', () => {
+    expect(foldedChanges(m, rel)).toEqual(['change-2']);
+  });
+  it('접으면 시간 렌즈 밖에서는 자리가 없고, 시간 렌즈엔 남는다 · 고른 기록은 접지 않는다', () => {
+    const fold = foldedChanges(m, rel);
+    expect(lensLayout(m, 'struct', { ...opts(), fold }).pos.has('change-2')).toBe(false);
+    expect(lensLayout(m, 'status', { ...opts(), fold }).pos.has('change-2')).toBe(false);
+    expect(lensLayout(m, 'time', { ...opts(), fold }).pos.has('change-2')).toBe(true);
+    expect(lensLayout(m, 'link', { ...opts('change-2'), fold }).center).toBe('change-2');
   });
 });
 
