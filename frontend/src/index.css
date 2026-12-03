@@ -613,6 +613,13 @@ html.light .cmd-hit mark {
 .map-breathe { animation: map-breathe 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes map-breathe { 0%, 100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.12); opacity: .35; } }
 .map-bob { animation: map-bob 3.4s ease-in-out infinite; }
+/* 프로젝트 맵 렌즈: 무리 윤곽·이름표는 배지가 자리 잡은 뒤 떠오르고, 이름표는 확대해도 화면 크기 그대로(--map-inv). */
+.lens-fade { animation: lens-fade .45s ease .35s both; }
+@keyframes lens-fade { from { opacity: 0; } to { opacity: 1; } }
+.lens-chip-i { transform: scale(var(--map-inv, 1)); transform-box: view-box; transform-origin: 0 0; }
+.lens-label { transition: opacity .25s; }
+.map-flow { animation: map-flow .8s linear infinite; }
+@keyframes map-flow { to { stroke-dashoffset: -12; } }
 @keyframes map-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 
 /* 접근성(WCAG 2.3.3): OS '동작 줄이기'(prefers-reduced-motion) 설정 시 애니메이션·트랜지션 최소화.

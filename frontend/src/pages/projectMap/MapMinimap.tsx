@@ -1,12 +1,14 @@
 import { memo, useRef } from 'react';
-import type { MapLayout } from '../../utils/projectMap/layout';
+import type { Box as LBox, Pt } from '../../utils/projectMap/layout';
+
+type Placed = { bounds: LBox; pos: Map<string, Pt> };
 import type { MapModel } from '../../utils/projectMap/model';
 import type { MapPalette } from '../../utils/projectMap/palette';
 import type { Box } from './useMapZoom';
 
 interface Props {
   model: MapModel;
-  layout: MapLayout;
+  layout: Placed;
   pal: MapPalette;
   view: Box;
   sel: string | null;
@@ -38,7 +40,7 @@ function MapMinimapImpl({ model, layout, pal: C, view, sel, label, onJump }: Pro
 }
 
 /** 지점 점들 — 보는 영역이 움직일 때마다 수백 개를 다시 만들지 않게 따로 메모. */
-const Dots = memo(function Dots({ model, layout, pal: C, s }: { model: MapModel; layout: MapLayout; pal: MapPalette; s: number }) {
+const Dots = memo(function Dots({ model, layout, pal: C, s }: { model: MapModel; layout: Placed; pal: MapPalette; s: number }) {
   return <>{[...model.nodes.values()].filter((n) => n.type === 'task' && layout.pos.has(n.id)).map((n) => {
     const p = layout.pos.get(n.id)!;
     const fill = n.type !== 'task' ? C.done : n.status === 'Done' ? C.ok : n.status === 'InProgress' || n.status === 'Waiting' ? C.accent : C.inkSoft;

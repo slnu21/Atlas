@@ -1,11 +1,11 @@
-// 프로젝트 맵(GitHub #4, 4-2) — 타일 지도. 작업 = 육각 칸, 단계 = 맞닿은 칸들의 판(2026-12-02 규모 비교 시안에서 사용자 선택).
-// 두 번째 모드 '다가오는 것' 은 같은 지도를 기울여 마감이 가까운 일이 떠올라 다가오게 한다.
-// 색은 전부 앱 테마 토큰(utils/projectMap/palette), 배치는 결정적 힘 배치(utils/projectMap/layout).
-// 시안: docs/mockups/project-map-concepts.html (사용자 결정 2026-12-02).
+// 프로젝트 맵(GitHub #4, 4-2) — 관계 탐색(2026-12-03, 시안 docs/mockups/project-map-lenses.html).
+// '맵' = 지도가 아니라 매핑·연관: 같은 기록(작업·이슈·회의·변경이력·업무정보)을 렌즈(연결·구조·시간·사람·상태)마다
+// 다른 자리에 놓고, 렌즈를 바꾸면 배지가 새 자리로 날아간다. 고른 기록과 관계선은 렌즈를 바꿔도 따라간다.
+// 구조 렌즈 = 2026-12-02 의 타일 지도 배치. 색은 전부 앱 테마 토큰(utils/projectMap/palette).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ChevronLeft, ChevronRight, Maximize2, Minus, Network, Pause, Play, Plus, Search, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minus, Network, Plus, Search, X } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Spinner } from '../components/ui';
 import { useCurrentProject } from '../hooks/useCurrentProject';
@@ -18,27 +18,27 @@ import { wbsDevInfoLinksApi } from '../api/wbsDevInfoLinks';
 import { changeLogsApi } from '../api/changelogs';
 import { meetingsApi } from '../api/meetings';
 import { activityApi } from '../api/activity';
-import { resourcesApi } from '../api/resources';
-import { loadSettings } from '../store/settings';
-import { hasAssignee } from '../utils/assigneeTokens';
 import type { ChangeLog, DevInfoItem, Issue, Meeting, WbsItem } from '../types';
 import {
-  attentionItems, blockedTasks, buildModel, formatDay, meetingsOn, neighbors, searchNodes, todayDay,
+  attentionItems, blockedTasks, buildModel, formatDay, meetingsOn, searchNodes, todayDay,
   type AttentionItem, type MapModel, type MapNode, type MapInput,
 } from '../utils/projectMap/model';
-import { computeLayout } from '../utils/projectMap/layout';
+import {
+  badgeState, LENS_IDS, lensLayout, peopleOf, relations, shortestPath, statusGroup,
+  type BadgeState, type LensId, type LensText, type RelKind, type StatusGroup,
+} from '../utils/projectMap/lenses';
+import { mix, type MapPalette } from '../utils/projectMap/palette';
 import { MapNodePanel, type PanelSelection } from './projectMap/MapNodePanel';
-import { TileScene, type SceneText } from './projectMap/TileScene';
-import { AheadScene, type AheadText } from './projectMap/AheadScene';
+import { LensScene } from './projectMap/LensScene';
+import { BADGE_ICON } from '../utils/projectMap/badge';
 import { MapMinimap } from './projectMap/MapMinimap';
 import { useMapZoom } from './projectMap/useMapZoom';
 import { useMapPalette } from './projectMap/useMapPalette';
 
-type Loaded = { input: Omit<MapInput, 'ungroupedName'>; wbsFlat: WbsItem[]; issues: Issue[]; docs: DevInfoItem[]; changes: ChangeLog[]; meetings: Meeting[]; myName: string | null };
-type Mode = 'map' | 'ahead';
+const LENS_KEY = 'atlas.map.lens';
+type Loaded = { input: Omit<MapInput, 'ungroupedName'>; wbsFlat: WbsItem[]; issues: Issue[]; docs: DevInfoItem[]; changes: ChangeLog[]; meetings: Meeting[] };
 
 const flatten = (items: WbsItem[]): WbsItem[] => items.flatMap((it) => [it, ...flatten(it.children ?? [])]);
-const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function ProjectMapPage() {
   const { projectId } = useParams();
@@ -51,16 +51,14 @@ export function ProjectMapPage() {
   useEffect(() => {
     let alive = true;
     setData(null); setError(null);
-    const myId = loadSettings().myResourceId ?? null;
     Promise.all([
       wbsApi.getByProject(pid), wbsDependenciesApi.byProject(pid), issuesApi.getByProject(pid), issueWbsLinksApi.byProject(pid),
       devInfoApi.getByProject(pid), wbsDevInfoLinksApi.byProject(pid), changeLogsApi.getByProject(pid),
       activityApi.getPulse(pid).catch(() => []),                          // 활동 기록이 없어도 지도는 그린다(fail-soft)
       meetingsApi.getByProject(pid).catch(() => [] as Meeting[]),         // 회의록도 곁가지 — 실패해도 지도는 그린다
-      myId != null ? resourcesApi.getById(myId).then((r) => r.name).catch(() => null) : Promise.resolve(null),
-    ]).then(([wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, meetings, myName]) => {
+    ]).then(([wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, meetings]) => {
       if (!alive) return;
-      setData({ input: { wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, meetings }, wbsFlat: flatten(wbs), issues, docs, changes, meetings, myName });
+      setData({ input: { wbs, deps, issues, issueLinks, docs, docLinks, changes, pulse, meetings }, wbsFlat: flatten(wbs), issues, docs, changes, meetings });
     }).catch(() => { if (alive) setError(t('map:loadFailed')); });
     return () => { alive = false; };
   }, [pid, t]);
@@ -76,80 +74,72 @@ export function ProjectMapPage() {
 }
 
 function MapBody({ pid, data }: { pid: number; data: Loaded }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const model = useMemo(() => buildModel({ ...data.input, ungroupedName: t('map:ungrouped') }), [data, t]);
-  const layout = useMemo(() => computeLayout(model), [model]);
   const pal = useMapPalette();
   const today = useMemo(() => todayDay(), []);
   const svgRef = useRef<SVGSVGElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const zoom = useMapZoom(svgRef, layout.bounds);
 
-  const [mode, setMode] = useState<Mode>('map');
-  const [tilt, setTilt] = useState(0);
-  const [cursor, setCursor] = useState(today);
-  const [ahead, setAhead] = useState(0);
-  const [playing, setPlaying] = useState<null | 'time' | 'ahead'>(null);
-  const [who, setWho] = useState<'all' | 'mine'>('all');
+  const [lens, setLensState] = useState<LensId>(() => {
+    try { const v = localStorage.getItem(LENS_KEY) as LensId | null; return v && LENS_IDS.includes(v) ? v : 'link'; } catch { return 'link'; }
+  });
+  const setLens = useCallback((l: LensId) => { setLensState(l); try { localStorage.setItem(LENS_KEY, l); } catch { /* 저장 못 해도 동작 */ } }, []);
+  const [colorBy, setColorBy] = useState<ColorBy>('type');
   const [sel, setSel] = useState<string | null>(null);
+  const [pathTo, setPathTo] = useState<string | null>(null);
+  const [hist, setHist] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const [attnOn, setAttnOn] = useState(false);
   const [tip, setTip] = useState<{ x: number; y: number; id: string } | null>(null);
 
-  const minDay = useMemo(() => {
-    let m = today;
-    for (const n of model.nodes.values()) for (const d of [n.start, n.created, model.pulse.get(n.id)?.[0]]) if (d != null && d < m) m = Math.floor(d);
-    return Math.max(m, today - 730);
-  }, [model, today]);
-
-  const attn = useMemo(() => attentionItems(model, today), [model, today]);
-  const attnSet = useMemo(() => (attnOn ? new Set(attn.map((a) => a.id)) : null), [attnOn, attn]);
+  const rel = useMemo(() => relations(model), [model]);
   const blocked = useMemo(() => blockedTasks(model), [model]);
+  const states = useMemo(() => new Map([...model.nodes.values()].map((n) => [n.id, badgeState(n, today, blocked)])), [model, today, blocked]);
+  const attn = useMemo(() => attentionItems(model, today), [model, today]);
   const matches = useMemo(() => (q.trim() ? new Set(searchNodes(model, q)) : null), [model, q]);
-  const focus = useMemo(() => (sel ? new Set([sel, ...neighbors(model, sel)]) : matches), [sel, matches, model]);
+  const path = useMemo(() => (sel && pathTo ? shortestPath(rel, sel, pathTo) : []), [rel, sel, pathTo]);
 
-  // 재생: 지도 = 과거부터 오늘까지, 다가오는 것 = 오늘부터 60일 뒤까지
-  useEffect(() => {
-    if (!playing) return;
-    const span = today - minDay, step = reduceMotion() ? Math.max(7, Math.ceil(span / 12)) : Math.max(1, Math.ceil(span / 120));
-    const id = setInterval(() => {
-      if (playing === 'time') setCursor((c) => { const n = Math.min(today, c + step); if (n >= today) setPlaying(null); return n; });
-      else setAhead((a) => { const n = Math.min(60, a + (reduceMotion() ? 7 : 1)); if (n >= 60) setPlaying(null); return n; });
-    }, playing === 'time' ? 90 : 110);
-    return () => clearInterval(id);
-  }, [playing, today, minDay]);
-
-  const togglePlay = (kind: 'time' | 'ahead') => {
-    if (playing === kind) { setPlaying(null); return; }
-    if (kind === 'time' && cursor >= today) setCursor(minDay);
-    if (kind === 'ahead' && ahead >= 60) setAhead(0);
-    setPlaying(kind);
-  };
-
-  // 지도 ↔ 다가오는 것: 같은 지도가 기울었다 펴진다
-  const tiltAnim = useRef(0);
-  const switchMode = useCallback((to: Mode) => {
-    if (to === mode) return;
-    cancelAnimationFrame(tiltAnim.current);
-    setPlaying(null);
-    const from = to === 'ahead' ? 0 : 1, target = to === 'ahead' ? 1 : 0;
-    if (to === 'ahead') setMode('ahead');
-    if (reduceMotion()) { setTilt(target); setMode(to); return; }
-    const t0 = performance.now(), dur = 650, ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
-    const step = (ts: number) => {
-      const u = Math.min(1, (ts - t0) / dur);
-      setTilt(from + (target - from) * ease(u));
-      if (u < 1) tiltAnim.current = requestAnimationFrame(step); else setMode(to);
+  const lensText = useMemo<LensText>(() => {
+    const fmt = new Intl.DateTimeFormat(i18n.language, { month: 'short', timeZone: 'UTC' });
+    return {
+      ring: { direct: t('map:ring.direct'), two: t('map:ring.two'), rest: t('map:ring.rest') },
+      loose: t('map:group.loose'), noOwner: t('map:group.noOwner'), noPerson: t('map:group.noPerson'), others: t('map:group.others'),
+      undated: t('map:undated'), today: t('map:today'),
+      status: { attn: t('map:sgroup.attn'), active: t('map:sgroup.active'), plan: t('map:sgroup.plan'), end: t('map:sgroup.end'), none: t('map:sgroup.none') },
+      type: { task: t('map:type.task'), issue: t('map:type.issue'), doc: t('map:type.doc'), change: t('map:type.change'), meeting: t('map:type.meeting') },
+      month: (d) => fmt.format(new Date(d * 86_400_000)),
     };
-    tiltAnim.current = requestAnimationFrame(step);
-  }, [mode]);
-  useEffect(() => () => cancelAnimationFrame(tiltAnim.current), []);
+  }, [t, i18n.language]);
 
+  const center = lens === 'link' ? sel : null;
+  const L = useMemo(() => lensLayout(model, lens, { center, today, blocked, rel, text: lensText }), [model, lens, center, today, blocked, rel, lensText]);
+  const zoom = useMapZoom(svgRef, L.bounds);
+  // 배치 단위가 화면에서 1.7배 넘게 커 보이면 이름표를 모두. 이름표·무리 이름은 화면 px 크기 그대로(--map-inv = 화면 1px 당 단위).
+  const zoomed = zoom.uppSettled <= 1 / 1.7;
+
+  const focus = useMemo(() => {
+    if (path.length) return new Set(path);
+    if (sel) return new Set([sel, ...(rel.get(sel)?.keys() ?? [])]);
+    if (matches) return matches;
+    if (attnOn) return new Set(attn.map((a) => a.id));
+    return null;
+  }, [path, sel, rel, matches, attnOn, attn]);
+
+  const { color, legend } = useMemo(() => colorScheme(model, colorBy, states, pal, t), [model, colorBy, states, pal, t]);
+
+  const select = useCallback((id: string | null) => {
+    setSel(id); setPathTo(null);
+    if (id) setHist((h) => (h[h.length - 1] === id ? h : [...h.filter((x) => x !== id), id].slice(-12)));
+  }, []);
+  const back = useCallback(() => {
+    setHist((h) => { if (h.length < 2) return h; const nh = h.slice(0, -1); setSel(nh[nh.length - 1]); setPathTo(null); return nh; });
+  }, []);
   const goTo = useCallback((id: string) => {
-    setSel(id);
-    const p = layout.pos.get(id);
-    if (p && mode === 'map') zoom.reveal(p.x, p.y);
-  }, [layout, mode, zoom]);
+    select(id);
+    const p = L.pos.get(id);
+    if (p && lens !== 'link') zoom.reveal(p.x, p.y);
+  }, [select, L, lens, zoom]);
 
   const stepAttn = useCallback((d: number) => {
     if (!attn.length) return;
@@ -163,17 +153,19 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement | null)?.isContentEditable) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
-      else if (e.key === 'Escape') { if (sel) setSel(null); else if (q) setQ(''); }
+      const li = Number(e.key) - 1;
+      if (li >= 0 && li < LENS_IDS.length) setLens(LENS_IDS[li]);
+      else if (e.key === '/') { e.preventDefault(); searchRef.current?.focus(); }
+      else if (e.key === 'Escape') { if (pathTo) setPathTo(null); else if (sel) setSel(null); else if (q) setQ(''); }
+      else if (e.key === 'Backspace') { e.preventDefault(); back(); }
       else if (e.key === '[' || e.key === ']') { e.preventDefault(); stepAttn(e.key === ']' ? 1 : -1); }
       else if (e.key === '+' || e.key === '=') zoom.zoomBy(1.4);
       else if (e.key === '-') zoom.zoomBy(1 / 1.4);
       else if (e.key === '0' || e.key === 'f' || e.key === 'F') zoom.fit();
-      else if (e.key === 'v' || e.key === 'V') switchMode(mode === 'map' ? 'ahead' : 'map');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sel, q, stepAttn, zoom, switchMode, mode]);
+  }, [sel, pathTo, q, stepAttn, zoom, back, setLens]);
 
   const selection = useMemo<PanelSelection | null>(() => {
     const n = sel ? model.nodes.get(sel) : null;
@@ -187,23 +179,14 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
   }, [sel, model, data]);
 
   const reasonText = useCallback((a: AttentionItem) => t(`map:reason.${a.reason}`, { n: a.days }), [t]);
-
-  const sceneText = useMemo<SceneText>(() => ({
-    now: t('map:scene.now'),
-    tag: { over: t('map:tag.over'), blocked: t('map:tag.blocked'), milestone: t('map:tag.milestone'), wait: t('map:tag.wait'), active: t('map:tag.active'), now: t('map:tag.now') },
-  }), [t]);
-  const aheadText = useMemo<AheadText>(() => ({
-    overdue: (n) => t('map:ahead.overdue', { n }), dday: (n) => t('map:ahead.dday', { n }),
-    scale: [t('map:ahead.scale0'), t('map:ahead.scale7'), t('map:ahead.scale30'), t('map:ahead.scale90')],
-    title: ahead ? t('map:ahead.titleLater', { date: formatDay(today + ahead), n: ahead }) : t('map:ahead.titleNow'),
-  }), [t, ahead, today]);
-  const whoFn = useMemo(() => (n: MapNode) => who === 'all' || (!!data.myName && hasAssignee(n.assignee, data.myName)), [who, data.myName]);
+  const moreText = useCallback((n: number) => t('map:more', { n }), [t]);
 
   const onSvgClick = (e: React.MouseEvent) => {
     if (zoom.wasDrag()) return;
     const el = (e.target as Element).closest('[data-id]');
     const id = el?.getAttribute('data-id') ?? null;
-    setSel((s) => (id && s !== id ? id : null));
+    if (id && e.shiftKey && sel && id !== sel) { setPathTo(id); return; }
+    select(id && sel !== id ? id : null);
   };
   const onSvgMove = (e: React.MouseEvent) => {
     const el = (e.target as Element).closest('[data-id]');
@@ -211,38 +194,28 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
     setTip(id && !zoom.panning ? { x: e.clientX, y: e.clientY, id } : null);
   };
 
-  const showMap = mode === 'map' && tilt === 0;
-  // 칸이 없는(어느 작업에도 이어지지 않은) 기록 — 지도 대신 범례 줄에 숫자로
-  const lone = useMemo(() => {
-    const n = { change: 0, issue: 0, doc: 0, meeting: 0 };
-    for (const x of model.nodes.values()) if (x.type !== 'task' && !layout.pos.has(x.id) && (x.created == null || x.created <= cursor + 0.999)) n[x.type === 'issue' ? 'issue' : x.type === 'doc' ? 'doc' : x.type === 'meeting' ? 'meeting' : 'change']++;
-    return n.change + n.issue + n.doc + n.meeting ? n : null;
-  }, [model, layout, cursor]);
   const tasks = useMemo(() => [...model.nodes.values()].filter((n) => n.type === 'task').length, [model]);
+  const shownCenter = L.center && !sel ? L.center : null;
 
   return (
-    <div className="flex-1 relative bg-surface border border-default rounded-lg overflow-hidden min-h-0" style={{ background: pal.sea }}>
+    <div className="flex-1 relative border border-default rounded-lg overflow-hidden min-h-0" style={{ background: pal.sea }}>
       <svg
         ref={svgRef}
         viewBox={zoom.viewBox}
         preserveAspectRatio="xMidYMid meet"
         className="absolute inset-0 w-full h-full select-none"
-        style={{ ...zoom.style, cursor: zoom.panning ? 'grabbing' : 'grab', touchAction: 'none' }}
+        style={{ ...zoom.style, cursor: zoom.panning ? 'grabbing' : 'grab', touchAction: 'none', ['--map-inv' as string]: zoom.uppSettled.toFixed(3) }}
         onPointerDown={zoom.handlers.onPointerDown}
         onDoubleClick={zoom.handlers.onDoubleClick}
         onClick={onSvgClick}
         onMouseMove={onSvgMove}
         onMouseLeave={() => setTip(null)}
+        onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
         role="img"
         aria-label={t('map:title')}
       >
-        {showMap ? (
-          <TileScene model={model} layout={layout} pal={pal} c={cursor + 0.999} sel={sel} focus={focus} attn={attnSet} blocked={blocked}
-            k={zoom.kSettled} upp={zoom.uppSettled} text={sceneText} />
-        ) : (
-          <AheadScene model={model} layout={layout} pal={pal} now={today + ahead} today={today} tilt={tilt} sel={sel} focus={focus}
-            blocked={blocked} who={whoFn} upp={zoom.uppSettled} text={aheadText} />
-        )}
+        <LensScene model={model} L={L} pal={pal} color={color} states={states} rel={rel} today={today}
+          sel={sel} path={path} focus={focus} zoomed={zoomed} upp={zoom.uppSettled} moreText={moreText} />
       </svg>
 
       {tasks === 0 && (
@@ -251,42 +224,23 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
 
       {/* 도구 줄 */}
       <div className="absolute left-3 top-3 right-3 flex flex-wrap items-center gap-2 pointer-events-none z-10">
-        <Group label={t('map:modeLabel')}>
-          <Chip on={mode === 'map'} onClick={() => switchMode('map')} title={t('map:modeTitle.map')}>{t('map:mode.map')}</Chip>
-          <Chip on={mode === 'ahead'} onClick={() => switchMode('ahead')} title={t('map:modeTitle.ahead')}>{t('map:mode.ahead')}</Chip>
-        </Group>
-        {mode === 'map' ? (
-          <Group>
-            <Chip on={playing === 'time'} onClick={() => togglePlay('time')} title={t('map:replayTitle')} aria-label={playing === 'time' ? t('map:stop') : t('map:replay')}>
-              {playing === 'time' ? <Pause size={12} /> : <Play size={12} />}
+        <Group label={t('map:lensLabel')}>
+          {LENS_IDS.map((l, i) => (
+            <Chip key={l} on={lens === l} onClick={() => setLens(l)} title={`${t(`map:lens.${l}.q`)} (${i + 1})`}>
+              {t(`map:lens.${l}.name`)}<kbd className="text-[10px] text-muted ml-0.5">{i + 1}</kbd>
             </Chip>
-            <input type="range" min={minDay} max={today} value={cursor} onChange={(e) => { setPlaying(null); setCursor(Number(e.target.value)); }}
-              aria-label={t('map:cursorAria')} className="w-44 accent-[var(--accent-2)]" />
-            <span className="text-xs text-secondary tabular-nums min-w-[64px]">{formatDay(cursor)}{cursor === today ? ` (${t('map:today')})` : ''}</span>
-          </Group>
-        ) : (
-          <>
-            <Group>
-              <Chip on={playing === 'ahead'} onClick={() => togglePlay('ahead')} title={t('map:playAheadTitle')} aria-label={playing === 'ahead' ? t('map:stop') : t('map:playAhead')}>
-                {playing === 'ahead' ? <Pause size={12} /> : <Play size={12} />}
-              </Chip>
-              <input type="range" min={0} max={60} value={ahead} onChange={(e) => { setPlaying(null); setAhead(Number(e.target.value)); }}
-                aria-label={t('map:aheadAria')} className="w-40 accent-[var(--accent-2)]" />
-              <span className="text-xs text-secondary tabular-nums min-w-[86px]">{ahead ? t('map:aheadDays', { date: formatDay(today + ahead), n: ahead }) : t('map:today')}</span>
-            </Group>
-            {data.myName && (
-              <Group label={t('map:who')}>
-                <Chip on={who === 'all'} onClick={() => setWho('all')}>{t('map:whoAll')}</Chip>
-                <Chip on={who === 'mine'} onClick={() => setWho('mine')}>{t('map:whoMine')}</Chip>
-              </Group>
-            )}
-          </>
-        )}
+          ))}
+        </Group>
+        <Group label={t('map:colorBy.label')}>
+          {(['type', 'status', 'person', 'phase'] as const).map((c) => (
+            <Chip key={c} on={colorBy === c} onClick={() => setColorBy(c)}>{t(`map:colorBy.${c}`)}</Chip>
+          ))}
+        </Group>
         <div className="pointer-events-auto flex items-center gap-1 rounded-full map-glass border border-default pl-2.5 pr-1 h-8">
           <Search size={13} className="text-muted" />
           <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('map:searchPlaceholder')} aria-label={t('map:searchAria')}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') { const m = searchNodes(model, q)[0]; if (m) goTo(m); }
+              if (e.key === 'Enter') { const m = searchNodes(model, q)[0]; if (m) { goTo(m); (e.target as HTMLInputElement).blur(); } }
               else if (e.key === 'Escape') { setQ(''); (e.target as HTMLInputElement).blur(); }
             }}
             className="bg-transparent outline-none text-xs text-primary w-36 placeholder:text-muted" />
@@ -302,21 +256,42 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
         </Group>
       </div>
 
+      {/* 이 렌즈가 답하는 질문 */}
+      <div className="absolute left-3 top-14 z-10 max-w-[340px] rounded-xl map-glass border border-default px-3 py-2 pointer-events-none">
+        <div className="text-sm font-semibold text-primary">{t(`map:lens.${lens}.q`)}</div>
+        <div className="text-xs text-secondary mt-0.5">{t(`map:lens.${lens}.desc`)}</div>
+        {shownCenter && <div className="text-xs text-muted mt-1">{t('map:hub')}</div>}
+        {lens !== 'link' && !sel && <div className="text-xs text-muted mt-1">{t('map:pickHint')}</div>}
+      </div>
+
+      {/* 탐색 경로 */}
+      {hist.length > 0 && (
+        <div className="absolute left-1/2 -translate-x-1/2 bottom-14 z-10 flex items-center gap-0.5 rounded-full map-glass border border-default p-1 max-w-[60%] overflow-hidden">
+          <button onClick={back} disabled={hist.length < 2} title={t('map:trail.back')} aria-label={t('map:trail.back')}
+            className="w-7 h-7 rounded-full flex items-center justify-center text-secondary hover:text-primary hover:bg-surface-2 disabled:opacity-30"><ArrowLeft size={14} /></button>
+          {hist.slice(-6).map((id, i, arr) => {
+            const n = model.nodes.get(id);
+            if (!n) return null;
+            return (
+              <span key={id} className="flex items-center gap-0.5 min-w-0">
+                {i > 0 && <ChevronRight size={11} className="text-muted shrink-0" />}
+                <button onClick={() => goTo(id)} className={`px-2.5 h-7 rounded-full text-xs truncate max-w-[160px] ${i === arr.length - 1 ? 'bg-surface-3 text-primary font-semibold' : 'text-secondary hover:text-primary'}`}>{n.name}</button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {/* 범례 */}
-      <div className="absolute left-3 bottom-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted map-glass border border-default rounded-lg px-2.5 py-1.5 max-w-[calc(100%-220px)] pointer-events-none z-10">
-        {(showMap ? [
-          [pal.ok, t('map:legend.done'), 2], [pal.accent, t('map:legend.active'), 2], [pal.danger, t('map:legend.overdue'), 2], ['transparent', t('map:legend.planned'), -1],
-          [pal.warn, t('map:legend.issueDot'), 99], [pal.ink2, t('map:legend.meetingRing'), -2], [pal.gold, t('map:legend.now'), -3],
-        ] as const : [
-          [pal.danger, t('map:legend.over'), 99], [pal.gold, t('map:legend.week'), 99], [pal.accent, t('map:legend.month'), 99], [pal.done, t('map:legend.later'), 99], [pal.ink2, t('map:legend.meetingAhead'), 3],
-        ] as const).map(([c, label, r]) => (
-          <span key={label} className="inline-flex items-center gap-1.5">
-            <i className="inline-block w-2.5 h-2.5" style={{ background: r < 0 ? 'transparent' : c, borderRadius: r === 99 || r === -2 ? 999 : r < 0 ? 2 : r,
-              border: r === -1 ? `1px solid ${pal.grid}` : r === -2 ? `1.5px solid ${c}` : r === -3 ? `2px solid ${c}` : undefined }} />
-            {label}
-          </span>
+      <div className="absolute left-3 bottom-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted map-glass border border-default rounded-lg px-2.5 py-1.5 max-w-[calc(100%-120px)] pointer-events-none z-10">
+        {(['task', 'meeting', 'issue', 'change', 'doc'] as const).map((k) => (
+          <span key={k} className="inline-flex items-center gap-1"><MiniBadge kind={k} col={pal.ink2} pal={pal} />{t(`map:type.${k}`)}</span>
         ))}
-        {showMap && lone && <span className="text-secondary">· {t('map:scene.lone', lone)}</span>}
+        <span className="text-secondary">· {t('map:legend2.arc')} · {t('map:legend2.alarm')} · {t('map:legend2.size')}</span>
+        <span className="w-px self-stretch bg-[var(--border-default)]" />
+        {legend.map(([c, label]) => (
+          <span key={label} className="inline-flex items-center gap-1"><i className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: c }} />{label}</span>
+        ))}
       </div>
 
       {/* 확대·축소 */}
@@ -326,14 +301,91 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
         <ZoomBtn onClick={() => zoom.zoomBy(1 / 1.4)} label={t('map:zoomOut')}><Minus size={15} /></ZoomBtn>
         <ZoomBtn onClick={zoom.fit} label={t('map:fitTitle')}><Maximize2 size={13} /></ZoomBtn>
       </div>
-      {zoom.k > 1.05 && showMap && (
-        <MapMinimap model={model} layout={layout} pal={pal} view={zoom.box} sel={sel} label={t('map:minimap')} onJump={(x, y) => zoom.flyTo(x, y, zoom.k)} />
+      {zoom.k > 1.05 && (
+        <MapMinimap model={model} layout={L} pal={pal} view={zoom.box} sel={sel} label={t('map:minimap')} onJump={(x, y) => zoom.flyTo(x, y, zoom.k)} />
       )}
 
-      {tip && !selection && <Tip tip={tip} model={model} today={today} attn={attn} reasonText={reasonText} t={t} />}
+      {tip && !selection && <Tip tip={tip} model={model} today={today} attn={attn} reasonText={reasonText} t={t} rel={sel ? rel.get(sel) : undefined} />}
 
-      <MapNodePanel selection={selection} projectId={pid} onClose={() => setSel(null)}
-        extra={sel ? <LinksBlock model={model} id={sel} attn={attn.find((a) => a.id === sel)} reasonText={reasonText} onGo={goTo} /> : null} />
+      <MapNodePanel selection={selection} projectId={pid} onClose={() => select(null)}
+        extra={sel ? (
+          <>
+            {pathTo && <PathBlock model={model} rel={rel} path={path} to={pathTo} onGo={goTo} onClear={() => setPathTo(null)} />}
+            <LinksBlock model={model} id={sel} attn={attn.find((a) => a.id === sel)} reasonText={reasonText} onGo={goTo} />
+          </>
+        ) : null} />
+    </div>
+  );
+}
+
+type ColorBy = 'type' | 'status' | 'person' | 'phase';
+
+/** 고른 색 기준에 따른 기록별 색과 범례. 색은 전부 테마 토큰에서 섞는다. */
+function colorScheme(model: MapModel, by: ColorBy, states: Map<string, BadgeState>, C: MapPalette, t: (k: string) => string): { color: Map<string, string>; legend: [string, string][] } {
+  const color = new Map<string, string>();
+  const cycle = [C.accent, C.gold, C.ok, C.warn, mix(C.accent, C.ok, 0.5), mix(C.gold, C.danger, 0.45), mix(C.accent, C.danger, 0.5), C.ink2];
+  const nodes = [...model.nodes.values()];
+  if (by === 'type') {
+    const m: Record<MapNode['type'], string> = { task: C.accent, meeting: C.gold, issue: C.warn, change: C.ink2, doc: C.ok };
+    for (const n of nodes) color.set(n.id, m[n.type]);
+    return { color, legend: (['task', 'meeting', 'issue', 'change', 'doc'] as const).map((k) => [m[k], t(`map:type.${k}`)]) };
+  }
+  if (by === 'status') {
+    const m: Record<StatusGroup, string> = { attn: C.danger, active: C.accent, plan: C.inkSoft, end: C.ok, none: C.edge };
+    for (const n of nodes) color.set(n.id, m[statusGroup(states.get(n.id) ?? 'none')]);
+    return { color, legend: (['attn', 'active', 'plan', 'end', 'none'] as const).map((k) => [m[k], t(`map:sgroup.${k}`)]) };
+  }
+  if (by === 'person') {
+    const count = new Map<string, number>();
+    for (const n of nodes) for (const p of peopleOf(n)) count.set(p, (count.get(p) ?? 0) + 1);
+    const top = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, cycle.length - 1).map(([p]) => p);
+    const of = new Map(top.map((p, i) => [p, cycle[i]]));
+    for (const n of nodes) { const ps = peopleOf(n); color.set(n.id, ps.length ? of.get(ps[0]) ?? C.inkSoft : C.edge); }
+    return { color, legend: [...top.map((p) => [of.get(p)!, p] as [string, string]), [C.inkSoft, t('map:group.others')], [C.edge, t('map:group.noPerson')]] };
+  }
+  const of = new Map(model.phases.map((p, i) => [p.id, cycle[i % cycle.length]]));
+  for (const n of nodes) color.set(n.id, n.phase ? of.get(n.phase) ?? C.edge : C.edge);
+  return { color, legend: [...model.phases.slice(0, 8).map((p) => [of.get(p.id)!, p.name] as [string, string]), [C.edge, t('map:group.loose')]] };
+}
+
+function MiniBadge({ kind, col, pal: C }: { kind: MapNode['type']; col: string; pal: MapPalette }) {
+  const icon = BADGE_ICON[kind];
+  return (
+    <svg viewBox="-8 -8 16 16" className="w-3 h-3">
+      <circle r={6.6} fill={mix(col, C.sea, 0.8)} stroke={col} strokeWidth={1.2} />
+      {icon ? <path d={icon} fill="none" stroke={col} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" transform="scale(.9)" /> : <circle r={1.8} fill={col} />}
+    </svg>
+  );
+}
+
+function PathBlock({ model, rel, path, to, onGo, onClear }: {
+  model: MapModel; rel: Map<string, Map<string, RelKind>>; path: string[]; to: string; onGo: (id: string) => void; onClear: () => void;
+}) {
+  const { t } = useTranslation();
+  const target = model.nodes.get(to);
+  return (
+    <div className="mt-1 rounded-lg border border-[color-mix(in_srgb,var(--warning)_45%,transparent)] bg-[color-mix(in_srgb,var(--warning)_8%,transparent)] px-3 py-2 space-y-1.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-semibold text-primary">{path.length ? t('map:path.title', { n: path.length - 1 }) : t('map:path.none')}</span>
+        <button onClick={onClear} className="text-muted hover:text-primary inline-flex items-center gap-0.5">{t('map:path.clear')} <X size={11} /></button>
+      </div>
+      {path.length ? (
+        <ol className="space-y-1">
+          {path.map((id, i) => {
+            const n = model.nodes.get(id)!;
+            const k = i ? rel.get(path[i - 1])?.get(id) : null;
+            return (
+              <li key={id} className="text-xs flex items-baseline gap-1.5">
+                <span className="text-muted shrink-0 w-14">{i === 0 ? t('map:path.start') : k === 'near' ? t('map:links.trailNear') : t('map:path.link')}</span>
+                <button onClick={() => onGo(id)} className="text-accent hover:underline text-left truncate">{n.name}</button>
+                <span className="text-muted shrink-0">· {t(`map:type.${n.type}`)}</span>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="text-xs text-muted">{t('map:path.noneDesc', { name: target?.name ?? '' })}</p>
+      )}
     </div>
   );
 }
@@ -369,9 +421,9 @@ function ZoomBtn({ onClick, label, children }: { onClick: () => void; label: str
   );
 }
 
-function Tip({ tip, model, today, attn, reasonText, t }: {
+function Tip({ tip, model, today, attn, reasonText, t, rel }: {
   tip: { x: number; y: number; id: string }; model: MapModel; today: number; attn: AttentionItem[];
-  reasonText: (a: AttentionItem) => string; t: (k: string, o?: Record<string, unknown>) => string;
+  reasonText: (a: AttentionItem) => string; t: (k: string, o?: Record<string, unknown>) => string; rel?: Map<string, RelKind>;
 }) {
   const n = model.nodes.get(tip.id);
   if (!n) return null;
@@ -381,12 +433,12 @@ function Tip({ tip, model, today, attn, reasonText, t }: {
     meta.push(t(`status:wbs.${n.status}`, { defaultValue: n.status }));
     if (n.start != null && n.end != null) meta.push(n.milestone ? formatDay(n.end) : `${formatDay(n.start)}–${formatDay(n.end)}`);
     else meta.push(t('map:undated'));
-    if (n.end != null && n.status !== 'Done' && n.status !== 'Suspended' && n.end >= today) meta.push(t('map:ahead.dday', { n: n.end - today }));
+    if (n.end != null && n.status !== 'Done' && n.status !== 'Suspended' && n.end >= today) meta.push(t('map:dday', { n: n.end - today }));
     if (n.assignee) meta.push(n.assignee);
   } else if (n.type === 'issue') meta.push(t(`status:issue.${n.issueStatus}`, { defaultValue: n.issueStatus }));
   else if (n.type === 'meeting') {
     if (n.created != null) meta.push(formatDay(n.created));
-    if (n.created != null && n.created > today) meta.push(t('map:ahead.dday', { n: n.created - today }));
+    if (n.created != null && n.created > today) meta.push(t('map:dday', { n: n.created - today }));
     if (n.assignee) meta.push(n.assignee);
   }
   else if (n.created != null) meta.push(formatDay(n.created));
@@ -396,6 +448,7 @@ function Tip({ tip, model, today, attn, reasonText, t }: {
       <div className="font-semibold text-primary">{n.name}</div>
       <div className="text-muted">{meta.join(' · ')}</div>
       {a && <div className="text-on-danger mt-0.5">{reasonText(a)}</div>}
+      {rel?.has(n.id) && <div className="text-accent mt-0.5">{t(rel.get(n.id) === 'near' ? 'map:tipNear' : 'map:tipLinked')}</div>}
     </div>
   );
 }

@@ -4,27 +4,7 @@
   "empty": "No WBS tasks yet — nothing to map.",
   "ungrouped": "Ungrouped",
   "undated": "No dates",
-  "modeLabel": "View",
-  "mode": {
-    "map": "Map",
-    "ahead": "Coming up"
-  },
-  "modeTitle": {
-    "map": "Map — how far we came and what is stuck (V)",
-    "ahead": "Coming up — near deadlines rise toward you (V)"
-  },
-  "replay": "Replay",
-  "stop": "Stop",
-  "replayTitle": "Replay from the start to today",
-  "cursorAria": "Reference date",
   "today": "today",
-  "playAhead": "Play ahead",
-  "playAheadTitle": "Play from today to 60 days ahead",
-  "aheadAria": "Days ahead",
-  "aheadDays": "{{date}} (+{{n}}d)",
-  "who": "Who",
-  "whoAll": "Everyone",
-  "whoMine": "Mine",
   "searchPlaceholder": "Search names (/)",
   "searchAria": "Search names",
   "clearSearch": "Clear search",
@@ -49,34 +29,6 @@
     "change": "Change log",
     "meeting": "Meeting"
   },
-  "scene": {
-    "now": "Now",
-    "lone": "Unlinked: {{change}} changes · {{issue}} issues · {{doc}} docs · {{meeting}} meetings"
-  },
-  "ahead": {
-    "overdue": "{{n}}d overdue",
-    "dday": "D-{{n}}",
-    "scale0": "Due today",
-    "scale7": "7 days",
-    "scale30": "30 days",
-    "scale90": "90+ days",
-    "titleNow": "Coming up now",
-    "titleLater": "As of {{date}} — {{n}} days ahead"
-  },
-  "legend": {
-    "done": "Done",
-    "active": "In progress",
-    "planned": "Not started (empty)",
-    "over": "Overdue",
-    "week": "Within 7 days",
-    "month": "Within 30 days",
-    "later": "Later (on the ground)",
-    "meetingAhead": "Upcoming meeting (outlined box)",
-    "overdue": "Overdue",
-    "issueDot": "Open issue",
-    "meetingRing": "Meeting (bubble)",
-    "now": "You are here"
-  },
   "links": {
     "title": "Links",
     "none": "No links",
@@ -92,7 +44,7 @@
     "sourceOf": "Led to",
     "produced": "Produced",
     "fromMeeting": "Meeting",
-    "trail": "No linked work, so it sits on the trail where the project was on the meeting date ({{date}}).",
+    "trail": "No linked task, so it is tied to the work in progress on the meeting date ({{date}}) as 'around then'.",
     "trailNear": "Around",
     "nearMeetings": "Meetings around then"
   },
@@ -127,12 +79,79 @@
     "filePath": "File path",
     "due": "Due"
   },
-  "tag": {
-    "over": "Overdue",
-    "blocked": "Blocked",
-    "milestone": "Milestone",
-    "wait": "Waiting",
-    "active": "Active",
-    "now": "Now"
-  }
+  "lensLabel": "Lens",
+  "lens": {
+    "link": {
+      "name": "Links",
+      "q": "What is this tangled up with?",
+      "desc": "The chosen record sits in the middle. Direct links on the inner orbit, two steps away on the outer orbit, everything else faded at the edge."
+    },
+    "struct": {
+      "name": "Structure",
+      "q": "Which part is in what state?",
+      "desc": "One plate per phase. Issues, meetings, changes and work info sit beside the task they belong to (+N when crowded)."
+    },
+    "time": {
+      "name": "Time",
+      "q": "What was happening around then?",
+      "desc": "Dates run left to right, record types top to bottom. Tasks are period bars."
+    },
+    "people": {
+      "name": "People",
+      "q": "Who is holding what?",
+      "desc": "One cluster per person. Meetings are pulled in between their attendees."
+    },
+    "status": {
+      "name": "Status",
+      "q": "What needs a look now?",
+      "desc": "The further left, the more urgent. Records without a status sit at the far right."
+    }
+  },
+  "ring": {
+    "direct": "Direct",
+    "two": "Two steps",
+    "rest": "Others"
+  },
+  "group": {
+    "loose": "Unlinked",
+    "noOwner": "Unassigned",
+    "noPerson": "No people info",
+    "others": "Other people"
+  },
+  "sgroup": {
+    "attn": "Attention",
+    "active": "In progress",
+    "plan": "Planned",
+    "end": "Finished",
+    "none": "No status"
+  },
+  "colorBy": {
+    "label": "Color",
+    "type": "Type",
+    "status": "Status",
+    "person": "Person",
+    "phase": "Phase"
+  },
+  "legend2": {
+    "arc": "Ring arc = progress",
+    "alarm": "Red dot = overdue · blocked · open issue",
+    "size": "Size = link count"
+  },
+  "trail": {
+    "back": "Back (Backspace)"
+  },
+  "path": {
+    "title": "Connected in {{n}} steps",
+    "none": "No path",
+    "noneDesc": "{{name}} is not reachable from this record through any link.",
+    "clear": "Clear",
+    "start": "Start",
+    "link": "Link"
+  },
+  "more": "+{{n}}",
+  "hub": "Starting from the most connected record. Click any dot to put it in the middle.",
+  "pickHint": "Click a dot to see its links · Shift+click = path between two records",
+  "tipLinked": "Linked to the chosen record",
+  "tipNear": "Linked by date to the chosen record (around then)",
+  "dday": "D-{{n}}"
 }
