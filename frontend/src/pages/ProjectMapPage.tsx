@@ -2,7 +2,7 @@
 // '맵' = 지도가 아니라 매핑·연관: 같은 기록(작업·이슈·회의·변경이력·업무정보)을 렌즈(연결·구조·시간·사람·상태)마다
 // 다른 자리에 놓고, 렌즈를 바꾸면 배지가 새 자리로 날아간다. 고른 기록과 관계선은 렌즈를 바꿔도 따라간다.
 // 구조 렌즈 = 2026-12-02 의 타일 지도 배치. 색은 전부 앱 테마 토큰(utils/projectMap/palette).
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minus, Network, Plus, Search, X } from 'lucide-react';
@@ -36,6 +36,7 @@ import { useMapZoom } from './projectMap/useMapZoom';
 import { useMapPalette } from './projectMap/useMapPalette';
 
 const LENS_KEY = 'atlas.map.lens';
+const DRAWER_W = 380;   // MapNodePanel 폭(w-[380px])
 type Loaded = { input: Omit<MapInput, 'ungroupedName'>; wbsFlat: WbsItem[]; issues: Issue[]; docs: DevInfoItem[]; changes: ChangeLog[]; meetings: Meeting[] };
 
 const flatten = (items: WbsItem[]): WbsItem[] => items.flatMap((it) => [it, ...flatten(it.children ?? [])]);
@@ -114,7 +115,9 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
 
   const center = lens === 'link' ? sel : null;
   const L = useMemo(() => lensLayout(model, lens, { center, today, blocked, rel, text: lensText }), [model, lens, center, today, blocked, rel, lensText]);
-  const zoom = useMapZoom(svgRef, L.bounds);
+  // 서랍(380px)이 열리면 그만큼을 가려진 영역으로 보고 맞춘다
+  const inset = sel && model.nodes.has(sel) ? DRAWER_W : 0;
+  const zoom = useMapZoom(svgRef, L.bounds, inset);
   // 배치 단위가 화면에서 1.7배 넘게 커 보이면 이름표를 모두. 이름표·무리 이름은 화면 px 크기 그대로(--map-inv = 화면 1px 당 단위).
   const zoomed = zoom.uppSettled <= 1 / 1.7;
 
@@ -135,11 +138,21 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
   const back = useCallback(() => {
     setHist((h) => { if (h.length < 2) return h; const nh = h.slice(0, -1); setSel(nh[nh.length - 1]); setPathTo(null); return nh; });
   }, []);
-  const goTo = useCallback((id: string) => {
-    select(id);
-    const p = L.pos.get(id);
-    if (p && lens !== 'link') zoom.reveal(p.x, p.y);
-  }, [select, L, lens, zoom]);
+  // 고른 기록이 서랍 밑이나 화면 밖이면 보이는 영역으로 — 서랍이 열리며 중심이 옮겨진 뒤(다음 프레임)에 잰다.
+  // 목록·검색에서 고른 것(goTo)은 확대까지, 그림에서 누른 것은 옮기기만.
+  const zoomInNext = useRef(false);
+  const zoomRef = useRef(zoom);
+  useLayoutEffect(() => { zoomRef.current = zoom; });
+  useEffect(() => {
+    if (!sel || lens === 'link') return;
+    const p = L.pos.get(sel);
+    if (!p) return;
+    const zin = zoomInNext.current;
+    zoomInNext.current = false;
+    const id = requestAnimationFrame(() => { if (zin) zoomRef.current.reveal(p.x, p.y); else zoomRef.current.ensureVisible(p.x, p.y); });
+    return () => cancelAnimationFrame(id);
+  }, [sel, lens, L]);
+  const goTo = useCallback((id: string) => { zoomInNext.current = true; select(id); }, [select]);
 
   const stepAttn = useCallback((d: number) => {
     if (!attn.length) return;
