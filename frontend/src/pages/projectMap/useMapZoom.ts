@@ -6,6 +6,9 @@ export interface ZoomView { k: number; cx: number; cy: number }
 const K_MIN = 0.6, K_MAX = 8, SETTLE_MS = 140;
 const reduceMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** 화면 1px 당 SVG 단위(preserveAspectRatio meet). */
+const uppOf = (b: Box, v: ZoomView, s: { w: number; h: number }) => Math.max(b.w / v.k / s.w, b.h / v.k / s.h);
+
 const boxOf = (base: Box, v: ZoomView): Box => { const w = base.w / v.k, h = base.h / v.k; return { x: v.cx - w / 2, y: v.cy - h / 2, w, h }; };
 
 /**
@@ -16,25 +19,45 @@ const boxOf = (base: Box, v: ZoomView): Box => { const w = base.w / v.k, h = bas
  *   멈춘 뒤(SETTLE_MS) viewBox 를 확정해 한 번만 다시 그린다. 드래그 이동은 다시 그려도 가벼워(필터 크기 불변) 바로 확정.
  * - view = 지금 보이는 자리(실시간), committed = SVG 가 실제로 그려진 자리. style = 둘의 차이를 메우는 transform.
  * - kSettled·uppSettled: 확정된 배율 — 라벨 밀도(의미 확대)처럼 무거운 재계산은 이것에 묶는다.
+ * - insetRight: 오른쪽이 서랍에 가려진 폭(px). 전체 보기·날아가기·보이게 하기는 가려지지 않은 왼쪽 영역을 화면으로 본다.
+ *   폭이 바뀌면(서랍 열림·닫힘) 보이는 영역의 가운데가 그대로 있도록 중심을 옮긴다.
  */
-export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, base: Box) {
+export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, base: Box, insetRight = 0) {
   const [view, setView] = useState<ZoomView>(() => ({ k: 1, cx: base.x + base.w / 2, cy: base.y + base.h / 2 }));
   const [committed, setCommitted] = useState<ZoomView>(view);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const viewRef = useRef(view);
   const baseRef = useRef(base);
   const sizeRef = useRef(size);
-  useLayoutEffect(() => { viewRef.current = view; baseRef.current = base; sizeRef.current = size; });
+  const insetRef = useRef(insetRight);
+  useLayoutEffect(() => { viewRef.current = view; baseRef.current = base; sizeRef.current = size; insetRef.current = insetRight; });
   const dragged = useRef(false);
   const anim = useRef(0);
   const instant = useRef(false);   // 다음 view 변경을 곧바로 확정(드래그 이동)
 
-  // 배치가 바뀌면(다른 프로젝트) 전체 보기로
+  /** 가려진 오른쪽 폭을 뺀 영역에 기준 상자가 꼭 맞는 자리. */
+  const fitView = useCallback((): ZoomView => {
+    const b = baseRef.current, s = sizeRef.current, inset = Math.min(insetRef.current, s.w * 0.6);
+    const u1 = Math.max(b.w / s.w, b.h / s.h), u = Math.max(b.w / Math.max(1, s.w - inset - (inset ? 24 : 0)), b.h / s.h);
+    return { k: u1 / u, cx: b.x + b.w / 2 + (inset / 2) * u, cy: b.y + b.h / 2 };
+  }, []);
+
+  // 배치가 바뀌면(다른 프로젝트·렌즈) 전체 보기로, 가려진 폭만 바뀌면(서랍) 보이는 영역 가운데를 유지
   const baseKey = `${base.x}|${base.y}|${base.w}|${base.h}`;
+  const prev = useRef({ baseKey, inset: insetRight });
   useEffect(() => {
-    const v = { k: 1, cx: base.x + base.w / 2, cy: base.y + base.h / 2 };
-    setView(v); setCommitted(v);
-  }, [baseKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    const p = prev.current;
+    prev.current = { baseKey, inset: insetRight };
+    if (p.baseKey !== baseKey || p.inset === insetRight) {
+      insetRef.current = insetRight;
+      const v = fitView();
+      setView(v); setCommitted(v);
+      return;
+    }
+    const d = insetRight - p.inset;
+    instant.current = true;
+    setView((v) => ({ ...v, cx: v.cx + (d / 2) * uppOf(baseRef.current, v, sizeRef.current) }));
+  }, [baseKey, insetRight, fitView]);
 
   useLayoutEffect(() => {
     const el = svgRef.current;
@@ -58,8 +81,6 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, base: Box) {
     return { k, cx: Math.min(ox + mx, Math.max(ox - mx, v.cx)), cy: Math.min(oy + my, Math.max(oy - my, v.cy)) };
   }, []);
 
-  /** 화면 1px 당 SVG 단위(preserveAspectRatio meet). */
-  const uppOf = (b: Box, v: ZoomView, s: { w: number; h: number }) => Math.max(b.w / v.k / s.w, b.h / v.k / s.h);
 
   /** 화면 좌표 → SVG 좌표. transform 이 걸려 있어도 맞도록 getScreenCTM 대신 실시간 view 로 직접 계산. */
   const toSvg = useCallback((clientX: number, clientY: number) => {
@@ -92,14 +113,34 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, base: Box) {
     anim.current = requestAnimationFrame(step);
   }, [clampView]);
 
-  const fit = useCallback(() => { const b = baseRef.current; flyTo(b.x + b.w / 2, b.y + b.h / 2, 1); }, [flyTo]);
+  const fit = useCallback(() => { const v = fitView(); flyTo(v.cx, v.cy, v.k); }, [flyTo, fitView]);
 
-  /** 화면 안쪽에 충분히 크게 보이면 그대로, 아니면 그 자리로 날아간다. */
+  /** 점이 가려지지 않은 영역 안(여백 margin px)에 있나. */
+  const visibleAt = (x: number, y: number, v: ZoomView, margin: number) => {
+    const s = sizeRef.current, u = uppOf(baseRef.current, v, s);
+    const sx = s.w / 2 + (x - v.cx) / u, sy = s.h / 2 + (y - v.cy) / u;
+    return sx >= margin && sx <= s.w - insetRef.current - margin && sy >= margin && sy <= s.h - margin;
+  };
+  /** (x, y) 를 배율 k 에서 보이는 영역 가운데에 두는 중심. */
+  const centerFor = (x: number, y: number, k: number): ZoomView => {
+    const b = baseRef.current, s = sizeRef.current, u = Math.max(b.w / s.w, b.h / s.h) / k;
+    return { k, cx: x + (insetRef.current / 2) * u, cy: y };
+  };
+
+  /** 보이는 영역 안에 충분히 크게 보이면 그대로, 아니면 그 자리로 날아간다(확대 포함). */
   const reveal = useCallback((x: number, y: number) => {
-    const v = viewRef.current, b = baseRef.current, w = b.w / v.k, h = b.h / v.k;
-    const inView = Math.abs(x - v.cx) < w * 0.36 && Math.abs(y - v.cy) < h * 0.36;
-    if (inView && v.k >= 1.6) return;
-    flyTo(x, y, Math.max(v.k, 2));
+    const v = viewRef.current;
+    if (visibleAt(x, y, v, 80) && v.k >= 1.6) return;
+    const c = centerFor(x, y, Math.max(v.k, 2));
+    flyTo(c.cx, c.cy, c.k);
+  }, [flyTo]);
+
+  /** 배율은 그대로, 보이는 영역 밖(서랍 밑 등)이면 보이는 가운데로 옮긴다. */
+  const ensureVisible = useCallback((x: number, y: number) => {
+    const v = viewRef.current;
+    if (visibleAt(x, y, v, 60)) return;
+    const c = centerFor(x, y, v.k);
+    flyTo(c.cx, c.cy, c.k);
   }, [flyTo]);
 
   // 휠은 passive:false 로 직접 붙여야 페이지 스크롤을 막을 수 있다
@@ -160,7 +201,7 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, base: Box) {
   return {
     view, box, viewBox: `${cbox.x.toFixed(2)} ${cbox.y.toFixed(2)} ${cbox.w.toFixed(2)} ${cbox.h.toFixed(2)}`, style,
     k: view.k, kSettled: committed.k, upp, uppSettled, panning,
-    zoomBy, zoomAt, flyTo, fit, reveal, wasDrag: () => dragged.current,
+    zoomBy, zoomAt, flyTo, fit, reveal, ensureVisible, wasDrag: () => dragged.current,
     handlers: { onPointerDown, onDoubleClick },
   };
 }
