@@ -48,8 +48,8 @@ const SLIDES = [
     ko: { head: '업무 자료와\n깃 저장소', sub: '문서·링크·파일과 프로젝트 깃 저장소를\n한곳에 묶고 커밋 그래프까지.' },
     en: { head: 'Work info &\nGit repos', sub: 'Docs, links, files, and project Git repos\ntogether — with a commit graph.' } },
   { n: '07', img: 'project-map',
-    ko: { head: '관계를\n지도로', sub: '작업·이슈·회의·자료의 연결을\n그래프로 시각화합니다.' },
-    en: { head: 'See it as\na map', sub: 'Visualize how tasks, issues, meetings, and\nnotes connect as a graph.' } },
+    ko: { head: '관계를\n탐색하다', sub: '연결·구조·시간·사람·상태, 렌즈를 바꿔 가며\n작업·이슈·회의·자료의 연결을 따라갑니다.' },
+    en: { head: 'Explore how\nit connects', sub: 'Switch lenses — links, structure, time, people,\nstatus — and follow how your work connects.' } },
   { n: '08', img: 'monitoring',
     ko: { head: '전 프로젝트\n통합 모니터링', sub: '종합 차트와 담당자×마감 히트맵으로\n포트폴리오를 한눈에.' },
     en: { head: 'Monitor every\nproject', sub: 'Cross-project charts and an assignee × deadline\nheatmap for the whole portfolio.' } },
@@ -99,7 +99,7 @@ function html({ logo, shot, head, sub, font }) {
   </div></body></html>`;
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: 'msedge' }); // 시스템 Edge(WebView2 와 같은 엔진) — playwright 번들 브라우저 설치 불필요
 const logoUri = await asDataUri(LOGO);
 
 for (const lang of LANGS) {
