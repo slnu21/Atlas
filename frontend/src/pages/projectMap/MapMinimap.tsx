@@ -13,11 +13,12 @@ interface Props {
   view: Box;
   sel: string | null;
   label: string;
+  offsetRight?: number;   // 오른쪽 서랍이 가린 폭(px)
   onJump: (x: number, y: number) => void;
 }
 
 /** 확대했을 때만 보이는 미니맵 — 전체 지점과 지금 보는 영역. 누르면 그곳으로. */
-function MapMinimapImpl({ model, layout, pal: C, view, sel, label, onJump }: Props) {
+function MapMinimapImpl({ model, layout, pal: C, view, sel, label, offsetRight = 0, onJump }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const B = layout.bounds, s = Math.max(B.w, B.h) / 120;
   const jump = (e: React.MouseEvent) => {
@@ -30,7 +31,7 @@ function MapMinimapImpl({ model, layout, pal: C, view, sel, label, onJump }: Pro
   };
   return (
     <svg ref={ref} viewBox={`${B.x} ${B.y} ${B.w} ${B.h}`} onClick={jump} role="img" aria-label={label}
-      className="absolute right-14 bottom-3 w-[120px] h-[120px] rounded-lg border border-default bg-surface shadow-lg cursor-pointer z-10">
+      style={{ right: 56 + offsetRight }} className="absolute bottom-3 w-[120px] h-[120px] rounded-lg border border-default bg-surface shadow-lg cursor-pointer z-10">
       <rect x={B.x} y={B.y} width={B.w} height={B.h} fill={C.sea} />
       <Dots model={model} layout={layout} pal={C} s={s} />
       {sel && layout.pos.get(sel) && <circle cx={layout.pos.get(sel)!.x} cy={layout.pos.get(sel)!.y} r={4 * s} fill="none" stroke={C.accent} strokeWidth={1.2 * s} />}

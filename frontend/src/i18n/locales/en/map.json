@@ -153,5 +153,9 @@
   "pickHint": "Click a dot to see its links · Shift+click = path between two records",
   "tipLinked": "Linked to the chosen record",
   "tipNear": "Linked by date to the chosen record (around then)",
-  "dday": "D-{{n}}"
+  "dday": "D-{{n}}",
+  "loose": {
+    "show": "{{n}} unlinked change records folded · Show",
+    "hide": "Fold {{n}} unlinked change records"
+  }
 }
