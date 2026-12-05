@@ -147,7 +147,50 @@
     "filterStatus": "상태",
     "filterProject": "프로젝트",
     "filterAssignee": "담당자",
-    "unassigned": "미할당"
+    "unassigned": "미할당",
+    "card": {
+      "doneOn": "완료 {{date}}",
+      "done": "완료",
+      "suspended": "중단",
+      "undated": "일정 미정",
+      "overdue": "{{count}}일 지남",
+      "dueToday": "오늘 마감",
+      "dday": "D-{{count}}",
+      "lateStart": "시작 지연",
+      "lateStartTitle": "계획 시작일이 지났는데 아직 예정인 작업",
+      "importance": "중요도: {{level}}",
+      "imp1": "낮음",
+      "imp2": "보통",
+      "imp3": "높음",
+      "noAssignee": "담당 없음",
+      "milestone": "마일스톤",
+      "sub": "세부 {{done}}/{{total}}",
+      "time": "기간 {{pct}}%",
+      "blocked": "막힘",
+      "blockedTitle": "열린 '막음' 이슈가 걸려 있습니다",
+      "issues": "연결된 열린 이슈 {{count}}건",
+      "estimate": "공수 {{count}}시간"
+    },
+    "backlog": {
+      "title": "백로그",
+      "hint": "날짜가 없는 열린 작업 · 보드로 끌면 일정을 정합니다",
+      "collapse": "백로그 접기",
+      "expand": "백로그 펼치기",
+      "datedHint": "일정이 있는 작업은 편집 창에서 날짜를 지워야 백로그로 갑니다.",
+      "stayed": "상태만 바꿨습니다 — 날짜가 없어 백로그에 남습니다."
+    },
+    "schedule": {
+      "title": "일정 잡기",
+      "desc": "'{{name}}'을(를) {{col}}(으)로 옮깁니다. 날짜를 정하면 백로그에서 빠집니다.",
+      "quickWeek": "오늘부터 1주",
+      "quickNext": "다음 주",
+      "quick2": "2주 뒤",
+      "start": "시작",
+      "end": "종료",
+      "invalid": "종료일이 시작일보다 빠릅니다",
+      "later": "날짜 없이 옮기기",
+      "ok": "일정 잡고 옮기기"
+    }
   },
   "calendar": {
     "today": "오늘로",

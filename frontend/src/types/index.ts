@@ -715,6 +715,15 @@ export interface KanbanItem {
   priority: string | null;
   assignee: string | null;
   dueDate: string | null; // yyyy-MM-dd
+  // 카드 부가 정보(선택) — WBS 칸반이 채운다. 비어 있으면 카드에 안 나온다(통합 모니터링은 기본 정보만).
+  startDate?: string | null;
+  path?: string;
+  importance?: number;      // 1 낮음 · 2 보통 · 3 높음
+  subtaskTotal?: number;
+  subtaskDone?: number;
+  estimateHours?: number | null;
+  issueCount?: number;      // 연결된 열린 이슈 수
+  blocked?: boolean;        // 열린 '막음' 이슈가 걸림
 }
 
 // ===== Phase 1 인사이트 (개요 위험·예외 + 담당자) =====

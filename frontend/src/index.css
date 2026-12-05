@@ -990,3 +990,10 @@ html.light .border-red-600\/40  { border-color: rgba(220, 38, 38, 0.30) !importa
 }
 .btn-secondary:hover { background-color: var(--bg-surface-3); color: var(--text-primary); }
 .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 칸반 백로그 열 — 날짜 없는 작업을 모으는 빗금 열(상태 열과 구분) */
+.kanban-backlog {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, var(--text-muted) 6%, transparent) 10px 20px),
+    var(--bg-surface);
+}
