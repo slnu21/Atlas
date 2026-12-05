@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class TodoTools
 {
-    [McpServerTool(Name = "atlas_todo_list"),
+    [McpServerTool(Name = "atlas_todo_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("독립 TODO(프로젝트 무관) 조회. open=true 면 미완만, assigneeResourceId 로 담당자 필터.")]
     public static async Task<string> List(
         TodoService svc,
@@ -20,7 +20,7 @@ public static class TodoTools
         McpJson.Serialize(await svc.GetAllAsync(new TodoListFilter(
             Open: open, AssigneeResourceId: assigneeResourceId, Keyword: keyword)));
 
-    [McpServerTool(Name = "atlas_todo_get"), Description("단일 TODO 조회")]
+    [McpServerTool(Name = "atlas_todo_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 TODO 조회")]
     public static async Task<string> Get(TodoService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -28,7 +28,7 @@ public static class TodoTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_todo_create"),
+    [McpServerTool(Name = "atlas_todo_create", Destructive = false, OpenWorld = false),
      Description("독립 TODO 생성. recurrence(None|Daily|Weekly|Monthly|Yearly) 지정 시 완료할 때 다음 회차 자동 생성.")]
     public static async Task<string> Create(
         TodoService svc,
@@ -50,7 +50,7 @@ public static class TodoTools
             RecurrenceInterval: recurrenceInterval ?? 1,
             ProjectId: projectId)));
 
-    [McpServerTool(Name = "atlas_todo_update"),
+    [McpServerTool(Name = "atlas_todo_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("TODO 부분 갱신 — null 인 필드는 기존 값 유지")]
     public static async Task<string> Update(
         TodoService svc, int id,
@@ -77,7 +77,7 @@ public static class TodoTools
             ProjectId: projectId is int p ? (p == 0 ? null : p) : existing.ProjectId)));
     }
 
-    [McpServerTool(Name = "atlas_todo_complete"),
+    [McpServerTool(Name = "atlas_todo_complete", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("TODO 완료 처리(멱등). 반복 TODO 면 다음 회차를 자동 생성.")]
     public static async Task<string> Complete(TodoService svc, int id)
     {
@@ -86,7 +86,7 @@ public static class TodoTools
         return McpJson.Serialize(new { completed = true, id });
     }
 
-    [McpServerTool(Name = "atlas_todo_delete"), Description("TODO 삭제")]
+    [McpServerTool(Name = "atlas_todo_delete", Destructive = true, OpenWorld = false), Description("TODO 삭제")]
     public static async Task<string> Delete(TodoService svc, int id)
     {
         if (!await svc.DeleteAsync(id))
@@ -94,7 +94,7 @@ public static class TodoTools
         return McpJson.Serialize(new { deleted = true, id });
     }
 
-    [McpServerTool(Name = "atlas_my_work"),
+    [McpServerTool(Name = "atlas_my_work", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("통합 '내 업무' — 내게 할당된 미완 WBS + 미해결 이슈 + 미완 독립 TODO 를 한 리스트로. " +
                  "assigneeResourceId 생략 시 전체. SourceType(wbs|issue|todo)·ProjectName·DueDate 포함.")]
     public static async Task<string> MyWork(

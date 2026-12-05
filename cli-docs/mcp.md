@@ -36,6 +36,23 @@ claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
 ```
 기본 `claude-code-mcp` — 활동 페이지에서 CLI(`claude-code`)와 분리 추적.
 
+### 읽기 전용 모드 (선택)
+```powershell
+claude mcp add --scope user atlas-ro -e ATLAS_MCP_READONLY=1 -- atlas-mcp
+```
+`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **조회 도구 36개만** 노출된다 — 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
+
+### 도구 표시 (MCP annotations)
+모든 도구에 MCP 표준 표시가 붙어 있어, 클라이언트가 확인 요청·자동 승인을 구분할 수 있다(전부 `openWorldHint: false` — 내 PC 의 데이터만 다룬다).
+
+| 표시 | 개수 | 도구 |
+|---|---|---|
+| `readOnlyHint: true` | 36 | list·get·context·search·links 조회·critical_path·capacity 등 |
+| `destructiveHint: false` | 29 | create·update·link·move·complete 등 (덮어쓰지 않는 쓰기) |
+| `destructiveHint: true` | 16 | 모든 `*_delete`(10) · `issue_unlink_wbs`·`wbs_unlink_dep`·`wbs_unlink_devinfo` · `project_close_open_work`(일괄 완료/중단) · `wbs_reschedule`(일괄 일정 이동) · `worklog_upsert`(그날 일지 덮어쓰기) |
+
+새 도구를 추가할 때는 `[McpServerTool(Name = ..., ReadOnly/Destructive = ..., OpenWorld = false)]` 를 반드시 붙인다 — 읽기 전용 모드가 이 표시로 거른다.
+
 ## 검증
 Claude Code 재시작 후 `/mcp` → `atlas` connected + **81 tools**.
 

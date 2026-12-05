@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using ModelContextProtocol.Server;
 using ProjectManager.AppHost.Composition;
 using ProjectManager.Core.Interfaces;
 using ProjectManager.Infrastructure.Config;
@@ -50,6 +51,18 @@ public static class McpEntry
             // **인자 없는 WithToolsFromAssembly() 를 쓰면 안 된다** — 그건 진입 어셈블리를 스캔한다.
             // Atlas-Cli.exe 로 들어온 경로에서는 진입 어셈블리가 Cli 라 도구가 조용히 0개가 된다.
             .WithToolsFromAssembly(typeof(McpEntry).Assembly);
+
+        // 읽기 전용 모드 — ATLAS_MCP_READONLY=1|true 면 ReadOnly 표시가 없는 도구(추가·수정·삭제)를 목록에서 뺀다.
+        // 조회만 맡길 에이전트용. 도구마다 McpServerTool(ReadOnly/Destructive/...) 표시가 근거라, 새 도구에도 반드시 표시를 붙인다.
+        if (McpReadOnlyMode.IsEnabled(Environment.GetEnvironmentVariable(McpReadOnlyMode.EnvVar)))
+        {
+            builder.Services.PostConfigure<McpServerOptions>(o =>
+            {
+                if (o.ToolCollection is not { } tools) return;
+                foreach (var tool in tools.ToArray())
+                    if (tool.ProtocolTool.Annotations?.ReadOnlyHint != true) tools.Remove(tool);
+            });
+        }
 
         using var app = builder.Build();
         using (var scope = app.Services.CreateScope())

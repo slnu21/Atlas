@@ -9,7 +9,7 @@ namespace ProjectManager.Mcp.Tools;
 public static class SearchTools
 {
     // SearchService + AppDbContext 는 DI 주입(컨트롤러와 동일 패턴). query 이하만 도구 입력.
-    [McpServerTool(Name = "atlas_search"),
+    [McpServerTool(Name = "atlas_search", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("전체 텍스트 검색 (FTS5 색인, 엔티티 횡단: Project/WbsItem/Issue/Meeting/ChangeLog/DevInfoItem/WorkLog). " +
                  "결과 행: type·id·projectId·title·snippet(<mark> 하이라이트)·updatedAt. 키워드만 알 때 가장 토큰 효율적 — 어느 엔티티인지 몰라도 한 번에 찾는다.")]
     public static async Task<string> Search(

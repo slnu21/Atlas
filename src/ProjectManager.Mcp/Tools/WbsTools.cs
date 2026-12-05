@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class WbsTools
 {
-    [McpServerTool(Name = "atlas_wbs_list"),
+    [McpServerTool(Name = "atlas_wbs_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트 WBS 조회. 필터/셰이핑 없으면 트리(root+children), 있으면 평면 리스트(ParentId 포함). " +
                  "진행 중만 open=true, 특정일 진행 중은 activeOn=YYYY-MM-DD (시작<=날짜<=종료).")]
     public static async Task<string> List(
@@ -55,7 +55,7 @@ public static class WbsTools
         return McpJson.Serialize(await svc.GetByProjectAsync(projectId, versionId));
     }
 
-    [McpServerTool(Name = "atlas_wbs_get"), Description("단일 WBS 항목 상세 조회")]
+    [McpServerTool(Name = "atlas_wbs_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 WBS 항목 상세 조회")]
     public static async Task<string> Get(WbsService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -63,7 +63,7 @@ public static class WbsTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_wbs_context"),
+    [McpServerTool(Name = "atlas_wbs_context", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("WBS 작업 한 건의 종합 컨텍스트 한 방 조회 — item·children·relatedDevInfo(filePath=깃 저장소 경로·content=스펙 포함)·" +
                  "relatedIssues·sourceChangeLogs. '관련 정보 참고해 개발' 을 1콜로(여러 list 호출 대체).")]
     public static async Task<string> Context(
@@ -79,7 +79,7 @@ public static class WbsTools
         return McpJson.Serialize(bundle);
     }
 
-    [McpServerTool(Name = "atlas_wbs_create"),
+    [McpServerTool(Name = "atlas_wbs_create", Destructive = false, OpenWorld = false),
      Description("WBS 항목 생성. parentId 없으면 root, status 기본 Planned")]
     public static async Task<string> Create(
         WbsService svc,
@@ -114,7 +114,7 @@ public static class WbsTools
             ActualStartDate: actualStartDate,
             Kind: kind ?? WbsKind.Task)));
 
-    [McpServerTool(Name = "atlas_wbs_update"),
+    [McpServerTool(Name = "atlas_wbs_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("WBS 항목 부분 갱신 — null 인 필드는 기존 값 유지. root 로 옮기려면 atlas_wbs_move 사용")]
     public static async Task<string> Update(
         WbsService svc, int id,
@@ -152,7 +152,7 @@ public static class WbsTools
             Kind: kind)));
     }
 
-    [McpServerTool(Name = "atlas_wbs_move"),
+    [McpServerTool(Name = "atlas_wbs_move", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("WBS subtree 이동 (parent 변경 + Order 자동 재계산). root 로 옮기려면 root=true")]
     public static async Task<string> Move(
         WbsService svc,
@@ -177,7 +177,7 @@ public static class WbsTools
             ActualStartDate: existing.ActualStartDate)));
     }
 
-    [McpServerTool(Name = "atlas_wbs_delete"),
+    [McpServerTool(Name = "atlas_wbs_delete", Destructive = true, OpenWorld = false),
      Description("WBS 항목 삭제. 회의록 ActionItem.promotedWbsItemId 자동 정리")]
     public static async Task<string> Delete(WbsService svc, int id)
     {
@@ -186,13 +186,13 @@ public static class WbsTools
         return McpJson.Serialize(new { deleted = true, id });
     }
 
-    [McpServerTool(Name = "atlas_wbs_subtask_list"),
+    [McpServerTool(Name = "atlas_wbs_subtask_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("WBS 작업의 서브태스크(경량 체크리스트) 목록")]
     public static async Task<string> SubtaskList(
         WbsSubtaskService svc, [Description("WBS 작업 ID")] int wbsItemId) =>
         McpJson.Serialize(await svc.ListAsync(wbsItemId));
 
-    [McpServerTool(Name = "atlas_wbs_subtask_add"),
+    [McpServerTool(Name = "atlas_wbs_subtask_add", Destructive = false, OpenWorld = false),
      Description("WBS 작업에 서브태스크 추가 (TODO 식 세부 단계)")]
     public static async Task<string> SubtaskAdd(
         WbsSubtaskService svc,
@@ -200,7 +200,7 @@ public static class WbsTools
         [Description("서브태스크 제목")] string title) =>
         McpJson.Serialize(await svc.AddAsync(wbsItemId, new CreateWbsSubtaskDto(title)));
 
-    [McpServerTool(Name = "atlas_wbs_subtask_update"),
+    [McpServerTool(Name = "atlas_wbs_subtask_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("서브태스크 부분 갱신 — 완료 토글(isDone)·제목(title). null 인 필드는 미변경")]
     public static async Task<string> SubtaskUpdate(
         WbsSubtaskService svc,
@@ -212,7 +212,7 @@ public static class WbsTools
         return McpJson.Serialize(updated);
     }
 
-    [McpServerTool(Name = "atlas_wbs_subtask_delete"),
+    [McpServerTool(Name = "atlas_wbs_subtask_delete", Destructive = true, OpenWorld = false),
      Description("서브태스크 삭제")]
     public static async Task<string> SubtaskDelete(
         WbsSubtaskService svc, [Description("서브태스크 ID")] int id)

@@ -19,7 +19,7 @@ public static class MeetingTools
         m.MarkdownPath, m.CreatedAt, m.UpdatedAt,
     };
 
-    [McpServerTool(Name = "atlas_meeting_promote_action"),
+    [McpServerTool(Name = "atlas_meeting_promote_action", Destructive = false, OpenWorld = false),
      Description("회의록 ActionItem 을 Issue/WBS 로 승격 — 담당자 이름 매칭·마감일 파싱. target=Issue|Wbs. 이미 승격됐으면 에러. (UI 전용이던 승격을 에이전트에 노출)")]
     public static async Task<string> PromoteAction(
         ActionItemPromotionService svc,
@@ -33,7 +33,7 @@ public static class MeetingTools
         throw new InvalidOperationException("target 은 Issue 또는 Wbs 여야 합니다.");
     }
 
-    [McpServerTool(Name = "atlas_meeting_list"),
+    [McpServerTool(Name = "atlas_meeting_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트 회의록 조회 (필터 + 출력 셰이핑). keyword 제목/내용 검색, category 내부/외부, from/to 회의일 범위.")]
     public static async Task<string> List(
         MeetingService svc,
@@ -52,7 +52,7 @@ public static class MeetingTools
         return McpJson.SerializeList(list.Select(Project), McpJson.View(count, limit, brief, fields, BriefPresets.Meeting));
     }
 
-    [McpServerTool(Name = "atlas_meeting_get"), Description("단일 회의록 상세 조회")]
+    [McpServerTool(Name = "atlas_meeting_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 회의록 상세 조회")]
     public static async Task<string> Get(MeetingService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -60,7 +60,7 @@ public static class MeetingTools
         return McpJson.Serialize(Project(dto));
     }
 
-    [McpServerTool(Name = "atlas_meeting_create"),
+    [McpServerTool(Name = "atlas_meeting_create", Destructive = false, OpenWorld = false),
      Description("회의록 생성. actionItemsJson 은 JSON 배열 문자열: [{\"id\":\"a1\",\"content\":\"...\",\"assignee\":\"...\",\"deadline\":\"YYYY-MM-DD\"}]")]
     public static async Task<string> Create(
         MeetingService svc,
@@ -90,7 +90,7 @@ public static class MeetingTools
         return McpJson.Serialize(Project(await svc.CreateAsync(dto)));
     }
 
-    [McpServerTool(Name = "atlas_meeting_update"),
+    [McpServerTool(Name = "atlas_meeting_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("회의록 부분 갱신 — null 인 필드는 기존 값 유지. actionItemsJson 은 전체 교체")]
     public static async Task<string> Update(
         MeetingService svc, int id,
@@ -119,7 +119,7 @@ public static class MeetingTools
         return McpJson.Serialize(Project(updated));
     }
 
-    [McpServerTool(Name = "atlas_meeting_delete"),
+    [McpServerTool(Name = "atlas_meeting_delete", Destructive = true, OpenWorld = false),
      Description("회의록 삭제 (export 된 md 파일도 같이 제거)")]
     public static async Task<string> Delete(MeetingService svc, int id)
     {
