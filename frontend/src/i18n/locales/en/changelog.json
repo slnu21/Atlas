@@ -1,7 +1,7 @@
 {
   "title": "Change log",
   "newBtn": "Add entry",
-  "intent": "Record major changes from the project's original direction here — scope or goal changes, schedule re-baselining, design pivots. Finished work goes to the work log (task status and subtasks); design notes and access info go to Work info.",
+  "intent": "Older-style records. Record what was decided and why in Decisions instead. Finished work goes to the work log (task status and subtasks); design notes and access info go to Work info.",
   "searchPlaceholder": "Search content / author / doc links…",
   "tab": { "changelog": "Change log", "git": "Git history" },
   "chart": { "caption": "Changes per day (by impact)", "countAxis": "Count" },

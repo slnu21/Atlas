@@ -28,6 +28,10 @@ public class AppDbContext(
     public DbSet<WbsSubtask> WbsSubtasks => Set<WbsSubtask>();
     public DbSet<ResourceAvailability> ResourceAvailabilities => Set<ResourceAvailability>();
     public DbSet<WbsDependency> WbsDependencies => Set<WbsDependency>();
+    public DbSet<Decision> Decisions => Set<Decision>();
+    public DbSet<DecisionWbsLink> DecisionWbsLinks => Set<DecisionWbsLink>();
+    public DbSet<DecisionIssueLink> DecisionIssueLinks => Set<DecisionIssueLink>();
+    public DbSet<DecisionDevInfoLink> DecisionDevInfoLinks => Set<DecisionDevInfoLink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -226,6 +230,63 @@ public class AppDbContext(
             // 이 인덱스로 커버된다 → IssueId 단독 인덱스 불필요. WbsItemId 는 별도(후행 컬럼이라 미커버).
             e.HasIndex(x => new { x.IssueId, x.WbsItemId }).IsUnique();
             e.HasIndex(x => x.WbsItemId);
+        });
+
+        // 결정 기록(GitHub #7). enum 은 신규 관례대로 string 저장 — 새 테이블이라 DB 기본값은 두지 않는다
+        // (enum 에 HasDefaultValue 를 주면 CLR 기본값 Schedule·Low 로 넣을 때 DB 기본값으로 바뀌어 버린다). 프로젝트 삭제 시 함께 지워지고,
+        // 출처 회의록·결정자 자원·이전 결정·스냅샷이 지워지면 그 칸만 비운다(본체는 기록으로 보존).
+        modelBuilder.Entity<Decision>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Title).IsRequired().HasMaxLength(300);
+            e.Property(x => x.Content).IsRequired();
+            e.Property(x => x.Type).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Impact).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.SourceText).HasMaxLength(500);
+            e.Property(x => x.DeciderName).HasMaxLength(200);
+            e.Property(x => x.Consulted).HasMaxLength(500);
+            e.Property(x => x.ReviewCondition).HasMaxLength(500);
+            e.Property(x => x.WithdrawnReason).HasMaxLength(500);
+            e.Property(x => x.CustomFieldsJson).HasColumnType("TEXT").HasDefaultValue("");
+            e.Property(x => x.UpdatedAt).IsConcurrencyToken();
+            e.Property(x => x.CreatedBy).HasMaxLength(200);
+            e.Property(x => x.UpdatedBy).HasMaxLength(200);
+            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.SourceMeeting).WithMany().HasForeignKey(x => x.SourceMeetingId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.DeciderResource).WithMany().HasForeignKey(x => x.DeciderResourceId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.Supersedes).WithMany().HasForeignKey(x => x.SupersedesId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.WbsVersion).WithMany().HasForeignKey(x => x.WbsVersionId).OnDelete(DeleteBehavior.SetNull);
+            e.HasIndex(x => new { x.ProjectId, x.Status });
+            e.HasIndex(x => x.SupersedesId);
+            e.HasIndex(x => x.SourceMeetingId);
+        });
+
+        modelBuilder.Entity<DecisionWbsLink>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Decision).WithMany(x => x.WbsLinks).HasForeignKey(x => x.DecisionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.WbsItem).WithMany().HasForeignKey(x => x.WbsItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.DecisionId, x.WbsItemId }).IsUnique();
+            e.HasIndex(x => x.WbsItemId);
+        });
+
+        modelBuilder.Entity<DecisionIssueLink>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Decision).WithMany(x => x.IssueLinks).HasForeignKey(x => x.DecisionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Issue).WithMany().HasForeignKey(x => x.IssueId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.DecisionId, x.IssueId }).IsUnique();
+            e.HasIndex(x => x.IssueId);
+        });
+
+        modelBuilder.Entity<DecisionDevInfoLink>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Decision).WithMany(x => x.DevInfoLinks).HasForeignKey(x => x.DecisionId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.DevInfoItem).WithMany().HasForeignKey(x => x.DevInfoItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.DecisionId, x.DevInfoItemId }).IsUnique();
+            e.HasIndex(x => x.DevInfoItemId);
         });
 
         modelBuilder.Entity<WbsDevInfoLink>(e =>

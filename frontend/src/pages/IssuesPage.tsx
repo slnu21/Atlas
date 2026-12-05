@@ -12,6 +12,7 @@ import { changeLogsApi } from '../api/changelogs';
 import { issueWbsLinksApi, type IssueWbsLink } from '../api/issueWbsLinks';
 import { Badge, Button, Card, Input, BadgeMenu, EmptyState, FilterBar, Skeleton, DirtyDot, inputClass, inputClassSm, type BadgeMenuOption } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
+import { RelatedDecisionsSection } from '../components/decisions/RelatedDecisionsSection';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { WbsTreePicker } from '../components/WbsTreePicker';
 import { CategoryCombobox } from '../components/CategoryCombobox';
@@ -781,6 +782,7 @@ function IssueRow({
               />
             </div>
             <RelatedWbsSection issueId={issue.id} projectId={projectId} wbsItems={wbsItems} onLinksChanged={onLinksChanged} />
+            <RelatedDecisionsSection projectId={projectId} kind="Issue" targetId={issue.id} />
           </td>
         </tr>
       )}

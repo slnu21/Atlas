@@ -10,14 +10,16 @@ public class WbsContextService(
     IssueWbsLinkService issueLinkService,
     DevInfoService devInfoService,
     IssueService issueService,
-    ChangeLogService changeLogService)
+    ChangeLogService changeLogService,
+    DecisionService decisionService)
 {
     public async Task<WbsContextDto?> GetContextAsync(
         int wbsItemId,
         bool includeChildren = true,
         bool includeDevInfo = true,
         bool includeIssues = true,
-        bool includeChangeLogs = true)
+        bool includeChangeLogs = true,
+        bool includeDecisions = true)
     {
         var full = await wbsService.GetByIdAsync(wbsItemId);
         if (full is null) return null;
@@ -51,6 +53,11 @@ public class WbsContextService(
                 new ChangeLogListFilter(SourceWbsItemId: wbsItemId))).ToList()
             : new List<ChangeLogDto>();
 
-        return new WbsContextDto(item, children, devinfo, issues, changelogs);
+        // 이 작업에 연결된 결정 — 유효한 것(제안·확정)만. 대체됨·철회는 결정 기록 화면에서 본다.
+        var decisions = includeDecisions
+            ? (await decisionService.GetByWbsItemAsync(wbsItemId)).Where(d => DecisionService.IsLive(d.Status)).ToList()
+            : new List<DecisionDto>();
+
+        return new WbsContextDto(item, children, devinfo, issues, changelogs, decisions);
     }
 }

@@ -873,6 +873,7 @@ export type ActivityEntityType =
   | 'Issue'
   | 'WorkLog'
   | 'WbsSubtask'
+  | 'Decision'
   | 'TodoItem';
 
 export type ActivityAction = 'Create' | 'Update' | 'Delete' | 'Promote';
@@ -899,4 +900,64 @@ export interface ActivityLog {
   // Update 시점의 변경 필드 diff. Create/Delete 는 null.
   // 필드명 → { old, new } 매핑. 장문 텍스트는 첫 줄 80자 + "…" 로 truncated.
   changedFields?: Record<string, ActivityChangeValue> | null;
+}
+
+// 결정 기록(GitHub #7) — 무엇을 왜 정했고 어떻게 바뀌었나.
+export type DecisionType = 'Schedule' | 'Scope' | 'Technical' | 'Resource' | 'Cost' | 'Baseline' | 'Other';
+export type DecisionStatus = 'Proposed' | 'Accepted' | 'Superseded' | 'Withdrawn';
+export type DecisionLinkKind = 'Wbs' | 'Issue' | 'DevInfo';
+export interface DecisionLinkRef { id: number; title: string; status: string | null }
+export interface Decision {
+  id: number;
+  projectId: number;
+  title: string;
+  type: DecisionType;
+  status: DecisionStatus;
+  decidedDate: string | null;
+  content: string;
+  background: string;
+  alternatives: string;
+  evidenceLinks: string;
+  sourceMeetingId: number | null;
+  sourceMeetingTopic: string | null;
+  sourceMeetingDate: string | null;
+  sourceText: string;
+  deciderResourceId: number | null;
+  deciderName: string;
+  consulted: string;
+  impact: ImpactLevel;
+  reviewCondition: string;
+  reviewDate: string | null;
+  withdrawnReason: string;
+  supersedesId: number | null;
+  supersededById: number | null;
+  wbsVersionId: number | null;
+  wbsItems: DecisionLinkRef[];
+  issues: DecisionLinkRef[];
+  devInfoItems: DecisionLinkRef[];
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface DecisionInput {
+  title: string;
+  type: DecisionType;
+  status: DecisionStatus;
+  decidedDate: string | null;
+  content: string;
+  background: string;
+  alternatives: string;
+  evidenceLinks: string;
+  sourceMeetingId: number | null;
+  sourceText: string;
+  deciderResourceId: number | null;
+  deciderName: string;
+  consulted: string;
+  impact: ImpactLevel;
+  reviewCondition: string;
+  reviewDate: string | null;
+  wbsItemIds: number[];
+  issueIds: number[];
+  devInfoItemIds: number[];
 }

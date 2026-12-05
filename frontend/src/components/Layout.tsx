@@ -53,6 +53,7 @@ const projectNavItems = [
   { path: 'worklog', key: 'worklog' },
   { path: 'issues', key: 'issues' },
   { path: 'meetings', key: 'meetings' },
+  { path: 'decisions', key: 'decisions' },
   { path: 'changelogs', key: 'changelogs' },
   { path: 'devinfo', key: 'devinfo' },
   { path: 'map', key: 'map' },

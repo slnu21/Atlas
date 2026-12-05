@@ -7,9 +7,11 @@ namespace ProjectManager.Core.DTOs;
 //   RelatedDevInfo  : 연결된 업무 정보 풀 DTO — GitRepo 의 FilePath(저장소 경로)·Markdown 의 Content(스펙)·Url 포함.
 //   RelatedIssues   : 연결된 이슈 풀 DTO.
 //   SourceChangeLogs: 이 작업이 출처(SourceWbsItemId)인 변경이력.
+//   Decisions       : 이 작업에 연결된 유효한 결정(제안·확정) — GitHub #7.
 public record WbsContextDto(
     WbsItemDto Item,
     IEnumerable<WbsItemDto> Children,
     IEnumerable<DevInfoItemDto> RelatedDevInfo,
     IEnumerable<IssueDto> RelatedIssues,
-    IEnumerable<ChangeLogDto> SourceChangeLogs);
+    IEnumerable<ChangeLogDto> SourceChangeLogs,
+    IEnumerable<DecisionDto> Decisions);

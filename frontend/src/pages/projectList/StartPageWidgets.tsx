@@ -14,6 +14,7 @@ const SECTION_LABEL_KEYS: Record<string, string> = {
   wbs: 'nav:wbs',
   worklog: 'nav:worklog',
   issues: 'nav:issues',
+  decisions: 'nav:decisions',
   changelogs: 'nav:changelogs',
   meetings: 'nav:meetings',
   devinfo: 'nav:devinfo',

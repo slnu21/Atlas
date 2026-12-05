@@ -122,6 +122,207 @@ namespace ProjectManager.Infrastructure.Migrations
                     b.ToTable("ChangeLogs");
                 });
 
+            modelBuilder.Entity("ProjectManager.Core.Domain.Decision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Alternatives")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Background")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Consulted")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomFieldsJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
+                    b.Property<DateTime?>("DecidedDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeciderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("DeciderResourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EvidenceLinks")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Impact")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ReviewCondition")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReviewDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SourceMeetingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SourceText")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SupersedesId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("WbsVersionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("WithdrawnReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeciderResourceId");
+
+                    b.HasIndex("SourceMeetingId");
+
+                    b.HasIndex("SupersedesId");
+
+                    b.HasIndex("WbsVersionId");
+
+                    b.HasIndex("ProjectId", "Status");
+
+                    b.ToTable("Decisions");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.DecisionDevInfoLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DecisionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DevInfoItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DevInfoItemId");
+
+                    b.HasIndex("DecisionId", "DevInfoItemId")
+                        .IsUnique();
+
+                    b.ToTable("DecisionDevInfoLinks");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.DecisionIssueLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DecisionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IssueId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssueId");
+
+                    b.HasIndex("DecisionId", "IssueId")
+                        .IsUnique();
+
+                    b.ToTable("DecisionIssueLinks");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.DecisionWbsLink", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DecisionId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("WbsItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WbsItemId");
+
+                    b.HasIndex("DecisionId", "WbsItemId")
+                        .IsUnique();
+
+                    b.ToTable("DecisionWbsLinks");
+                });
+
             modelBuilder.Entity("ProjectManager.Core.Domain.DevInfoItem", b =>
                 {
                     b.Property<int>("Id")
@@ -1134,6 +1335,102 @@ namespace ProjectManager.Infrastructure.Migrations
                     b.Navigation("SourceWbsItem");
                 });
 
+            modelBuilder.Entity("ProjectManager.Core.Domain.Decision", b =>
+                {
+                    b.HasOne("ProjectManager.Core.Domain.Resource", "DeciderResource")
+                        .WithMany()
+                        .HasForeignKey("DeciderResourceId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ProjectManager.Core.Domain.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectManager.Core.Domain.Meeting", "SourceMeeting")
+                        .WithMany()
+                        .HasForeignKey("SourceMeetingId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ProjectManager.Core.Domain.Decision", "Supersedes")
+                        .WithMany()
+                        .HasForeignKey("SupersedesId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ProjectManager.Core.Domain.WbsVersion", "WbsVersion")
+                        .WithMany()
+                        .HasForeignKey("WbsVersionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DeciderResource");
+
+                    b.Navigation("Project");
+
+                    b.Navigation("SourceMeeting");
+
+                    b.Navigation("Supersedes");
+
+                    b.Navigation("WbsVersion");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.DecisionDevInfoLink", b =>
+                {
+                    b.HasOne("ProjectManager.Core.Domain.Decision", "Decision")
+                        .WithMany("DevInfoLinks")
+                        .HasForeignKey("DecisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectManager.Core.Domain.DevInfoItem", "DevInfoItem")
+                        .WithMany()
+                        .HasForeignKey("DevInfoItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Decision");
+
+                    b.Navigation("DevInfoItem");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.DecisionIssueLink", b =>
+                {
+                    b.HasOne("ProjectManager.Core.Domain.Decision", "Decision")
+                        .WithMany("IssueLinks")
+                        .HasForeignKey("DecisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectManager.Core.Domain.Issue", "Issue")
+                        .WithMany()
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Decision");
+
+                    b.Navigation("Issue");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.DecisionWbsLink", b =>
+                {
+                    b.HasOne("ProjectManager.Core.Domain.Decision", "Decision")
+                        .WithMany("WbsLinks")
+                        .HasForeignKey("DecisionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ProjectManager.Core.Domain.WbsItem", "WbsItem")
+                        .WithMany()
+                        .HasForeignKey("WbsItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Decision");
+
+                    b.Navigation("WbsItem");
+                });
+
             modelBuilder.Entity("ProjectManager.Core.Domain.DevInfoItem", b =>
                 {
                     b.HasOne("ProjectManager.Core.Domain.Project", "Project")
@@ -1334,6 +1631,15 @@ namespace ProjectManager.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("ProjectManager.Core.Domain.Decision", b =>
+                {
+                    b.Navigation("DevInfoLinks");
+
+                    b.Navigation("IssueLinks");
+
+                    b.Navigation("WbsLinks");
                 });
 
             modelBuilder.Entity("ProjectManager.Core.Domain.Project", b =>

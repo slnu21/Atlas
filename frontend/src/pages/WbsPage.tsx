@@ -18,6 +18,7 @@ import { WbsTemplatePicker, type TemplateApplySelection } from '../components/Wb
 import { resourcesApi } from '../api/resources';
 import { changeLogsApi } from '../api/changelogs';
 import { Button, Card, Modal, Badge, BadgeMenu, EmptyState, Skeleton, DirtyDot, FormField, inputClass, inputClassSm } from '../components/ui';
+import { RelatedDecisionsSection } from '../components/decisions/RelatedDecisionsSection';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { AssigneeTagInput } from '../components/AssigneeTagInput';
 import { markdownEditHandlers } from '../utils/markdownTextarea';
@@ -437,6 +438,7 @@ function WbsItemForm({
                 onRefreshIssues={onRefreshIssues}
                 onLinksChanged={onLinksChanged}
               />
+              <RelatedDecisionsSection projectId={projectId} kind="Wbs" targetId={initial.id} />
               <RelatedWorkInfoSection
                 wbsItemId={initial.id}
                 projectId={projectId}

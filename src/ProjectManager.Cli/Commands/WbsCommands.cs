@@ -538,9 +538,10 @@ internal static class WbsCommands
         var noDevInfo = new Option<bool>("--no-devinfo", "연결된 업무 정보 제외");
         var noIssues = new Option<bool>("--no-issues", "연결된 이슈 제외");
         var noChangelogs = new Option<bool>("--no-changelogs", "출처 변경이력 제외");
+        var noDecisions = new Option<bool>("--no-decisions", "연결된 결정 기록 제외");
         var c = new Command("context",
-            "작업 한 건의 종합 컨텍스트 한 방 조회 — 본문·Notes + 하위 + 연결 업무정보(깃 경로·스펙 포함) + 연결 이슈 + 출처 변경이력")
-        { idOpt, noChildren, noDevInfo, noIssues, noChangelogs };
+            "작업 한 건의 종합 컨텍스트 한 방 조회 — 본문·Notes + 하위 + 연결 업무정보(깃 경로·스펙 포함) + 연결 이슈 + 출처 변경이력 + 유효한 결정")
+        { idOpt, noChildren, noDevInfo, noIssues, noChangelogs, noDecisions };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -550,7 +551,8 @@ internal static class WbsCommands
                 includeChildren: !pr.GetValueForOption(noChildren),
                 includeDevInfo: !pr.GetValueForOption(noDevInfo),
                 includeIssues: !pr.GetValueForOption(noIssues),
-                includeChangeLogs: !pr.GetValueForOption(noChangelogs));
+                includeChangeLogs: !pr.GetValueForOption(noChangelogs),
+                includeDecisions: !pr.GetValueForOption(noDecisions));
             if (bundle is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"WbsItem {id} 없음"); return; }
             CliJson.WriteSuccess(bundle);
         }));

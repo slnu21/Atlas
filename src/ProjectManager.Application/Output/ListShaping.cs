@@ -69,6 +69,10 @@ public static class BriefPresets
     public static readonly string[] ChangeLog =
         { "id", "projectId", "date", "impact" };
 
+    // 결정 기록 — 본문(content·background·alternatives)은 brief 에서 제외.
+    public static readonly string[] Decision =
+        { "id", "projectId", "title", "type", "status", "decidedDate", "impact", "reviewDate" };
+
     public static readonly string[] DevInfo =
         { "id", "projectId", "title", "type", "tags", "updatedAt" };
 

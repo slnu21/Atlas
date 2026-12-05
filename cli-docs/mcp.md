@@ -40,23 +40,23 @@ claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
 ```powershell
 claude mcp add --scope user atlas-ro -e ATLAS_MCP_READONLY=1 -- atlas-mcp
 ```
-`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **조회 도구 36개만** 노출된다 — 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
+`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **조회 도구 38개만** 노출된다 — 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
 
 ### 도구 표시 (MCP annotations)
 모든 도구에 MCP 표준 표시가 붙어 있어, 클라이언트가 확인 요청·자동 승인을 구분할 수 있다(전부 `openWorldHint: false` — 내 PC 의 데이터만 다룬다).
 
 | 표시 | 개수 | 도구 |
 |---|---|---|
-| `readOnlyHint: true` | 36 | list·get·context·search·links 조회·critical_path·capacity 등 |
-| `destructiveHint: false` | 29 | create·update·link·move·complete 등 (덮어쓰지 않는 쓰기) |
-| `destructiveHint: true` | 16 | 모든 `*_delete`(10) · `issue_unlink_wbs`·`wbs_unlink_dep`·`wbs_unlink_devinfo` · `project_close_open_work`(일괄 완료/중단) · `wbs_reschedule`(일괄 일정 이동) · `worklog_upsert`(그날 일지 덮어쓰기) |
+| `readOnlyHint: true` | 38 | list·get·context·search·links 조회·critical_path·capacity 등 |
+| `destructiveHint: false` | 33 | create·update·link·move·complete·withdraw 등 (덮어쓰지 않는 쓰기) |
+| `destructiveHint: true` | 18 | 모든 `*_delete`(11) · `issue_unlink_wbs`·`wbs_unlink_dep`·`wbs_unlink_devinfo`·`decision_unlink` · `project_close_open_work`(일괄 완료/중단) · `wbs_reschedule`(일괄 일정 이동) · `worklog_upsert`(그날 일지 덮어쓰기) |
 
 새 도구를 추가할 때는 `[McpServerTool(Name = ..., ReadOnly/Destructive = ..., OpenWorld = false)]` 를 반드시 붙인다 — 읽기 전용 모드가 이 표시로 거른다.
 
 ## 검증
-Claude Code 재시작 후 `/mcp` → `atlas` connected + **81 tools**.
+Claude Code 재시작 후 `/mcp` → `atlas` connected + **89 tools**.
 
-## 도구 목록 (81개 — CLI verb 와 대응)
+## 도구 목록 (89개 — CLI verb 와 대응)
 
 | 도구 군 | 개수 | 비고 |
 |---|---|---|
@@ -65,6 +65,7 @@ Claude Code 재시작 후 `/mcp` → `atlas` connected + **81 tools**.
 | `atlas_wbs_*` (+ move, **context**) | 7 | list 필터·평면. **`atlas_wbs_context`** = 작업 종합 컨텍스트 한 방 |
 | `atlas_template_*` (+ apply/from_project) | 7 | nodesJson 트리 |
 | `atlas_meeting_*` | 5 | list 에 keyword/category/from/to + 셰이핑 |
+| `atlas_decision_*` (+ withdraw/link/unlink) | 8 | 결정 기록. list 기본 = 유효한 것, statuses/all/types/impacts/from/to/wbsItemId/issueId/reviewDue/keyword + 셰이핑. [`decision.md`](./decision.md) |
 | `atlas_changelog_*` | 5 | list 에 impacts/from/to/source* /keyword + 셰이핑 |
 | `atlas_worklog_*` (week/upsert) | 2 | |
 | `atlas_devinfo_*` (+ tags) | 6 | list 에 types/tags/updated*/keyword + 셰이핑 |
@@ -77,7 +78,7 @@ Claude Code 재시작 후 `/mcp` → `atlas` connected + **81 tools**.
 | `atlas_wbs_issue_links` / `atlas_issue_wbs_links` / `atlas_issue_link_wbs` / `atlas_issue_unlink_wbs` | 4 | Issue ↔ WBS 연결 (type: RelatesTo/Blocks/ParentOf) |
 | `atlas_search` | 1 | 전체 텍스트 검색(엔티티 횡단) |
 
-> **`atlas_wbs_context(wbsItemId, includeChildren?, includeDevInfo?, includeIssues?, includeChangeLogs?)`** — 에이전트 개발 워크플로우의 중심. item·children·relatedDevInfo(filePath=깃 경로·content=스펙)·relatedIssues·sourceChangeLogs 를 1콜로. 절차: [`agentic-workflow.md`](./agentic-workflow.md).
+> **`atlas_wbs_context(wbsItemId, includeChildren?, includeDevInfo?, includeIssues?, includeChangeLogs?, includeDecisions?)`** — 에이전트 개발 워크플로우의 중심. item·children·relatedDevInfo(filePath=깃 경로·content=스펙)·relatedIssues·sourceChangeLogs·decisions(유효한 결정) 를 1콜로. 절차: [`agentic-workflow.md`](./agentic-workflow.md).
 
 ### 셰이핑·필터 파라미터 (모든 `*_list`)
 - 필터: 위 표의 각 파라미터(enum 다중은 배열 `statuses=["Open","InProgress"]`, `open=true` 편의 등). 의미는 CLI 와 동일 — [`common.md`](./common.md) 참조.

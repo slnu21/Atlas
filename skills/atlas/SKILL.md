@@ -92,6 +92,7 @@ wbs      link-dep|unlink-dep|deps|critical-path|reschedule|assign|assignments|ba
 plan     context --project N                          # ⭐ 용량인지 계획 번들(작업+의존성+배정+자원+임계경로+진단) 1콜
 devinfo  list|get|create|update|delete|tags|wbs-links
 meeting  list|get|create|update|delete|promote        # promote: ActionItem → Issue/WBS 승격
+decision list|get|create|update|withdraw|link|unlink|delete  # 결정 기록 — 무엇을 왜 정했나 (cli-docs/decision.md)
 changelog list|get|create|update|delete
 worklog  week|upsert
 resource list|get|create|update|delete|assignments|capacity|utilization|availability  # capacity/utilization: 시간기반 용량·가동률

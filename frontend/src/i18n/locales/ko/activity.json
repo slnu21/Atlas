@@ -32,6 +32,7 @@
     "WbsItem": "WBS",
     "Issue": "이슈",
     "Meeting": "회의록",
+    "Decision": "결정",
     "ChangeLog": "변경",
     "DevInfoItem": "업무 정보",
     "WorkLog": "업무일지",
