@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- LaunchMode 같은 internal 순수 로직을 tests/ProjectManager.Tests 에서 검증. -->
+    <InternalsVisibleTo Include="ProjectManager.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ProjectManager.Application\ProjectManager.Application.csproj" />
     <ProjectReference Include="..\ProjectManager.AppHost\ProjectManager.AppHost.csproj" />
     <ProjectReference Include="..\ProjectManager.Core\ProjectManager.Core.csproj" />
