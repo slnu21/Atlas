@@ -32,6 +32,7 @@
     "WbsItem": "WBS",
     "Issue": "Issue",
     "Meeting": "Meeting",
+    "Decision": "Decision",
     "ChangeLog": "Change log",
     "DevInfoItem": "Work info",
     "WorkLog": "Work log",

@@ -22,6 +22,7 @@ public static class ActivityIdentifier
         // 예전엔 여기 케이스가 없어 서브태스크 활동이 통째로 버려졌다(엔티티 주석은 '자동 캡처'라고 했지만).
         WbsSubtask s => new(s.WbsItem?.ProjectId, "WbsSubtask", s.Id, s.Title),
         TodoItem t => new(t.ProjectId, "TodoItem", t.Id, t.Title),
+        Decision dc => new(dc.ProjectId, "Decision", dc.Id, dc.Title),
         _ => null,
     };
 

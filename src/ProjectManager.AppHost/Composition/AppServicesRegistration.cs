@@ -68,6 +68,7 @@ public static class AppServicesRegistration
         services.AddScoped<WbsService>();
         services.AddScoped<WbsTemplateService>();
         services.AddScoped<ChangeLogService>();
+        services.AddScoped<DecisionService>();
         services.AddScoped<GitHistoryService>();
         services.AddScoped<MeetingService>();
         services.AddScoped<DevInfoService>();

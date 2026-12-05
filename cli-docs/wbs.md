@@ -18,9 +18,9 @@ WBS 항목은 **작업(`Task`)** 또는 **그룹(`Group`)** 이다. 구조(자�
 ## context — ⭐ 작업 종합 컨텍스트 (한 방 조회)
 
 ```
-atlas-cli wbs context --id W [--no-children --no-devinfo --no-issues --no-changelogs]
+atlas-cli wbs context --id W [--no-children --no-devinfo --no-issues --no-changelogs --no-decisions]
 ```
-작업 한 건의 **본문+Notes / 하위 / 연결 업무정보(풀 DTO — GitRepo `filePath`·Markdown `content` 포함) / 연결 이슈 / 출처 변경이력**을 한 번에. "관련 정보 참고해 개발"을 1콜로(여러 list 호출 대체). 스펙 문서가 크면 `--no-devinfo` 후 granular 조회로 토큰 제어.
+작업 한 건의 **본문+Notes / 하위 / 연결 업무정보(풀 DTO — GitRepo `filePath`·Markdown `content` 포함) / 연결 이슈 / 출처 변경이력 / 유효한 결정(제안·확정)**을 한 번에. "관련 정보 참고해 개발"을 1콜로(여러 list 호출 대체). 스펙 문서가 크면 `--no-devinfo` 후 granular 조회로 토큰 제어.
 
 ## list — 조회 (트리 또는 평면 + 필터 + 셰이핑)
 

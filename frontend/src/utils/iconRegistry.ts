@@ -18,7 +18,7 @@ import {
   Database, Server, HardDrive, Cpu, Terminal, Braces, Binary,
   PieChart, LineChart, TrendingUp, Gauge, Kanban, Table2, Grid3x3,
   Users2, UserCog, Briefcase, Building2, Wrench, Hammer, Cog, Sparkles,
-  Rocket, Trophy, Award, Pin, Tag, Tags, Hash, Link2,
+  Rocket, Trophy, Award, Pin, Tag, Tags, Hash, Link2, Scale,
 } from 'lucide-react';
 import { loadSettings } from '../store/settings';
 
@@ -36,6 +36,7 @@ export const MENU_ICON_SLOTS: { slot: string; labelKey: string; default: string 
   { slot: 'wbs', labelKey: 'nav:wbs', default: 'CalendarDays' },
   { slot: 'worklog', labelKey: 'nav:worklog', default: 'NotebookPen' },
   { slot: 'issues', labelKey: 'nav:issues', default: 'AlertTriangle' },
+  { slot: 'decisions', labelKey: 'nav:decisions', default: 'Scale' },
   { slot: 'changelogs', labelKey: 'nav:changelogs', default: 'GitBranch' },
   { slot: 'meetings', labelKey: 'nav:meetings', default: 'FileText' },
   { slot: 'devinfo', labelKey: 'nav:devinfo', default: 'Code2' },
@@ -50,6 +51,7 @@ export const ENTITY_ICON_SLOTS: { slot: string; labelKey: string; default: strin
   { slot: 'WbsItem', labelKey: 'activity:entityType.WbsItem', default: 'CalendarDays' },
   { slot: 'Issue', labelKey: 'activity:entityType.Issue', default: 'AlertTriangle' },
   { slot: 'Meeting', labelKey: 'activity:entityType.Meeting', default: 'FileText' },
+  { slot: 'Decision', labelKey: 'activity:entityType.Decision', default: 'Scale' },
   { slot: 'ChangeLog', labelKey: 'activity:entityType.ChangeLog', default: 'GitBranch' },
   { slot: 'DevInfoItem', labelKey: 'activity:entityType.DevInfoItem', default: 'Code2' },
   { slot: 'WorkLog', labelKey: 'activity:entityType.WorkLog', default: 'NotebookPen' },
@@ -72,7 +74,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Database, Server, HardDrive, Cpu, Terminal, Braces, Binary,
   PieChart, LineChart, TrendingUp, Gauge, Kanban, Table2, Grid3x3,
   Users2, UserCog, Briefcase, Building2, Wrench, Hammer, Cog, Sparkles,
-  Rocket, Trophy, Award, Pin, Tag, Tags, Hash, Link2,
+  Rocket, Trophy, Award, Pin, Tag, Tags, Hash, Link2, Scale,
 };
 
 // 피커에 노출할 선택 가능한 아이콘 이름 (정렬된 전체 목록).

@@ -65,16 +65,17 @@ public static class WbsTools
 
     [McpServerTool(Name = "atlas_wbs_context", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("WBS 작업 한 건의 종합 컨텍스트 한 방 조회 — item·children·relatedDevInfo(filePath=깃 저장소 경로·content=스펙 포함)·" +
-                 "relatedIssues·sourceChangeLogs. '관련 정보 참고해 개발' 을 1콜로(여러 list 호출 대체).")]
+                 "relatedIssues·sourceChangeLogs·decisions(유효한 결정). '관련 정보 참고해 개발' 을 1콜로(여러 list 호출 대체).")]
     public static async Task<string> Context(
         WbsContextService svc,
         [Description("WBS 항목 ID")] int wbsItemId,
         [Description("하위 작업 포함(기본 true)")] bool includeChildren = true,
         [Description("연결된 업무 정보 포함(기본 true)")] bool includeDevInfo = true,
         [Description("연결된 이슈 포함(기본 true)")] bool includeIssues = true,
-        [Description("출처 변경이력 포함(기본 true)")] bool includeChangeLogs = true)
+        [Description("출처 변경이력 포함(기본 true)")] bool includeChangeLogs = true,
+        [Description("연결된 유효한 결정 포함(기본 true)")] bool includeDecisions = true)
     {
-        var bundle = await svc.GetContextAsync(wbsItemId, includeChildren, includeDevInfo, includeIssues, includeChangeLogs)
+        var bundle = await svc.GetContextAsync(wbsItemId, includeChildren, includeDevInfo, includeIssues, includeChangeLogs, includeDecisions)
             ?? throw new InvalidOperationException($"WbsItem {wbsItemId} 없음");
         return McpJson.Serialize(bundle);
     }

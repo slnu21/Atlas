@@ -9,6 +9,7 @@ import { ProjectList } from './pages/ProjectList';
 import { Dashboard } from './pages/Dashboard';
 import { WbsPage } from './pages/WbsPage';
 import { ChangeLogsPage } from './pages/ChangeLogsPage';
+import { DecisionsPage } from './pages/DecisionsPage';
 import { MeetingsPage } from './pages/MeetingsPage';
 import { DevInfoPage } from './pages/DevInfoPage';
 import { ProjectMapPage } from './pages/ProjectMapPage';
@@ -167,6 +168,7 @@ export default function App() {
           <Route path="/projects/:projectId/wbs" element={<WbsPage />} />
           <Route path="/projects/:projectId/worklog" element={<WorkLogPage />} />
           <Route path="/projects/:projectId/issues" element={<IssuesPage />} />
+          <Route path="/projects/:projectId/decisions" element={<DecisionsPage />} />
           <Route path="/projects/:projectId/changelogs" element={<ChangeLogsPage />} />
           <Route path="/projects/:projectId/meetings" element={<MeetingsPage />} />
           <Route path="/projects/:projectId/devinfo" element={<DevInfoPage />} />

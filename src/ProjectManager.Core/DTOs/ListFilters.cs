@@ -141,3 +141,18 @@ public sealed record TodoListFilter(
         !Open &&
         string.IsNullOrWhiteSpace(Keyword);
 }
+
+// 결정 기록 목록 필터. Statuses 가 null 이면 전체(유효한 것만은 호출 측이 Proposed·Accepted 지정).
+public sealed record DecisionListFilter(
+    IReadOnlyList<DecisionStatus>? Statuses = null,
+    IReadOnlyList<DecisionType>? Types = null,
+    IReadOnlyList<ImpactLevel>? Impacts = null,
+    DateTime? From = null,
+    DateTime? To = null,
+    int? WbsItemId = null,
+    int? IssueId = null,
+    bool ReviewDue = false,
+    string? Keyword = null)
+{
+    public static readonly DecisionListFilter None = new();
+}

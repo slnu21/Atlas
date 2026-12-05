@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard, ListTree, AlertCircle, NotebookPen, GitBranch, Code2, CalendarDays, Network,
-  LayoutGrid, Activity, Users, LayoutTemplate, History, Settings, Plus, PanelLeft, Keyboard,
+  LayoutGrid, Activity, Users, LayoutTemplate, History, Settings, Plus, PanelLeft, Keyboard, Scale,
 } from 'lucide-react';
 import type { NavigateFunction } from 'react-router-dom';
 import { openShortcutsModal } from './shortcuts';
@@ -47,6 +47,8 @@ export const COMMANDS: Command[] = [
     available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/issues`) },
   { id: 'go-meetings', groupKey: GROUP_NAV, keywords: 'meetings', icon: NotebookPen,
     available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/meetings`) },
+  { id: 'go-decisions', groupKey: GROUP_NAV, keywords: 'decision decisions', icon: Scale,
+    available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/decisions`) },
   { id: 'go-changelogs', groupKey: GROUP_NAV, keywords: 'changelog', icon: GitBranch,
     available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/changelogs`) },
   { id: 'go-devinfo', groupKey: GROUP_NAV, keywords: 'devinfo', icon: Code2,
@@ -77,6 +79,8 @@ export const COMMANDS: Command[] = [
     available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/wbs?new=1`) },
   { id: 'new-meeting', groupKey: GROUP_CREATE, keywords: 'new meeting create', icon: Plus,
     available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/meetings?new=1`) },
+  { id: 'new-decision', groupKey: GROUP_CREATE, keywords: 'new decision create', icon: Plus,
+    available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/decisions?new=1`) },
   { id: 'new-changelog', groupKey: GROUP_CREATE, keywords: 'new changelog create', icon: Plus,
     available: hasProject, run: (c) => c.navigate(`/projects/${c.projectId}/changelogs?new=1`) },
   { id: 'new-devinfo', groupKey: GROUP_CREATE, keywords: 'new devinfo create', icon: Plus,

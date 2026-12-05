@@ -7,6 +7,7 @@ export const ACTIVITY_TYPE_META: Record<ActivityEntityType, { labelKey: string }
   WbsItem:     { labelKey: 'activity:entityType.WbsItem' },
   Issue:       { labelKey: 'activity:entityType.Issue' },
   Meeting:     { labelKey: 'activity:entityType.Meeting' },
+  Decision:    { labelKey: 'activity:entityType.Decision' },
   ChangeLog:   { labelKey: 'activity:entityType.ChangeLog' },
   DevInfoItem: { labelKey: 'activity:entityType.DevInfoItem' },
   WorkLog:     { labelKey: 'activity:entityType.WorkLog' },
@@ -37,6 +38,7 @@ export function activityUrl(a: ActivityLog): string | null {
     case 'WbsSubtask':  return `/projects/${pid}/wbs`;
     case 'Issue':       return `/projects/${pid}/issues?highlight=${a.entityId}`;
     case 'Meeting':     return `/projects/${pid}/meetings?highlight=${a.entityId}`;
+    case 'Decision':    return `/projects/${pid}/decisions?highlight=${a.entityId}`;
     case 'ChangeLog':   return `/projects/${pid}/changelogs?highlight=${a.entityId}`;
     case 'DevInfoItem': return `/projects/${pid}/devinfo?highlight=${a.entityId}`;
     case 'WorkLog': {

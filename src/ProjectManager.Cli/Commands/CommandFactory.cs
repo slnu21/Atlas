@@ -16,6 +16,7 @@ internal static class CommandFactory
         root.AddCommand(TodoCommands.Build(services));
         root.AddCommand(TemplateCommands.Build(services));
         root.AddCommand(MeetingCommands.Build(services));
+        root.AddCommand(DecisionCommands.Build(services));
         root.AddCommand(ChangeLogCommands.Build(services));
         root.AddCommand(WorkLogCommands.Build(services));
         root.AddCommand(DevInfoCommands.Build(services));

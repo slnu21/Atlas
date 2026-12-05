@@ -49,6 +49,26 @@ internal static class CliOptions
         return opt;
     }
 
+    // 다중값 정수 옵션(ID 목록). `--wbs 3 --wbs 5` · `--wbs 3,5` 모두 허용. 숫자가 아니면 파싱 오류.
+    public static Option<int[]?> IntList(string name, string description)
+    {
+        var opt = new Option<int[]?>(
+            name,
+            parseArgument: result =>
+            {
+                var values = new List<int>();
+                foreach (var part in result.Tokens.SelectMany(t => t.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+                {
+                    if (int.TryParse(part, out var v)) values.Add(v);
+                    else { result.ErrorMessage = $"'{part}' 는 숫자 ID 가 아닙니다."; return null; }
+                }
+                return values.ToArray();
+            },
+            description: description)
+        { AllowMultipleArgumentsPerToken = true };
+        return opt;
+    }
+
     // today|now → 실행 시점 DateTime.Today, 그 외 ISO YYYY-MM-DD. (System.CommandLine 기본 DateTime 파서는 today 를 못 읽음.)
     public static Option<DateTime?> DateOrKeyword(string name, string description)
     {

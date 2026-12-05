@@ -21,7 +21,8 @@
 | **내 업무(my-work)** — 독립 TODO + 미완 WBS/이슈 통합·반복 TODO | [`cli-docs/todo.md`](./cli-docs/todo.md) |
 | 프로젝트 조회/필터/CRUD | [`cli-docs/project.md`](./cli-docs/project.md) |
 | 회의록 조회/필터/CRUD + ActionItems | [`cli-docs/meeting.md`](./cli-docs/meeting.md) |
-| 변경이력 조회/필터/CRUD | [`cli-docs/changelog.md`](./cli-docs/changelog.md) |
+| **결정 기록** — 무엇을 왜 정했나, 작업·이슈 연결, 철회 | [`cli-docs/decision.md`](./cli-docs/decision.md) |
+| 변경이력(예전 방식의 기록) 조회/필터/CRUD | [`cli-docs/changelog.md`](./cli-docs/changelog.md) |
 | 업무 정보(DevInfo) 조회/필터/CRUD/태그 | [`cli-docs/devinfo.md`](./cli-docs/devinfo.md) |
 | 업무일지(WorkLog) 주간/upsert | [`cli-docs/worklog.md`](./cli-docs/worklog.md) |
 | 리소스(인원/장비) 조회/필터/CRUD | [`cli-docs/resource.md`](./cli-docs/resource.md) |
@@ -41,6 +42,7 @@ atlas-cli wbs      devinfo-links|issue-links|link-devinfo|link-issue|unlink-*  #
 atlas-cli todo     list|get|create|update|complete|delete|my-work     # cli-docs/todo.md  ⭐ 내 업무 통합
 atlas-cli template list|get|create|update|delete|apply|from-project   # cli-docs/template.md
 atlas-cli meeting  list|get|create|update|delete                      # cli-docs/meeting.md
+atlas-cli decision list|get|create|update|withdraw|link|unlink|delete # cli-docs/decision.md
 atlas-cli changelog list|get|create|update|delete                     # cli-docs/changelog.md
 atlas-cli worklog  week|upsert                                        # cli-docs/worklog.md
 atlas-cli devinfo  list|get|create|update|delete|tags                 # cli-docs/devinfo.md
