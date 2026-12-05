@@ -7,4 +7,7 @@
     <Project Path="src/ProjectManager.WebService/ProjectManager.WebService.csproj" />
     <Project Path="src/ProjectManager.DesktopApp/ProjectManager.DesktopApp.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ProjectManager.Tests/ProjectManager.Tests.csproj" />
+  </Folder>
 </Solution>
