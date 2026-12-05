@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class DevInfoTools
 {
-    [McpServerTool(Name = "atlas_devinfo_list"),
+    [McpServerTool(Name = "atlas_devinfo_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트 업무 정보 조회 (필터 + 출력 셰이핑). types 타입 다중, tags 태그(모두 포함 AND), keyword 제목/내용.")]
     public static async Task<string> List(
         DevInfoService svc,
@@ -34,7 +34,7 @@ public static class DevInfoTools
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.DevInfo));
     }
 
-    [McpServerTool(Name = "atlas_devinfo_get"), Description("단일 업무 정보 조회")]
+    [McpServerTool(Name = "atlas_devinfo_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 업무 정보 조회")]
     public static async Task<string> Get(DevInfoService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -42,7 +42,7 @@ public static class DevInfoTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_devinfo_create"),
+    [McpServerTool(Name = "atlas_devinfo_create", Destructive = false, OpenWorld = false),
      Description("업무 정보 생성. type 은 Markdown|File|Link|GitRepo. Markdown 은 디스크에 .md 자동 export. GitRepo 는 filePath 에 로컬 저장소 절대경로(이력은 우측 패널에 표시, .md export 없음)")]
     public static async Task<string> Create(
         DevInfoService svc,
@@ -64,7 +64,7 @@ public static class DevInfoTools
             Url: url ?? string.Empty,
             Tags: tags ?? string.Empty)));
 
-    [McpServerTool(Name = "atlas_devinfo_update"),
+    [McpServerTool(Name = "atlas_devinfo_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("업무 정보 부분 갱신 — null 인 필드는 기존 값 유지")]
     public static async Task<string> Update(
         DevInfoService svc, int id,
@@ -84,7 +84,7 @@ public static class DevInfoTools
         return McpJson.Serialize(updated);
     }
 
-    [McpServerTool(Name = "atlas_devinfo_delete"),
+    [McpServerTool(Name = "atlas_devinfo_delete", Destructive = true, OpenWorld = false),
      Description("업무 정보 삭제 (Markdown / Copy 모드는 디스크 파일도 함께 제거)")]
     public static async Task<string> Delete(DevInfoService svc, int id)
     {
@@ -93,7 +93,7 @@ public static class DevInfoTools
         return McpJson.Serialize(new { deleted = true, id });
     }
 
-    [McpServerTool(Name = "atlas_devinfo_tags"),
+    [McpServerTool(Name = "atlas_devinfo_tags", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트 DevInfo 의 distinct 태그 list. sort=alpha(기본) 또는 freq")]
     public static async Task<string> Tags(
         DevInfoService svc,

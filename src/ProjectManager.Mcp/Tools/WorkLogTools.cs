@@ -8,7 +8,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class WorkLogTools
 {
-    [McpServerTool(Name = "atlas_worklog_week"),
+    [McpServerTool(Name = "atlas_worklog_week", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("주간 업무일지 조회 (Monday 시작 7 일). weekStart 생략 시 오늘 기준 주.")]
     public static async Task<string> Week(
         WorkLogService svc,
@@ -16,7 +16,7 @@ public static class WorkLogTools
         [Description("주 시작일 YYYY-MM-DD — 생략 시 오늘 기준")] DateTime? weekStart = null) =>
         McpJson.Serialize(await svc.GetWeekAsync(projectId, weekStart ?? DateTime.Today));
 
-    [McpServerTool(Name = "atlas_worklog_upsert"),
+    [McpServerTool(Name = "atlas_worklog_upsert", Destructive = true, OpenWorld = false),
      Description("해당 일자 업무일지 upsert (없으면 생성, 있으면 덮어쓰기). done/plan/issues 모두 markdown")]
     public static async Task<string> Upsert(
         WorkLogService svc,

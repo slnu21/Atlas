@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class ResourceTools
 {
-    [McpServerTool(Name = "atlas_resource_list"),
+    [McpServerTool(Name = "atlas_resource_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("리소스 조회 (전역 — 프로젝트 무관). type/부서/키워드 필터 + 출력 셰이핑.")]
     public static async Task<string> List(
         ResourceService svc,
@@ -27,7 +27,7 @@ public static class ResourceTools
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.Resource));
     }
 
-    [McpServerTool(Name = "atlas_resource_get"), Description("단일 리소스 조회")]
+    [McpServerTool(Name = "atlas_resource_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 리소스 조회")]
     public static async Task<string> Get(ResourceService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -35,7 +35,7 @@ public static class ResourceTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_resource_create"),
+    [McpServerTool(Name = "atlas_resource_create", Destructive = false, OpenWorld = false),
      Description("리소스 생성. type 은 Person(기본)|Equipment")]
     public static async Task<string> Create(
         ResourceService svc,
@@ -63,7 +63,7 @@ public static class ResourceTools
             Skills: skills ?? string.Empty,
             IsActive: isActive ?? true)));
 
-    [McpServerTool(Name = "atlas_resource_update"),
+    [McpServerTool(Name = "atlas_resource_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("리소스 부분 갱신 — null 인 필드는 기존 값 유지")]
     public static async Task<string> Update(
         ResourceService svc, int id,
@@ -92,7 +92,7 @@ public static class ResourceTools
         return McpJson.Serialize(updated);
     }
 
-    [McpServerTool(Name = "atlas_resource_delete"), Description("리소스 삭제")]
+    [McpServerTool(Name = "atlas_resource_delete", Destructive = true, OpenWorld = false), Description("리소스 삭제")]
     public static async Task<string> Delete(ResourceService svc, int id)
     {
         if (!await svc.DeleteAsync(id))
@@ -100,19 +100,19 @@ public static class ResourceTools
         return McpJson.Serialize(new { deleted = true, id });
     }
 
-    [McpServerTool(Name = "atlas_resource_assignments"),
+    [McpServerTool(Name = "atlas_resource_assignments", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("이 리소스가 할당된 WBS 작업 목록 (Assignee 이름 매칭)")]
     public static async Task<string> Assignments(ResourceService svc, int id) =>
         McpJson.Serialize(await svc.GetAssignmentsAsync(id));
 
-    [McpServerTool(Name = "atlas_resource_resolve"),
+    [McpServerTool(Name = "atlas_resource_resolve", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("이름으로 Person 리소스를 찾고 없으면 생성해 반환(멱등). '나' 신원 통일·담당자 매핑용.")]
     public static async Task<string> Resolve(
         ResourceService svc,
         [Description("이름")] string name) =>
         McpJson.Serialize(await svc.GetOrCreateByNameAsync(name));
 
-    [McpServerTool(Name = "atlas_resource_capacity"),
+    [McpServerTool(Name = "atlas_resource_capacity", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("자원 용량 — 주별 수요(배정 작업 공수 영업일 분배) vs 가용 → 가동률·과배분. id 생략 시 전 자원 히트맵.")]
     public static async Task<string> Capacity(
         CapacityService svc,
@@ -128,7 +128,7 @@ public static class ResourceTools
         return McpJson.Serialize(await svc.GetHeatmapAsync(weeks));
     }
 
-    [McpServerTool(Name = "atlas_resource_utilization"),
+    [McpServerTool(Name = "atlas_resource_utilization", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("교차 프로젝트 가동률 리포트 — 자원별 기간 합계·평균 가동률·과배분 주수. 과배분 자원 식별용.")]
     public static async Task<string> Utilization(
         CapacityService svc,

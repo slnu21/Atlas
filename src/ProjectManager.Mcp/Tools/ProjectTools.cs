@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class ProjectTools
 {
-    [McpServerTool(Name = "atlas_project_list"),
+    [McpServerTool(Name = "atlas_project_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("Atlas 프로젝트 조회 (필터 + 출력 셰이핑). 진행/대기 중만 open=true, 특정일 진행 중 activeOn=YYYY-MM-DD.")]
     public static async Task<string> List(
         ProjectService svc,
@@ -38,7 +38,7 @@ public static class ProjectTools
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.Project));
     }
 
-    [McpServerTool(Name = "atlas_project_get"), Description("단일 프로젝트 상세 조회")]
+    [McpServerTool(Name = "atlas_project_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 프로젝트 상세 조회")]
     public static async Task<string> Get(ProjectService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -46,7 +46,7 @@ public static class ProjectTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_project_create"),
+    [McpServerTool(Name = "atlas_project_create", Destructive = false, OpenWorld = false),
      Description("프로젝트 생성. status 는 Waiting(대기/보류)|InProgress|Done|Maintenance (기본 Waiting)")]
     public static async Task<string> Create(
         ProjectService svc,
@@ -78,7 +78,7 @@ public static class ProjectTools
             GitRepoPath: gitRepoPath,
             CompletedDate: completedDate)));
 
-    [McpServerTool(Name = "atlas_project_update"),
+    [McpServerTool(Name = "atlas_project_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("프로젝트 부분 갱신 — null 인 필드는 기존 값 유지")]
     public static async Task<string> Update(
         ProjectService svc, int id,
@@ -111,7 +111,7 @@ public static class ProjectTools
             OpenWork: openWork)));
     }
 
-    [McpServerTool(Name = "atlas_project_open_work"),
+    [McpServerTool(Name = "atlas_project_open_work", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트의 미완 WBS 작업 요약(그룹 제외, 완료·중단 아님) — 건수 + 마감일 순 최대 10건. 프로젝트를 Done 으로 바꾸기 전 확인용")]
     public static async Task<string> OpenWork(ProjectService svc, int id)
     {
@@ -119,7 +119,7 @@ public static class ProjectTools
         return McpJson.Serialize(await svc.GetOpenWorkAsync(id));
     }
 
-    [McpServerTool(Name = "atlas_project_close_open_work"),
+    [McpServerTool(Name = "atlas_project_close_open_work", Destructive = true, OpenWorld = false),
      Description("미완 WBS 작업 일괄 정리 — Complete(일괄 완료)|Suspend(일괄 중단). 이미 완료된 프로젝트에 남은 작업 정리용. 업무일지에는 남기지 않는다")]
     public static async Task<string> CloseOpenWork(ProjectService svc, int id, OpenWorkAction action)
     {
@@ -127,7 +127,7 @@ public static class ProjectTools
         return McpJson.Serialize(await svc.CloseOpenWorkAsync(id, action));
     }
 
-    [McpServerTool(Name = "atlas_project_delete"),
+    [McpServerTool(Name = "atlas_project_delete", Destructive = true, OpenWorld = false),
      Description("프로젝트 삭제 (모든 하위 WBS/Issue/Meeting/ChangeLog cascade)")]
     public static async Task<string> Delete(ProjectService svc, int id)
     {

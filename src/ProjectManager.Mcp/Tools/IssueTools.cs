@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class IssueTools
 {
-    [McpServerTool(Name = "atlas_issue_list"),
+    [McpServerTool(Name = "atlas_issue_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트 이슈 조회 (DB-side 필터 + 출력 셰이핑). 미해결만 보려면 open=true. " +
                  "statuses 다중 가능. count=true 면 개수만, brief=true 면 축약 필드, fields 로 임의 투영.")]
     public static async Task<string> List(
@@ -49,7 +49,7 @@ public static class IssueTools
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.Issue));
     }
 
-    [McpServerTool(Name = "atlas_issue_categories"),
+    [McpServerTool(Name = "atlas_issue_categories", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트의 distinct 분류 목록 (분류 자동완성 후보). sort=freq 면 빈도순, 기본 alpha")]
     public static async Task<string> Categories(
         IssueService svc,
@@ -57,7 +57,7 @@ public static class IssueTools
         [Description("alpha(기본)|freq")] string? sort = null) =>
         McpJson.Serialize(await svc.GetDistinctCategoriesAsync(projectId, sort));
 
-    [McpServerTool(Name = "atlas_issue_get"), Description("단일 이슈 상세 조회")]
+    [McpServerTool(Name = "atlas_issue_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 이슈 상세 조회")]
     public static async Task<string> Get(IssueService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -65,7 +65,7 @@ public static class IssueTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_issue_create"),
+    [McpServerTool(Name = "atlas_issue_create", Destructive = false, OpenWorld = false),
      Description("이슈 생성. status 기본 Open, priority 기본 Medium")]
     public static async Task<string> Create(
         IssueService svc,
@@ -93,7 +93,7 @@ public static class IssueTools
             Category: category,
             CustomFieldsJson: customFieldsJson)));
 
-    [McpServerTool(Name = "atlas_issue_update"),
+    [McpServerTool(Name = "atlas_issue_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("이슈 부분 갱신 — null 인 필드는 기존 값 유지")]
     public static async Task<string> Update(
         IssueService svc, int id,
@@ -120,7 +120,7 @@ public static class IssueTools
             CustomFieldsJson: customFieldsJson ?? existing.CustomFieldsJson)));
     }
 
-    [McpServerTool(Name = "atlas_issue_delete"),
+    [McpServerTool(Name = "atlas_issue_delete", Destructive = true, OpenWorld = false),
      Description("이슈 삭제. 회의록 ActionItem.promotedIssueId 자동 정리")]
     public static async Task<string> Delete(IssueService svc, int id)
     {

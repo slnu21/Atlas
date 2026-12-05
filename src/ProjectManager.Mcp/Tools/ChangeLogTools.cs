@@ -10,7 +10,7 @@ namespace ProjectManager.Mcp.Tools;
 [McpServerToolType]
 public static class ChangeLogTools
 {
-    [McpServerTool(Name = "atlas_changelog_list"),
+    [McpServerTool(Name = "atlas_changelog_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("프로젝트 변경이력 조회 (필터 + 출력 셰이핑). impacts 영향도 다중, from/to 날짜 범위, sourceIssueId/sourceWbsItemId 출처.")]
     public static async Task<string> List(
         ChangeLogService svc,
@@ -35,7 +35,7 @@ public static class ChangeLogTools
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.ChangeLog));
     }
 
-    [McpServerTool(Name = "atlas_changelog_get"), Description("단일 변경이력 조회")]
+    [McpServerTool(Name = "atlas_changelog_get", ReadOnly = true, Idempotent = true, OpenWorld = false), Description("단일 변경이력 조회")]
     public static async Task<string> Get(ChangeLogService svc, int id)
     {
         var dto = await svc.GetByIdAsync(id)
@@ -43,7 +43,7 @@ public static class ChangeLogTools
         return McpJson.Serialize(dto);
     }
 
-    [McpServerTool(Name = "atlas_changelog_create"),
+    [McpServerTool(Name = "atlas_changelog_create", Destructive = false, OpenWorld = false),
      Description("변경이력(방향 전환 기록) 생성 — 범위·목표·일정 기준·설계 방향이 바뀌었을 때만. 일반 작업 완료에는 쓰지 말 것(WBS 상태·서브태스크가 업무일지에 자동 기록). 본문: 요약/변경 전/변경 후/사유/영향. impact 는 Low|Medium|High|Critical (기본 Low)")]
     public static async Task<string> Create(
         ChangeLogService svc,
@@ -63,7 +63,7 @@ public static class ChangeLogTools
             SourceIssueId: sourceIssueId,
             SourceWbsItemId: sourceWbsItemId)));
 
-    [McpServerTool(Name = "atlas_changelog_update"),
+    [McpServerTool(Name = "atlas_changelog_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("변경이력 부분 갱신 — null 인 필드는 기존 값 유지")]
     public static async Task<string> Update(
         ChangeLogService svc, int id,
@@ -84,7 +84,7 @@ public static class ChangeLogTools
         return McpJson.Serialize(updated);
     }
 
-    [McpServerTool(Name = "atlas_changelog_delete"), Description("변경이력 삭제")]
+    [McpServerTool(Name = "atlas_changelog_delete", Destructive = true, OpenWorld = false), Description("변경이력 삭제")]
     public static async Task<string> Delete(ChangeLogService svc, int id)
     {
         if (!await svc.DeleteAsync(id))
