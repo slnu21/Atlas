@@ -1403,6 +1403,15 @@ export function WbsPage() {
     refresh();
   };
 
+  // 백로그 카드를 보드로 옮기며 일정을 잡을 때 — 상태와 계획 시작·종료를 함께 저장.
+  const handleKanbanSchedule = async (id: number, status: WbsStatus, start: string, end: string) => {
+    const item = findItem(id, items);
+    if (!item) return;
+    const { children: _children, ...rest } = item;
+    await wbsApi.update(pid, id, { ...rest, status, startDate: start, endDate: end });
+    refresh();
+  };
+
   // ===== 멀티선택 부모 이동 (F4) =====
   const toggleSelect = (id: number) => setSelectedIds((prev) => {
     const next = new Set(prev);
@@ -1852,8 +1861,10 @@ export function WbsPage() {
       ) : view === 'kanban' ? (
         <Card padding="normal">
           <WbsKanban
+            projectId={pid}
             items={items}
             onMoveStatus={handleKanbanStatusMove}
+            onSchedule={handleKanbanSchedule}
             onOpen={setEditing}
           />
         </Card>

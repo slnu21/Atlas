@@ -147,7 +147,50 @@
     "filterStatus": "Status",
     "filterProject": "Project",
     "filterAssignee": "Assignee",
-    "unassigned": "Unassigned"
+    "unassigned": "Unassigned",
+    "card": {
+      "doneOn": "Done {{date}}",
+      "done": "Done",
+      "suspended": "Suspended",
+      "undated": "No dates",
+      "overdue": "{{count}}d overdue",
+      "dueToday": "Due today",
+      "dday": "D-{{count}}",
+      "lateStart": "Late start",
+      "lateStartTitle": "The planned start has passed but the task is still Planned",
+      "importance": "Importance: {{level}}",
+      "imp1": "Low",
+      "imp2": "Medium",
+      "imp3": "High",
+      "noAssignee": "Unassigned",
+      "milestone": "Milestone",
+      "sub": "Steps {{done}}/{{total}}",
+      "time": "Time {{pct}}%",
+      "blocked": "Blocked",
+      "blockedTitle": "An open blocking issue is linked",
+      "issues": "{{count}} open linked issues",
+      "estimate": "Estimate {{count}}h"
+    },
+    "backlog": {
+      "title": "Backlog",
+      "hint": "Open tasks without dates · drag onto the board to schedule",
+      "collapse": "Collapse backlog",
+      "expand": "Expand backlog",
+      "datedHint": "To move a scheduled task to the backlog, clear its dates in the edit dialog.",
+      "stayed": "Status changed — it stays in the backlog because it has no dates."
+    },
+    "schedule": {
+      "title": "Schedule",
+      "desc": "Moving '{{name}}' to {{col}}. Setting dates takes it out of the backlog.",
+      "quickWeek": "1 week from today",
+      "quickNext": "Next week",
+      "quick2": "In 2 weeks",
+      "start": "Start",
+      "end": "End",
+      "invalid": "End date is before the start date",
+      "later": "Move without dates",
+      "ok": "Schedule and move"
+    }
   },
   "calendar": {
     "today": "Today",

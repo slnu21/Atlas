@@ -5,13 +5,16 @@ import {
   closestCorners, useDraggable, useDroppable,
   type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core';
-import { Star } from 'lucide-react';
-import { Badge, Card, EmptyState, FilterBar, Select } from '../ui';
-import { issuePriorityBadge } from '../../utils/statusMaps';
+import { ChevronLeft, ChevronRight, Inbox, Star } from 'lucide-react';
+import { toast } from 'sonner';
+import { EmptyState, FilterBar, Select } from '../ui';
 import { getProjectColor } from '../../utils/projectColor';
 import { parseAssigneeTokens } from '../../utils/assigneeTokens';
 import { useThemeMode, type ThemeMode } from '../../utils/themeColors';
-import type { IssuePriority, KanbanItem } from '../../types';
+import { suggestRange, todayNum } from '../../utils/kanbanCard';
+import { KanbanCardBody } from './KanbanCardBody';
+import { ScheduleDialog } from './ScheduleDialog';
+import type { KanbanItem } from '../../types';
 
 // 통합 모니터링 칸반과 프로젝트 일정/WBS 칸반이 공유하는 프레젠테이션 보드.
 // 데이터 소스·상태축 매핑·이동 영속화는 컨테이너가 주입한다(여기선 그룹화·필터·DnD UX 만 담당).
@@ -46,6 +49,18 @@ interface ColumnDef {
 // 상태축 컬럼 정의 — 컨테이너가 제공(모니터링=todo/doing/done, WBS=예정/대기/진행/완료).
 export interface KanbanStatusColumn { id: string; label: string; note?: string; }
 
+// 백로그 열(상태별 보기의 맨 왼쪽) — 날짜가 없는 열린 작업. 보드로 끌면 일정을 묻는다.
+export interface KanbanBacklog {
+  isBacklog: (it: KanbanItem) => boolean;
+  // 이 상태로 옮길 때 날짜를 물을지(완료·중단처럼 끝나는 상태는 묻지 않는다).
+  askDates: (newStatus: string) => boolean;
+  // 날짜와 상태를 함께 저장. 실패 시 throw → 롤백.
+  onSchedule: (it: KanbanItem, columnId: string, newStatus: string, range: { start: string; end: string }) => Promise<void>;
+}
+
+const BACKLOG = '__backlog';
+const BACKLOG_OPEN_KEY = 'atlas.kanban.backlogOpen';
+
 export interface KanbanBoardViewProps {
   items: KanbanItem[];
   statusColumns: KanbanStatusColumn[];
@@ -60,6 +75,7 @@ export interface KanbanBoardViewProps {
   showKindFilter?: boolean;       // 기본 true (WBS 전용 보드는 false)
   showProjectTag?: boolean;       // 기본 true (프로젝트 단위 보드는 false)
   emptyTitle?: string;
+  backlog?: KanbanBacklog;
 }
 
 const cardId = (it: KanbanItem) => `${it.kind}-${it.id}`;
@@ -72,10 +88,19 @@ function itemAssigneeKeys(it: KanbanItem): string[] {
 
 export function KanbanBoardView({
   items, statusColumns, itemStatusColumn, columnToStatus, onMove, onOpen,
-  groupDims = ALL_GROUP_DIMS, showKindFilter = true, showProjectTag = true, emptyTitle,
+  groupDims = ALL_GROUP_DIMS, showKindFilter = true, showProjectTag = true, emptyTitle, backlog,
 }: KanbanBoardViewProps) {
   const { t } = useTranslation();
   const theme = useThemeMode();
+  const today = todayNum();
+  const [backlogOpen, setBacklogOpen] = useState(() => {
+    try { return localStorage.getItem(BACKLOG_OPEN_KEY) !== '0'; } catch { return true; }
+  });
+  const toggleBacklog = () => setBacklogOpen((v) => {
+    try { localStorage.setItem(BACKLOG_OPEN_KEY, v ? '0' : '1'); } catch { /* 저장 못 해도 동작 */ }
+    return !v;
+  });
+  const [pending, setPending] = useState<{ it: KanbanItem; col: string; newStatus: string } | null>(null);
   // 낙관적 DnD 를 위해 props.items 를 로컬로 보유하고 변경 시 동기화.
   const [local, setLocal] = useState<KanbanItem[]>(items);
   useEffect(() => { setLocal(items); }, [items]);
@@ -118,7 +143,9 @@ export function KanbanBoardView({
         map[c.id] = [];
         return { id: c.id, label: c.label, note: c.note };
       });
+      map[BACKLOG] = [];
       for (const it of visible) {
+        if (backlog?.isBacklog(it)) { map[BACKLOG].push(it); continue; }
         const col = itemStatusColumn(it);
         ensure(col).push(it);
       }
@@ -155,7 +182,7 @@ export function KanbanBoardView({
       .map((id) => ({ id, label: id }));
     if (hasUnassigned) cols.push({ id: UNASSIGNED, label: t('monitoring:kanban.unassigned') });
     return { columns: cols, byColumn: map };
-  }, [visible, groupBy, theme, t, statusColumns, itemStatusColumn]);
+  }, [visible, groupBy, theme, t, statusColumns, itemStatusColumn, backlog]);
 
   // 드롭다운 옵션은 전체 items 기준(필터로 줄어들어도 옵션은 안정적으로 유지).
   const projectOptions = useMemo(() => {
@@ -181,23 +208,57 @@ export function KanbanBoardView({
 
   const onDragStart = (e: DragStartEvent) => setActiveId(String(e.active.id));
 
-  const onDragEnd = async (e: DragEndEvent) => {
-    setActiveId(null);
-    const { active, over } = e;
-    if (!over) return;
-    const col = String(over.id);
-    const it = local.find((x) => cardId(x) === active.id);
-    if (!it || itemStatusColumn(it) === col) return;
-
-    const newStatus = columnToStatus(it, col);
+  const move = async (it: KanbanItem, col: string, newStatus: string) => {
     const prev = local;
-    setLocal((cur) => cur.map((x) => (cardId(x) === active.id ? { ...x, status: newStatus } : x)));
+    setLocal((cur) => cur.map((x) => (cardId(x) === cardId(it) ? { ...x, status: newStatus } : x)));
     try {
       await onMove(it, col, newStatus);
     } catch {
       setLocal(prev); // 409 등은 api client 가 토스트
     }
   };
+
+  const onDragEnd = async (e: DragEndEvent) => {
+    setActiveId(null);
+    const { active, over } = e;
+    if (!over) return;
+    const col = String(over.id);
+    const it = local.find((x) => cardId(x) === active.id);
+    if (!it) return;
+    const inBacklog = !!backlog?.isBacklog(it);
+    if (col === BACKLOG) {
+      if (!inBacklog) toast.info(t('monitoring:kanban.backlog.datedHint'));
+      return;
+    }
+    const newStatus = columnToStatus(it, col);
+    if (inBacklog && backlog!.askDates(newStatus)) { setPending({ it, col, newStatus }); return; }
+    if (itemStatusColumn(it) === col) return;
+    await move(it, col, newStatus);
+  };
+
+  const schedule = async (range: { start: string; end: string }) => {
+    if (!pending || !backlog) return;
+    const { it, col, newStatus } = pending;
+    setPending(null);
+    const prev = local;
+    setLocal((cur) => cur.map((x) => (cardId(x) === cardId(it) ? { ...x, status: newStatus, startDate: range.start, dueDate: range.end } : x)));
+    try {
+      await backlog.onSchedule(it, col, newStatus, range);
+    } catch {
+      setLocal(prev);
+    }
+  };
+
+  const moveLater = async () => {
+    if (!pending) return;
+    const { it, col, newStatus } = pending;
+    setPending(null);
+    if (itemStatusColumn(it) === col) return;
+    await move(it, col, newStatus);
+    toast.info(t('monitoring:kanban.backlog.stayed'));
+  };
+
+  const statusLabelOf = (it: KanbanItem) => statusColumns.find((c) => c.id === itemStatusColumn(it))?.label;
 
   const activeItem = activeId ? local.find((x) => cardId(x) === activeId) ?? null : null;
   const empty = emptyTitle ?? t('monitoring:kanban.empty');
@@ -253,19 +314,40 @@ export function KanbanBoardView({
         <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragEnd={onDragEnd}>
           <div
             className="grid gap-3 items-start overflow-x-auto pb-2"
-            style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(220px, 1fr))` }}
+            style={{ gridTemplateColumns: `${backlog ? (backlogOpen ? 'minmax(196px, 1fr) ' : '2.75rem ') : ''}repeat(${columns.length}, minmax(${backlog ? 196 : 220}px, 1fr))` }}
           >
+            {backlog && (
+              <BacklogColumn
+                open={backlogOpen}
+                onToggle={toggleBacklog}
+                count={byColumn[BACKLOG]?.length ?? 0}
+              >
+                {(byColumn[BACKLOG] ?? []).map((it) => (
+                  <KanbanCard key={cardId(it)} item={it} theme={theme} today={today} showProjectTag={showProjectTag} statusLabel={statusLabelOf(it)} onOpen={() => onOpen(it)} />
+                ))}
+              </BacklogColumn>
+            )}
             {columns.map((c) => (
               <DroppableColumn key={c.id} column={c} count={byColumn[c.id]?.length ?? 0}>
                 {(byColumn[c.id] ?? []).map((it) => (
-                  <KanbanCard key={cardId(it)} item={it} theme={theme} showProjectTag={showProjectTag} onOpen={() => onOpen(it)} />
+                  <KanbanCard key={cardId(it)} item={it} theme={theme} today={today} showProjectTag={showProjectTag} onOpen={() => onOpen(it)} />
                 ))}
               </DroppableColumn>
             ))}
           </div>
           <DragOverlay>
-            {activeItem ? <CardBody item={activeItem} theme={theme} showProjectTag={showProjectTag} dragging /> : null}
+            {activeItem ? <KanbanCardBody item={activeItem} theme={theme} today={today} showProjectTag={showProjectTag} dragging /> : null}
           </DragOverlay>
+          {pending && (
+            <ScheduleDialog
+              name={pending.it.title}
+              columnLabel={statusColumns.find((c) => c.id === pending.col)?.label ?? pending.col}
+              initial={suggestRange(pending.it, today)}
+              onSchedule={schedule}
+              onLater={moveLater}
+              onCancel={() => setPending(null)}
+            />
+          )}
         </DndContext>
       ) : (
         <div className="flex gap-3 overflow-x-auto items-start pb-2">
@@ -277,7 +359,7 @@ export function KanbanBoardView({
                   onClick={() => onOpen(it)}
                   className="cursor-pointer"
                 >
-                  <CardBody item={it} theme={theme} showProjectTag={showProjectTag} />
+                  <KanbanCardBody item={it} theme={theme} today={today} showProjectTag={showProjectTag} />
                 </div>
               ))}
             </PivotColumn>
@@ -387,7 +469,48 @@ function PivotColumn({ column, count, children }: { column: ColumnDef; count: nu
   );
 }
 
-function KanbanCard({ item, theme, showProjectTag, onOpen }: { item: KanbanItem; theme: ThemeMode; showProjectTag: boolean; onOpen: () => void }) {
+function BacklogColumn({ open, onToggle, count, children }: { open: boolean; onToggle: () => void; count: number; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const { setNodeRef, isOver } = useDroppable({ id: BACKLOG });
+  if (!open) {
+    return (
+      <button
+        ref={setNodeRef}
+        type="button"
+        onClick={onToggle}
+        title={t('monitoring:kanban.backlog.expand')}
+        className="kanban-backlog rounded-md border border-dashed border-default min-h-[160px] flex flex-col items-center gap-2 py-2 text-muted hover:text-primary"
+      >
+        <ChevronRight size={14} aria-hidden />
+        <span className="text-sm font-semibold text-primary [writing-mode:vertical-rl]">{t('monitoring:kanban.backlog.title')}</span>
+        <span className="text-xs">{count}</span>
+      </button>
+    );
+  }
+  return (
+    <div
+      ref={setNodeRef}
+      className={`kanban-backlog rounded-md border border-dashed p-2 min-h-[64px] transition-colors ${isOver ? 'border-accent' : 'border-default'}`}
+    >
+      <div className="flex items-center justify-between px-1 gap-2">
+        <h3 className="text-sm font-semibold text-primary flex items-center gap-1.5 min-w-0">
+          <Inbox size={14} className="text-muted shrink-0" aria-hidden />
+          <span className="truncate">{t('monitoring:kanban.backlog.title')}</span>
+          <span className="text-muted font-normal shrink-0">{count}</span>
+        </h3>
+        <button type="button" onClick={onToggle} className="text-muted hover:text-primary" title={t('monitoring:kanban.backlog.collapse')} aria-label={t('monitoring:kanban.backlog.collapse')}>
+          <ChevronLeft size={14} />
+        </button>
+      </div>
+      <p className="text-[11px] text-muted px-1 mt-0.5 mb-2">{t('monitoring:kanban.backlog.hint')}</p>
+      <div className="space-y-2">{children}</div>
+    </div>
+  );
+}
+
+function KanbanCard({ item, theme, today, showProjectTag, statusLabel, onOpen }: {
+  item: KanbanItem; theme: ThemeMode; today: number; showProjectTag: boolean; statusLabel?: string; onOpen: () => void;
+}) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: cardId(item) });
   return (
     <div
@@ -397,43 +520,7 @@ function KanbanCard({ item, theme, showProjectTag, onOpen }: { item: KanbanItem;
       onClick={onOpen}
       className={`cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-40' : ''}`}
     >
-      <CardBody item={item} theme={theme} showProjectTag={showProjectTag} />
+      <KanbanCardBody item={item} theme={theme} today={today} showProjectTag={showProjectTag} statusLabel={statusLabel} />
     </div>
-  );
-}
-
-function CardBody({ item, theme, showProjectTag, dragging }: { item: KanbanItem; theme: ThemeMode; showProjectTag: boolean; dragging?: boolean }) {
-  const { t } = useTranslation();
-  const pc = getProjectColor(item.projectId, theme);
-  const pri = item.kind === 'issue' && item.priority ? issuePriorityBadge[item.priority as IssuePriority] : null;
-  return (
-    <Card padding="none" className={`p-2 ${dragging ? 'shadow-lg' : ''}`}>
-      <div className="flex items-start gap-1.5">
-        {item.isMilestone ? (
-          <Star size={12} className="shrink-0 mt-0.5 text-on-warning" />
-        ) : (
-          <span className={`shrink-0 mt-1.5 w-1.5 h-1.5 rounded-full ${item.kind === 'wbs' ? 'bg-accent' : 'bg-warning'}`} />
-        )}
-        <span className="text-sm text-primary leading-snug break-words">{item.title}</span>
-      </div>
-      <div className="flex items-center flex-wrap gap-1 mt-1.5 pl-3">
-        {showProjectTag && (
-          <span
-            className="text-[10px] px-1.5 py-0.5 rounded truncate max-w-[10rem]"
-            style={{ backgroundColor: pc.bg, color: pc.text }}
-            title={item.projectName}
-          >
-            {pc.glyph} {item.projectName}
-          </span>
-        )}
-        {item.assignee && (
-          <span className="text-[10px] text-secondary truncate max-w-[10rem]" title={item.assignee}>
-            {item.assignee}
-          </span>
-        )}
-        {pri && <Badge variant={pri.variant} size="sm">{t(pri.labelKey)}</Badge>}
-        {item.dueDate && <span className="text-[10px] text-on-warning">{item.dueDate.slice(0, 10)}</span>}
-      </div>
-    </Card>
   );
 }
