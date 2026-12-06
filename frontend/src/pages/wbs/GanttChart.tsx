@@ -1009,7 +1009,8 @@ export function GanttChart({
           silent: true,
           symbol: 'none',
           lineStyle: { color: colors.ganttToday, type: 'dashed', width: 1.5 },
-          label: { color: colors.ganttToday, formatter: t('wbs:gantt.today'), fontSize: 10, position: 'insideEndTop' },
+          // 오늘 표시 — 선 아래 끝에 세로로 눕힌 글자는 한글이 겹쳐 보여서, 선 위 끝(날짜 축 줄)에 작은 알약으로 둔다.
+          label: { formatter: t('wbs:gantt.today'), fontSize: 10, fontWeight: 600, position: 'start', distance: 2, color: '#ffffff', backgroundColor: colors.ganttToday, padding: [2, 6], borderRadius: 4 },
           data: [{ xAxis: nowMs }],
         },
         markArea: {
@@ -1095,7 +1096,7 @@ export function GanttChart({
       ) : (
         <div
           ref={wrapperRef}
-          className="flex border border-default rounded-md overflow-hidden bg-surface"
+          className="flex border-t border-default overflow-hidden bg-surface"
           style={{ minHeight: totalHeight }}
         >
           <LabelColumn

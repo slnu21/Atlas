@@ -1622,7 +1622,7 @@ export function WbsPage() {
         </div>
       </div>
 
-      <Card padding="tight" className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-center gap-3 flex-wrap">
         <span className="text-sm text-muted">{t('wbs:page.version')}</span>
         <select
           value={currentVersion ?? ''}
@@ -1715,7 +1715,7 @@ export function WbsPage() {
           </label>
         </div>
         )}
-      </Card>
+      </div>
 
       {view !== 'kanban' && showFilters && (
         <Card padding="tight" className="space-y-2 text-xs">
@@ -1857,7 +1857,7 @@ export function WbsPage() {
           />
         </Card>
       ) : view === 'kanban' ? (
-        <Card padding="normal">
+        <div>
           <WbsKanban
             projectId={pid}
             items={items}
@@ -1865,7 +1865,7 @@ export function WbsPage() {
             onSchedule={handleKanbanSchedule}
             onOpen={setEditing}
           />
-        </Card>
+        </div>
       ) : (
         <Card padding="none" className="overflow-x-auto">
           <DndContext

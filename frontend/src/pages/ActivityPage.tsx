@@ -174,10 +174,10 @@ export function ActivityPage() {
 
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <Activity size={20} className="text-accent" />
-        <h1 className="h-page">{t('activity:title')}</h1>
-      </div>
+      <h1 className="h-page">
+        <Activity size={18} className="text-muted shrink-0" />
+        {t('activity:title')}
+      </h1>
 
       <Card padding="normal">
         <div className="flex flex-wrap items-center gap-2">

@@ -432,8 +432,8 @@ function ColumnShell({
   return (
     <div
       ref={innerRef}
-      className={`rounded-md border p-2 min-h-[64px] transition-colors ${
-        isOver ? 'border-accent bg-surface-2' : 'border-default bg-surface'
+      className={`rounded-lg p-2 min-h-[64px] transition-colors ${
+        isOver ? 'bg-accent-soft' : 'bg-[var(--nav-hover)]'
       }`}
     >
       <div className="flex items-center justify-between px-1 mb-2 gap-2">
