@@ -665,7 +665,7 @@ html.light .cmd-hit mark {
    이 유틸을 쓰면 위계 통일.
 */
 .h-page {
-  font-size: 1.125rem; /* 18px */
+  font-size: 1rem;     /* 16px — 디자인 A: 18 → 16 (머리가 본문을 누르지 않게) */
   line-height: 1.3;
   letter-spacing: -0.015em;  /* 대형 헤딩 음수 트래킹 — 타이트한 리듬 */
   font-weight: 600;
@@ -682,6 +682,39 @@ html.light .cmd-hit mark {
   line-height: 1.4;
   font-weight: 500;
   color: var(--text-secondary);
+}
+
+/* ========== 표·목록 공통 규칙 (디자인 A 3단계) ==========
+   간격 4px 단위. 칸 안 여백 12px, 표 양 끝은 --table-edge(기본 16px — 패널 머리글·KPI 띠와 같은 좌우 여백).
+   패딩 있는 카드 안의 표는 .data-table.inset(양 끝 0)으로 카드 제목과 왼쪽 끝을 맞춘다.
+   유틸리티(@layer) 보다 우선하도록 레이어 밖에 둔다 — 화면마다 py-/px- 가 달라도 여기 값으로 통일된다. */
+:root { --border-subtle: color-mix(in srgb, var(--border-default) 65%, transparent); }
+.border-subtle { border-color: var(--border-subtle); }
+.data-table { --table-edge: 16px; border-collapse: separate; border-spacing: 0; }
+.data-table.inset { --table-edge: 0px; }
+.data-table > thead > tr > th {
+  height: 32px; padding: 0 12px; font-size: 12px; font-weight: 500; color: var(--text-muted);
+  white-space: nowrap; vertical-align: middle; border-bottom: 1px solid var(--border-default);
+}
+.data-table > tbody > tr > td:not(.p-0) { height: 36px; padding: 6px 12px; vertical-align: middle; }
+.data-table > tbody > tr > td { border-bottom: 1px solid var(--border-subtle); }
+.data-table > tbody > tr:last-child > td { border-bottom: 0; }
+.data-table > thead > tr > th:first-child,
+.data-table > tbody > tr > td:not(.p-0):first-child { padding-left: var(--table-edge); }
+.data-table > thead > tr > th:last-child,
+.data-table > tbody > tr > td:not(.p-0):last-child { padding-right: var(--table-edge); }
+.data-table > tbody > tr { transition: background-color .12s ease; }
+.data-table > tbody > tr:hover > td { background-color: var(--nav-hover); }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* 칸 안의 인라인 편집 칸 — 평소엔 테두리·배경 없이 글자만, 행에 올리면 테두리, 편집 중엔 액센트.
+   (칸마다 상자가 보여 표가 입력 양식처럼 보이던 문제) */
+.data-table td :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  border-color: transparent; background-color: transparent; box-shadow: none;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+.data-table tr:hover td :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { border-color: var(--border-default); }
+.data-table td :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus {
+  border-color: var(--accent); background-color: var(--bg-surface);
 }
 
 /* ========== Status soft utility classes ========== */

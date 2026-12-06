@@ -396,7 +396,7 @@ export function IssuesPage() {
       <Card ref={scrollBoxRef} padding="none" className="overflow-auto flex-1 min-h-[16rem]">
         {/* table-fixed + colgroup 으로 열 폭을 확정한다. 컨테이너가 minWidth 보다 좁아지면
             열이 찌그러지는 대신 Card 가 가로 스크롤한다. <col> 개수 = totalCols 여야 한다. */}
-        <table className="w-full table-fixed" style={{ minWidth: tableMinWidth(columns.length) }}>
+        <table className="data-table w-full table-fixed" style={{ minWidth: tableMinWidth(columns.length) }}>
           <colgroup>
             <col style={{ width: COL_W.expand }} />
             <col style={{ width: COL_W.category }} />

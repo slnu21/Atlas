@@ -1875,7 +1875,7 @@ export function WbsPage() {
             onDragEnd={handleDragEnd}
             onDragCancel={() => setActiveId(null)}
           >
-            <table className="w-full min-w-[960px]">
+            <table className="data-table w-full min-w-[960px]">
               <thead>
                 <tr className="border-b border-default text-xs text-muted">
                   <th className="text-left py-3 px-4 font-medium">{t('wbs:page.colName')}</th>

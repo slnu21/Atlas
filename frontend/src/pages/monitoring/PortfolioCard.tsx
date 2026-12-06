@@ -26,7 +26,7 @@ export function PortfolioCard({ data, loading, className = '' }: Props) {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="data-table inset w-full text-sm">
             <thead>
               <tr className="text-xs text-muted border-b border-default">
                 <th className="text-left py-1.5 font-medium">{t('monitoring:portfolio.category')}</th>
@@ -39,7 +39,7 @@ export function PortfolioCard({ data, loading, className = '' }: Props) {
             </thead>
             <tbody>
               {data.rows.map((r) => (
-                <tr key={r.category || '__none'} className="border-b border-default/50">
+                <tr key={r.category || '__none'} className="border-b border-subtle">
                   <td className="py-2 text-primary truncate max-w-[10rem]">{r.category || t('monitoring:portfolio.uncategorized')}</td>
                   <td className="text-right text-secondary px-2">{r.projectCount}</td>
                   <td className="px-2">

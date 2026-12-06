@@ -59,8 +59,7 @@ export function RiskAlertCard({ signals, projectId }: Props) {
   return (
     <Card
       padding="spacious"
-      className="bg-danger-soft"
-      style={{ borderColor: 'var(--text-on-danger)', borderWidth: 1 }}
+      style={{ boxShadow: 'inset 3px 0 0 var(--danger)' }}
     >
       <div className="flex items-center gap-3 mb-3 flex-wrap">
         <h2 className="h-card flex items-center gap-2">

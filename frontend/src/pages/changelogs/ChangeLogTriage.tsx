@@ -147,9 +147,9 @@ export function ChangeLogTriage({ pid, logs, onChanged }: Props) {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-default bg-surface">
-        <table className="w-full min-w-[40rem] text-[12.5px]">
+        <table className="data-table w-full min-w-[40rem]">
           <thead>
-            <tr className="bg-surface-2 text-[11px] text-muted">
+            <tr>
               <th className="w-8 px-2.5 py-2 text-left">
                 <input type="checkbox" checked={allShownOn} onChange={toggleAll} className="accent-[var(--accent)]" aria-label={t('changelog:triage.selectAll')} />
               </th>

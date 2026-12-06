@@ -136,7 +136,7 @@ export function WorkCalendarSection() {
               </thead>
               <tbody>
                 {(data?.days ?? []).map((d) => (
-                  <tr key={d.date + d.source} className={`border-b border-default/50 ${d.isWorkday ? 'text-muted' : ''}`}>
+                  <tr key={d.date + d.source} className={`border-b border-subtle ${d.isWorkday ? 'text-muted' : ''}`}>
                     <td className={`py-1.5 tabular-nums ${d.isWorkday ? 'line-through' : 'text-primary'}`}>
                       {d.date.slice(5, 10)} ({weekdayShort(d.date, i18n.language)})
                     </td>
