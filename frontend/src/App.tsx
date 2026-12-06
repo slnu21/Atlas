@@ -27,6 +27,7 @@ import { ReleaseNotesModalHost } from './components/update/ReleaseNotesModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { GlobalProgressBar } from './components/GlobalProgressBar';
 import { ConfirmDialogHost } from './components/ui/ConfirmDialog';
+import { WorkCalendarBoot } from './components/calendar/WorkCalendarBoot';
 import { applyAppearance, loadSettings, patchSettings, seedDefaultAuthorIfEmpty, resolveToasterTheme, hasStoredSettings } from './store/settings';
 import { SetupWizard } from './components/onboarding/SetupWizard';
 import { useNotificationEngine } from './notifications/useNotificationEngine';
@@ -140,6 +141,7 @@ function MainShell() {
       <CommandPalette />
       <ShortcutsModal />
       <ReleaseNotesModalHost />
+      <WorkCalendarBoot />
       {showWizard && <SetupWizard onClose={closeWizard} />}
       <Layout>
         <Outlet />

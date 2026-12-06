@@ -4,6 +4,8 @@
 // 동적이라 좁힌 타입을 부여해도 캐스팅이 누적된다. 다른 페이지(WbsPage·Dashboard 등)
 // 와 일관성을 위해 파일 단위로 any 룰을 끈다.
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Link } from 'react-router-dom';
+import { useWorkCalendarStore } from '../../store/useWorkCalendarStore';
 import ReactECharts from 'echarts-for-react';
 import type { EChartsInstance } from 'echarts-for-react';
 import * as htmlToImage from 'html-to-image';
@@ -126,6 +128,20 @@ function weekendMarkAreas(minT: number, maxT: number): Array<Array<{ xAxis: numb
   return areas;
 }
 
+// 근무 달력 공휴일(5-3) 음영 — 쉬는 평일만(서버가 주말 공휴일은 이미 뺐다). 마우스를 올리면 이름.
+function holidayMarkAreas(holidays: { date: string; name: string }[], minT: number, maxT: number, color: string, labelColor: string) {
+  return holidays
+    .map((h) => {
+      const [y, m, d] = h.date.slice(0, 10).split('-').map(Number);
+      return { t: new Date(y, m - 1, d).getTime(), name: h.name };
+    })
+    .filter((h) => h.t + DAY_MS >= minT && h.t <= maxT)
+    .map((h) => [
+      { xAxis: h.t, name: h.name, itemStyle: { color }, label: { show: false }, emphasis: { label: { show: true, position: 'insideTop', color: labelColor, fontSize: 10 } } },
+      { xAxis: h.t + DAY_MS },
+    ]);
+}
+
 function statusColor(status: WbsStatus, colors: ChartColors): string {
   if (status === 'Done') return colors.ganttBarDone;
   if (status === 'InProgress') return colors.ganttBarInProgress;
@@ -135,7 +151,7 @@ function statusColor(status: WbsStatus, colors: ChartColors): string {
 // 진행률 막대 — 연한 트랙(전체) 위에 진한 채움(진행분), 막대 우측에 % 라벨. 상태 색은 유지.
 function progressBarGroup(
   x0: number, y: number, barW: number, h: number, progress: number,
-  color: string, baseOpacity: number, critStroke: any, z: number, labelColor: string,
+  color: string, baseOpacity: number, z: number, labelColor: string,
 ): any {
   const fillW = Math.max(0, Math.min(barW, barW * progress));
   const pct = Math.round(progress * 100);
@@ -144,7 +160,7 @@ function progressBarGroup(
     type: 'group',
     z,
     children: [
-      { type: 'rect', shape: { x: x0, y: y - h / 2, width: barW, height: h, r }, style: { fill: color, opacity: baseOpacity * 0.3, ...critStroke }, silent: true },
+      { type: 'rect', shape: { x: x0, y: y - h / 2, width: barW, height: h, r }, style: { fill: color, opacity: baseOpacity * 0.3 }, silent: true },
       { type: 'rect', shape: { x: x0, y: y - h / 2, width: fillW, height: h, r }, style: { fill: color, opacity: baseOpacity * 0.95 }, silent: true },
       { type: 'text', style: { text: `${pct}%`, x: x0 + barW + 4, y, fill: labelColor, fontSize: 10, align: 'left', verticalAlign: 'middle' }, silent: true },
     ],
@@ -273,7 +289,6 @@ export function GanttChart({
   filterAssignees,
   unassignedOnly,
   lateOnly,
-  criticalIds,
   dependencies,
   onDateChanged,
   collapsed,
@@ -296,7 +311,6 @@ export function GanttChart({
   unassignedOnly: boolean;
   lateOnly: boolean;
   /** 임계경로(CPM) 작업 id — 해당 막대를 적색 테두리로 강조. */
-  criticalIds?: Set<number>;
   /** 작업 의존성 — 막대 사이 화살표(선행 종료 → 후행 시작)로 표시. */
   dependencies?: WbsDependency[];
   /** 접힘 상태 — WbsPage 소유(표 뷰와 공유). 접힌 부모 id 집합. */
@@ -338,6 +352,7 @@ export function GanttChart({
   const onDateChangedRef = useRef(onDateChanged);
 
   const rows = useMemo(() => flattenForGantt(items, collapsed), [items, collapsed]);
+  const holidays = useWorkCalendarStore((s) => s.holidays);
   const visibleRows = rows;
 
   useEffect(() => { rowsRef.current = rows; }, [rows]);
@@ -727,13 +742,13 @@ export function GanttChart({
         kind = 'milestone';
         color = colors.ganttMilestone;
       }
-      const crit = criticalIds?.has(row.item.id) ? 1 : 0;
       const progress = wbsProgressOf(row.item);
       return {
         name: row.item.name,
         itemId: row.item.id,
         kind,
-        value: [idx, row.effStart, row.effEnd, color, kind, dim ? 1 : 0, crit, progress ?? -1],
+        // 6번 자리는 예전 임계 표시(5-3 에서 숨김) — 인덱스를 지키려 0 으로 둔다.
+        value: [idx, row.effStart, row.effEnd, color, kind, dim ? 1 : 0, 0, progress ?? -1],
       };
     })
     .filter((d): d is NonNullable<typeof d> => d !== null);
@@ -756,8 +771,6 @@ export function GanttChart({
         type: d.type,
         predKind: barKindOf(p),
         succKind: barKindOf(s),
-        // 양 끝이 모두 임계경로면 임계 연결로 칠한다.
-        critical: !!(criticalIds?.has(d.predecessorId) && criticalIds?.has(d.successorId)),
         dim: filterDim(p.item) || filterDim(s.item),
       };
     })
@@ -924,12 +937,12 @@ export function GanttChart({
           const to = barBox(api, e.value[3], e.value[4], e.value[5], e.succKind);
           if (!from || !to) return null;
           const route = linkRoute(from, to, e.type, ROW_HEIGHT);
-          const color = e.critical ? colors.ganttBarCritical : colors.mutedBar;
-          const opacity = e.dim ? 0.25 : e.critical ? 0.9 : 1;
+          const color = colors.mutedBar;
+          const opacity = e.dim ? 0.25 : 1;
           return {
             type: 'group',
             children: [
-              { type: 'path', z: 3, shape: { pathData: route.d }, style: { stroke: color, lineWidth: e.critical ? 1.5 : 1.2, fill: 'none', opacity }, silent: true },
+              { type: 'path', z: 3, shape: { pathData: route.d }, style: { stroke: color, lineWidth: 1.2, fill: 'none', opacity }, silent: true },
               { type: 'polygon', z: 6, shape: { points: arrowHead(route) }, style: { fill: color, opacity }, silent: true },
             ],
           };
@@ -946,13 +959,8 @@ export function GanttChart({
           const color = api.value(3);
           const kind = api.value(4);
           const dimFlag = api.value(5);
-          const critFlag = api.value(6);
           const progress = api.value(7); // -1 = 진행률 미표시
           const baseOpacity = dimFlag ? 0.25 : 1;
-          // 임계경로 강조 — 적색 테두리(상태 색 유지). dim 이면 강조 약화.
-          const critStroke = critFlag && !dimFlag
-            ? { stroke: colors.ganttBarCritical, lineWidth: 2 }
-            : {};
 
           if (kind === 'milestone') {
             const cx = x1;
@@ -967,7 +975,7 @@ export function GanttChart({
                   [cx - size, y],
                 ],
               },
-              style: { fill: color, opacity: baseOpacity, ...critStroke },
+              style: { fill: color, opacity: baseOpacity },
               z: 5,
             };
           }
@@ -975,11 +983,11 @@ export function GanttChart({
             const h = PARENT_BAR_H;
             const barW = Math.max(x1 - x0, 2);
             if (progress >= 0)
-              return progressBarGroup(x0, y, barW, h, progress, color, baseOpacity, critStroke, 1, colors.axisText);
+              return progressBarGroup(x0, y, barW, h, progress, color, baseOpacity, 1, colors.axisText);
             return {
               type: 'rect',
               shape: { x: x0, y: y - h / 2, width: barW, height: h, r: 2 },
-              style: { fill: color, opacity: baseOpacity, ...critStroke },
+              style: { fill: color, opacity: baseOpacity },
               z: 1,
             };
           }
@@ -987,11 +995,11 @@ export function GanttChart({
           const h = BAR_H;
           const barW = Math.max(x1 - x0, 2);
           if (progress >= 0)
-            return progressBarGroup(x0, y, barW, h, progress, color, baseOpacity, critStroke, 4, colors.axisText);
+            return progressBarGroup(x0, y, barW, h, progress, color, baseOpacity, 4, colors.axisText);
           return {
             type: 'rect',
             shape: { x: x0, y: y - h / 2, width: barW, height: h, r: 3 },
-            style: { fill: color, opacity: baseOpacity * 0.95, ...critStroke },
+            style: { fill: color, opacity: baseOpacity * 0.95 },
             z: 4,
           };
         },
@@ -1005,9 +1013,10 @@ export function GanttChart({
           data: [{ xAxis: nowMs }],
         },
         markArea: {
-          silent: true,
+          // 공휴일이 있으면 마우스 반응(이름 표시) — 주말 음영은 라벨이 없어 그대로 조용하다.
+          silent: holidays.length === 0,
           itemStyle: { color: colors.ganttWeekend },
-          data: weekendMarkAreas(minT, maxT),
+          data: [...weekendMarkAreas(minT, maxT), ...holidayMarkAreas(holidays, minT, maxT, colors.ganttHoliday, colors.axisText)] as any,
         },
       },
     ],
@@ -1069,6 +1078,15 @@ export function GanttChart({
         <span className="ml-auto text-xs text-muted">
           {t('wbs:gantt.help')}
         </span>
+        {/* 근무 달력(5-3)은 앱 설정 한 곳 — 여기선 링크만. */}
+        <Link
+          to="/settings"
+          onClick={() => { try { localStorage.setItem('atlas-settings-tab', 'calendar'); } catch { /* 무시 */ } }}
+          className="text-xs text-accent hover:underline whitespace-nowrap"
+          title={t('calendar:desc')}
+        >
+          {holidays.length > 0 ? `${t('calendar:ganttHoliday')} · ${t('calendar:title')}` : t('calendar:title')}
+        </Link>
       </div>
 
       {/* 본문: 좌측 라벨 + 우측 차트. PNG 캡처는 이 wrapper 통째. */}

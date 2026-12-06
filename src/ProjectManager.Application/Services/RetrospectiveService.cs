@@ -6,7 +6,7 @@ using ProjectManager.Infrastructure.Persistence;
 namespace ProjectManager.Application.Services;
 
 // 프로젝트 회고 — 선택한 완료 프로젝트들을 비교 분석(순수 조회).
-public class RetrospectiveService(AppDbContext db)
+public class RetrospectiveService(AppDbContext db, WorkCalendarService calendarSvc)
 {
     public async Task<RetrospectiveDto> GetComparisonAsync(IReadOnlyList<int> projectIds)
     {
@@ -14,6 +14,7 @@ public class RetrospectiveService(AppDbContext db)
         if (projectIds is null || projectIds.Count == 0) return new RetrospectiveDto(result);
 
         var ids = projectIds.Distinct().ToList();
+        var cal = await calendarSvc.GetAsync();
 
         var projects = (await db.Projects.Where(p => ids.Contains(p.Id)).ToListAsync())
             .ToDictionary(p => p.Id);
@@ -84,7 +85,7 @@ public class RetrospectiveService(AppDbContext db)
 
             var parentIds = (await db.WbsItems.Where(w => w.ProjectId == pid && w.ParentId != null)
                 .Select(w => w.ParentId!.Value).Distinct().ToListAsync()).ToHashSet();
-            var burnUp = BuildBurnUp(leafWbs, plannedStart, plannedEnd, actual, w => WbsWeight.Of(w, parentIds.Contains(w.Id)));
+            var burnUp = BuildBurnUp(leafWbs, plannedStart, plannedEnd, actual, w => WbsWeight.Of(w, parentIds.Contains(w.Id), cal));
 
             result.Add(new ProjectRetrospectiveDto(
                 p.Id, p.Name, p.Status,

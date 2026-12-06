@@ -88,8 +88,9 @@ WBS 항목은 `kind` 를 갖는다. **구조(자식 유무)와 별개 축**이�
 project  list|get|create|update|delete|open-work|close-open-work|throughput   # --kind Scheduled|Ongoing (상시형 = 주별 처리 건수)
 issue    list|get|create|update|delete|wbs-links
 wbs      list|get|create|update|move|delete|context|devinfo-links|issue-links|link-devinfo|unlink-devinfo|link-issue|unlink-issue
-wbs      link-dep|unlink-dep|deps|critical-path|reschedule|assign|assignments|baseline|backfill-assignments  # 의존성·CPM·자동일정·배정·기준선
-plan     context --project N                          # ⭐ 용량인지 계획 번들(작업+의존성+배정+자원+임계경로+진단) 1콜
+wbs      link-dep|unlink-dep|deps|reschedule|assign|assignments|baseline|backfill-assignments  # 의존성·자동일정·배정·기준선
+plan     context --project N                          # ⭐ 용량인지 계획 번들(작업+의존성+배정+자원+진단) 1콜
+calendar show|set|list|add|remove|workday|import-ics   # 근무 달력(공휴일) — 반영 on/off 는 사용자에게 묻고
 devinfo  list|get|create|update|delete|tags|wbs-links
 meeting  list|get|create|update|delete|promote        # promote: ActionItem → Issue/WBS, 결정 사항(--index) → 결정 기록
 decision list|get|create|update|supersede|chain|withdraw|link|unlink|delete  # 결정 기록 — 무엇을 왜 정했나·대체 사슬 (cli-docs/decision.md)

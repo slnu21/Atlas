@@ -8,7 +8,7 @@ namespace ProjectManager.Application.Services;
 
 // 자원 용량 계획 — 주별 수요(배정 작업 공수 영업일 분배) vs 용량(주당 가용 − 휴가) → 가동률·과배분.
 // 단독 운영자(관리자)가 팀원(자원)들의 부하를 보는 용도. 건수 기반 ResourceHeatmap 의 시간 기반 상위호환.
-public class CapacityService(AppDbContext db)
+public class CapacityService(AppDbContext db, WorkCalendarService calendarSvc)
 {
     private const double Epsilon = 0.0001;
 
@@ -21,6 +21,7 @@ public class CapacityService(AppDbContext db)
         var weekStart0 = WorkLogService.StartOfWeek(DateTime.Today);
         var horizonEnd = weekStart0.AddDays(weeks * 7 - 1);
         var weekStarts = Enumerable.Range(0, weeks).Select(i => IsoDate(weekStart0.AddDays(i * 7))).ToList();
+        var cal = await calendarSvc.GetAsync();
 
         // 집계 대상(그룹 제외) · 미완 · 배정 있는 작업만. 그룹은 그루핑 노드라 수요를 만들지 않는다.
         var items = await db.WbsItems
@@ -55,7 +56,7 @@ public class CapacityService(AppDbContext db)
                     unscheduled += resourceEffort; // 추정은 있으나 일정 없음 — 주 배치 불가.
                     continue;
                 }
-                var dist = Distribute(start.Value, end.Value, resourceEffort, weekStart0, weeks);
+                var dist = Distribute(start.Value, end.Value, resourceEffort, weekStart0, weeks, cal);
                 if (!demand.TryGetValue(a.ResourceId, out var arr)) { arr = new double[weeks]; demand[a.ResourceId] = arr; }
                 for (var i = 0; i < weeks; i++) arr[i] += dist[i];
             }
@@ -74,7 +75,7 @@ public class CapacityService(AppDbContext db)
             .ToList();
 
         var rows = workingResources
-            .Select(r => BuildRow(r, demand.GetValueOrDefault(r.Id), avails[r.Id].ToList(), weekStarts, weeks))
+            .Select(r => BuildRow(r, demand.GetValueOrDefault(r.Id), avails[r.Id].ToList(), weekStarts, weeks, cal))
             .OrderByDescending(r => r.TotalDemandHours)
             .ThenBy(r => r.Name, StringComparer.CurrentCulture)
             .ToList();
@@ -92,6 +93,7 @@ public class CapacityService(AppDbContext db)
         var horizonEnd = weekStart0.AddDays(weeks * 7 - 1);
         var weekStarts = Enumerable.Range(0, weeks).Select(i => IsoDate(weekStart0.AddDays(i * 7))).ToList();
 
+        var cal = await calendarSvc.GetAsync();
         var items = await db.WbsItems
             .OnlyTasks().OnlyOpen()
             .Where(w => w.Assignments.Any(a => a.ResourceId == resourceId))
@@ -106,19 +108,19 @@ public class CapacityService(AppDbContext db)
             var end = (w.EndDate ?? w.StartDate)?.Date;
             if (start is null || end is null) continue;
             var alloc = w.Assignments.FirstOrDefault(a => a.ResourceId == resourceId)?.AllocationPercent ?? 100;
-            var dist = Distribute(start.Value, end.Value, w.EstimateHours!.Value * alloc / 100.0, weekStart0, weeks);
+            var dist = Distribute(start.Value, end.Value, w.EstimateHours!.Value * alloc / 100.0, weekStart0, weeks, cal);
             for (var i = 0; i < weeks; i++) arr[i] += dist[i];
         }
 
         var avails = await db.ResourceAvailabilities
             .Where(a => a.ResourceId == resourceId && a.StartDate <= horizonEnd && a.EndDate >= weekStart0)
             .ToListAsync();
-        return BuildRow(resource, arr, avails, weekStarts, weeks);
+        return BuildRow(resource, arr, avails, weekStarts, weeks, cal);
     }
 
     private static ResourceCapacityRowDto BuildRow(
         Resource r, double[]? demand, List<ResourceAvailability> avails,
-        IReadOnlyList<string> weekStarts, int weeks)
+        IReadOnlyList<string> weekStarts, int weeks, WorkCalendar cal)
     {
         var weekStart0 = DateTime.Parse(weekStarts[0]);
         demand ??= new double[weeks];
@@ -129,7 +131,7 @@ public class CapacityService(AppDbContext db)
         for (var i = 0; i < weeks; i++)
         {
             var ws = weekStart0.AddDays(i * 7);
-            var cap = CapacityForWeek(r.WeeklyCapacityHours, ws, avails);
+            var cap = CapacityForWeek(r.WeeklyCapacityHours, ws, avails, cal);
             var dem = Math.Round(demand[i], 2);
             var util = cap > Epsilon ? Math.Round(dem / cap * 100, 1) : (dem > Epsilon ? 999 : 0);
             var over = dem > cap + Epsilon;
@@ -144,10 +146,10 @@ public class CapacityService(AppDbContext db)
     }
 
     // 작업 공수를 [start,end] 영업일 비례로 주별 분배(윈도우 밖 영업일은 미집계 → 윈도우 내 비례분만).
-    private static double[] Distribute(DateTime start, DateTime end, double hours, DateTime weekStart0, int weeks)
+    private static double[] Distribute(DateTime start, DateTime end, double hours, DateTime weekStart0, int weeks, WorkCalendar cal)
     {
         var arr = new double[weeks];
-        var totalWd = WorkdayCalendar.WorkingDaysInclusive(start, end);
+        var totalWd = WorkdayCalendar.WorkingDaysInclusive(start, end, cal);
         if (totalWd <= 0)
         {
             // 주말만의 span — 시작 주에 전량 배치.
@@ -158,23 +160,24 @@ public class CapacityService(AppDbContext db)
         for (var i = 0; i < weeks; i++)
         {
             var ws = weekStart0.AddDays(i * 7);
-            var wd = WorkdayCalendar.WorkingDaysInWeek(start, end, ws);
+            var wd = WorkdayCalendar.WorkingDaysInWeek(start, end, ws, cal);
             if (wd > 0) arr[i] += hours * wd / totalWd;
         }
         return arr;
     }
 
-    // 주당 용량 = WeeklyCapacityHours − 그 주와 겹치는 휴가. Hours 지정 시 휴가 영업일 비례, 미지정 시 일=cap/5.
-    private static double CapacityForWeek(double weeklyCap, DateTime weekStart, List<ResourceAvailability> avails)
+    // 주당 용량 = WeeklyCapacityHours − 그 주의 공휴일(일=cap/5, 5-3) − 그 주와 겹치는 휴가.
+    // 휴가는 Hours 지정 시 휴가 영업일 비례, 미지정 시 일=cap/5. 휴가 영업일은 공휴일을 이미 빼고 센다(이중 차감 없음).
+    private static double CapacityForWeek(double weeklyCap, DateTime weekStart, List<ResourceAvailability> avails, WorkCalendar cal)
     {
-        double deduct = 0;
+        double deduct = cal.HasHolidays ? cal.Holidays.Count(h => h >= weekStart.Date && h <= weekStart.Date.AddDays(6)) * (weeklyCap / 5.0) : 0;
         foreach (var a in avails)
         {
-            var wdInWeek = WorkdayCalendar.WorkingDaysInWeek(a.StartDate, a.EndDate, weekStart);
+            var wdInWeek = WorkdayCalendar.WorkingDaysInWeek(a.StartDate, a.EndDate, weekStart, cal);
             if (wdInWeek == 0) continue;
             if (a.Hours.HasValue)
             {
-                var totalWd = Math.Max(1, WorkdayCalendar.WorkingDaysInclusive(a.StartDate, a.EndDate));
+                var totalWd = Math.Max(1, WorkdayCalendar.WorkingDaysInclusive(a.StartDate, a.EndDate, cal));
                 deduct += a.Hours.Value * wdInWeek / totalWd;
             }
             else deduct += wdInWeek * (weeklyCap / 5.0);

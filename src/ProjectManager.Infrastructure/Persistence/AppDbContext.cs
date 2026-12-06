@@ -32,9 +32,27 @@ public class AppDbContext(
     public DbSet<DecisionWbsLink> DecisionWbsLinks => Set<DecisionWbsLink>();
     public DbSet<DecisionIssueLink> DecisionIssueLinks => Set<DecisionIssueLink>();
     public DbSet<DecisionDevInfoLink> DecisionDevInfoLinks => Set<DecisionDevInfoLink>();
+    public DbSet<CalendarDay> CalendarDays => Set<CalendarDay>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // 근무 달력 사용자 항목(5-3) — 날짜당 1행.
+        modelBuilder.Entity<CalendarDay>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.Date).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(200).HasDefaultValue("");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(CalendarDayKind.Holiday);
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(16).HasDefaultValue(CalendarDaySource.Manual);
+        });
+        modelBuilder.Entity<AppSetting>(e =>
+        {
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(64);
+            e.Property(x => x.Value).HasMaxLength(200).HasDefaultValue("");
+        });
+
         modelBuilder.Entity<Project>(e =>
         {
             e.HasKey(x => x.Id);

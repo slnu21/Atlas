@@ -42,7 +42,7 @@ Atlas 는 한 사람이 여러 프로젝트의 일정·이슈·회의·변경 �
 
 - **프로젝트 단위 관리** — 프로젝트 카드 목록, 대시보드 (개요·예산·인원·D-day·최근 활동 위젯), 프로젝트 단위 zip 백업.
 - **글로벌 검색 · 명령 팔레트** — `Ctrl+K` 로 전 프로젝트·전 항목(프로젝트·WBS·이슈·회의·변경이력·업무 정보·업무 일지)을 전체 텍스트 검색(FTS5, 하이라이트·스니펫)하고 결과로 바로 이동, 명령도 실행.
-- **WBS + 간트차트** — 계층 작업 트리, 마일스톤, 상태 (예정/진행/완료), 중요도, 멀티 담당자 칩 입력(Enter/콤마 단위), 버전 관리, 마크다운 노트, **관련 이슈·업무 정보 연결**(상세의 '관련 Issue'·'관련 정보' 섹션 — 한 작업에서 자료·깃 저장소·이슈를 바로 연결).
+- **WBS + 간트차트** — 계층 작업 트리, 마일스톤, 상태 (예정/진행/완료), 중요도, 멀티 담당자 칩 입력(Enter/콤마 단위), 버전 관리, 마크다운 노트, **관련 이슈·업무 정보 연결**(상세의 '관련 Issue'·'관련 정보' 섹션 — 한 작업에서 자료·깃 저장소·이슈를 바로 연결). **근무 달력** — 대한민국 공휴일 내장(대체공휴일 포함), 회사 휴무일 직접 추가·.ics 가져오기. 진척률 가중치·담당자 용량·일정 재조정이 공휴일을 건너뛰고 간트에 음영.
 - **업무 일지** — 주 단위로 "한 일 / 계획 / 이슈" 3 필드를 일별로 마크다운 기록. 통합 모니터링에서 주간 md 파일 내보내기.
 - **이슈 관리** — Open / InProgress / Resolved / Closed × Low / Medium / High, 표 위에서 BadgeMenu 로 인라인 상태 변경.
 - **변경 이력** — 영향도 (Low ~ Critical), 일자별 스택 바 차트, 관련 문서·회의록 링크.
@@ -76,7 +76,7 @@ Atlas 는 두 가지 외부 진입로를 제공합니다 — `Atlas-Cli.exe` (CL
 
 MCP 도구에는 조회·쓰기·되돌리기 어려운 작업(삭제·일괄 변경)을 구분하는 표준 표시(annotations)가 붙어 있고, 조회만 맡기려면 `ATLAS_MCP_READONLY=1` 로 등록하면 조회 도구만 노출됩니다 → [`cli-docs/mcp.md`](./cli-docs/mcp.md).
 
-도구 (project · issue · wbs(+context) · todo(+my-work) · template · meeting · changelog · worklog · devinfo · resource(+용량/가동률) · 일정(의존성·임계경로·리스케줄·plan) · 연결 · search) · 전엔티티 필터/셰이핑 · 에이전틱 워크플로우 · CLI vs MCP 선택 매트릭스는 [`ATLAS-CLI-USAGE.md`](./ATLAS-CLI-USAGE.md)(라우터) + `cli-docs/`.
+도구 (project · issue · wbs(+context) · todo(+my-work) · template · meeting · changelog · worklog · devinfo · resource(+용량/가동률) · 일정(의존성·리스케줄·근무 달력·plan) · 연결 · search) · 전엔티티 필터/셰이핑 · 에이전틱 워크플로우 · CLI vs MCP 선택 매트릭스는 [`ATLAS-CLI-USAGE.md`](./ATLAS-CLI-USAGE.md)(라우터) + `cli-docs/`.
 
 ## 스크린샷
 
@@ -172,7 +172,7 @@ To let a team share the same data, run `Atlas-Server.exe` on one machine and hav
 
 - **Project hub** — Project card list, dashboard (overview, budget, members, D-day, recent activity widgets), per-project zip backup.
 - **Global search · command palette** — `Ctrl+K` runs a full-text search (FTS5, with highlight/snippet) across every project and item type (projects, WBS, issues, meetings, change logs, work info, worklogs), jumps straight to a result, and runs commands.
-- **WBS + Gantt chart** — Hierarchical task tree, milestones, status (Planned / InProgress / Done), priority, multi-assignee chip input (commit per Enter / comma), version management, Markdown notes, and **links to related issues & work info** (the detail panel's "Related issues" / "Related info" sections — wire a task to its notes, git repos, and issues in one place).
+- **WBS + Gantt chart** — Hierarchical task tree, milestones, status (Planned / InProgress / Done), priority, multi-assignee chip input (commit per Enter / comma), version management, Markdown notes, and **links to related issues & work info** (the detail panel's "Related issues" / "Related info" sections — wire a task to its notes, git repos, and issues in one place). **Work calendar** — built-in South Korean public holidays (with substitute holidays), plus your own days off or an imported .ics file. Progress weights, people capacity and rescheduling skip holidays, and the Gantt shades them.
 - **Worklog** — Weekly journal with three Markdown fields per day: Done / Plan / Issues. Export the week as a Markdown file from the monitoring page.
 - **Issues** — Open / InProgress / Resolved / Closed × Low / Medium / High, with inline status edits via a portal-based BadgeMenu.
 - **Change log** — Impact level (Low ~ Critical), stacked daily bar chart, links to related documents and meetings.
@@ -206,7 +206,7 @@ Both auto-discover the same data folder as the GUI (`%LOCALAPPDATA%\Atlas\config
 
 Every MCP tool carries standard annotations that separate reads, writes, and hard-to-undo actions (deletes, bulk changes); register with `ATLAS_MCP_READONLY=1` to expose only the read tools → [`cli-docs/mcp.md`](./cli-docs/mcp.md).
 
-Tools (project · issue · wbs(+context) · todo(+my-work) · template · meeting · changelog · worklog · devinfo · resource(+capacity/utilization) · scheduling(deps·critical-path·reschedule·plan) · links · search), per-entity filters/shaping, an agentic workflow guide, and a CLI-vs-MCP decision matrix are in [`ATLAS-CLI-USAGE.md`](./ATLAS-CLI-USAGE.md) (router) + `cli-docs/`.
+Tools (project · issue · wbs(+context) · todo(+my-work) · template · meeting · changelog · worklog · devinfo · resource(+capacity/utilization) · scheduling(deps·reschedule·work calendar·plan) · links · search), per-entity filters/shaping, an agentic workflow guide, and a CLI-vs-MCP decision matrix are in [`ATLAS-CLI-USAGE.md`](./ATLAS-CLI-USAGE.md) (router) + `cli-docs/`.
 
 ### Screenshots
 

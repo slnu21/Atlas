@@ -12,7 +12,6 @@ public record PlanContextDto(
     IReadOnlyList<WbsDependencyDto> Dependencies,
     IReadOnlyList<WbsAssignmentDto> Allocations,
     IReadOnlyList<ResourceDto> Resources,
-    CriticalPathDto? CriticalPath,
     IReadOnlyList<PlanDiagnosticDto> Diagnostics,
     // 상시형 프로젝트(#6-5)만 채움 — 주별 처리 건수·열린 일.
     ProjectThroughputDto? Throughput = null);

@@ -17,7 +17,8 @@ public class WbsTemplateService(
     IWbsRepository wbsRepo,
     IProjectRepository projectRepo,
     BuiltInTemplateProvider builtins,
-    AppDbContext db)
+    AppDbContext db,
+    WorkCalendarService calendarSvc)
 {
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -112,11 +113,12 @@ public class WbsTemplateService(
             }
         }
         Walk(nodes, null, rootSortBase);
+        var cal = await calendarSvc.GetAsync(); // 템플릿 날짜 배치도 공휴일을 건너뜀(5-3)
 
         // 1-pass: ParentId=null 로 모두 insert (id 부여), 날짜는 앵커 기준 계산.
         var newItems = flat.Select(f =>
         {
-            var (start, end) = ComputeDates(f.Node, anchor, dto.SkipWeekends);
+            var (start, end) = ComputeDates(f.Node, anchor, dto.SkipWeekends, cal);
             // 템플릿 적용은 WbsService.CreateAsync 를 우회하므로 자동 승격 훅이 안 돈다 → 여기서 직접 판정.
             // 노드가 kind 를 명시하지 않았으면(기존 템플릿·빌트인 전부) 자식 유무로 판정 — 자식을 가진 노드는
             // 그루핑 노드다. 이 판정이 없으면 모든 단계(Phase) 노드가 Task 로 생성돼 완료율 분모·잔여가 부풀어 오른다.
@@ -219,14 +221,14 @@ public class WbsTemplateService(
     }
 
     private static (DateTime? Start, DateTime? End) ComputeDates(
-        WbsTemplateNodeDto node, DateTime anchor, bool skipWeekends)
+        WbsTemplateNodeDto node, DateTime anchor, bool skipWeekends, WorkCalendar cal)
     {
         if (node.OffsetStartDays is null) return (null, null);
-        var start = WorkdayCalendar.Advance(anchor, node.OffsetStartDays.Value, skipWeekends);
+        var start = WorkdayCalendar.Advance(anchor, node.OffsetStartDays.Value, skipWeekends, cal);
         if (node.IsMilestone) return (start, start);
         if (node.DurationDays is null) return (start, null);
         var span = Math.Max(0, node.DurationDays.Value - 1); // 기간 inclusive
-        return (start, WorkdayCalendar.Advance(start, span, skipWeekends));
+        return (start, WorkdayCalendar.Advance(start, span, skipWeekends, cal));
     }
 
     private static int CountNodes(IReadOnlyList<WbsTemplateNodeDto> nodes) =>

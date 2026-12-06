@@ -52,6 +52,7 @@ export interface ChartColors {
   ganttMilestone: string;       // 마일스톤 다이아몬드
   ganttToday: string;           // 오늘 표시선
   ganttWeekend: string;         // 토/일 음영
+  ganttHoliday: string;         // 근무 달력 공휴일 음영(5-3)
   ganttRowHover: string;        // 호버 행 좌측 라벨 배경
 }
 
@@ -74,6 +75,7 @@ const DARK_CHART_COLORS: ChartColors = {
   ganttMilestone:     '#e6b552',                  // --accent-2 (warm gold)
   ganttToday:         '#f87171',                  // --danger
   ganttWeekend:       'rgba(255, 255, 255, 0.03)',
+  ganttHoliday:       'rgba(248, 113, 113, 0.10)',   // --danger 옅게
   ganttRowHover:      'rgba(158, 178, 206, 0.12)',  // accent rgba 옅게
 };
 
@@ -96,6 +98,7 @@ const LIGHT_CHART_COLORS: ChartColors = {
   ganttMilestone:     '#a3742d',                  // --accent-2 (warm gold, warning 과 분리)
   ganttToday:         '#b91c1c',                  // --danger
   ganttWeekend:       'rgba(0, 0, 0, 0.035)',
+  ganttHoliday:       'rgba(185, 28, 28, 0.07)',     // --danger 옅게
   ganttRowHover:      'rgba(74, 103, 151, 0.10)',   // accent rgba v2 옅게
 };
 
@@ -150,6 +153,7 @@ function readChartColorsFromCss(): ChartColors {
     ganttMilestone: cssVar('--accent-2', '#e6b552'),
     ganttToday: cssVar('--danger', '#f87171'),
     ganttWeekend: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.035)',
+    ganttHoliday: isDark ? 'rgba(248, 113, 113, 0.10)' : 'rgba(185, 28, 28, 0.07)',
     ganttRowHover: rgbaFromHexVar('--accent', 0.12, 'rgba(158, 178, 206, 0.12)'),
   };
 }

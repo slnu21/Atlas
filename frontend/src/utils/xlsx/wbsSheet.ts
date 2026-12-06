@@ -16,6 +16,7 @@ import type { WbsItem, WbsStatus } from '../../types';
 import { effectiveWbsStatus, isGroupWbs } from '../wbsHelpers';
 import { wbsProgressOf } from '../wbsProgress';
 import { sortSiblings } from '../wbsSort';
+import { holidaysBetween } from '../workCalendar';
 import { writeXlsx, type Cell, type Sheet } from './workbook';
 
 // ── 날짜(문자열 `YYYY-MM-DD`, UTC 로 계산해 시간대와 무관) ──────────────────────
@@ -51,7 +52,7 @@ function diffDays(a: string, b: string): number {
   return toEpochDay(b) - toEpochDay(a);
 }
 
-/** 시작~종료(포함) 사이 월~금 날 수. 순서가 뒤집혀도 같은 값. */
+/** 시작~종료(포함) 사이 영업일 수(월~금 − 근무 달력 공휴일). 순서가 뒤집혀도 같은 값. */
 export function businessDays(start: string, end: string): number {
   const [a, b] = start <= end ? [start, end] : [end, start];
   const total = diffDays(a, b) + 1;
@@ -59,7 +60,7 @@ export function businessDays(start: string, end: string): number {
   let n = weeks * 5;
   const first = weekdayIndex(a);
   for (let i = 0; i < total - weeks * 7; i++) if ((first + i) % 7 < 5) n++;
-  return n;
+  return n - holidaysBetween(a, b);
 }
 
 // ── 색(고정 — 앱 라이트 테마 톤. 파일은 테마를 모른다) ───────────────────────────

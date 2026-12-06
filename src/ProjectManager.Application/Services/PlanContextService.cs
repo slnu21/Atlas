@@ -3,7 +3,8 @@ using ProjectManager.Core.DTOs;
 
 namespace ProjectManager.Application.Services;
 
-// 용량인지 계획 컨텍스트 번들 — 기존 서비스를 조합해 프로젝트의 작업·의존성·배정·자원·임계경로·진단을 1콜로.
+// 용량인지 계획 컨텍스트 번들 — 기존 서비스를 조합해 프로젝트의 작업·의존성·배정·자원·진단을 1콜로.
+// 임계경로 섹션은 5-3 에서 뺐다(연결이 적으면 '가장 늦게 끝나는 작업'이 임계로 나와 오해를 부름).
 // 새 repo 없음(WbsContextService 패턴). 에이전트가 리스케줄/배분을 추론하는 핵심 진입점.
 public class PlanContextService(
     ProjectService projectService,
@@ -11,12 +12,11 @@ public class PlanContextService(
     WbsDependencyService dependencyService,
     WbsAssignmentService assignmentService,
     ResourceService resourceService,
-    SchedulingService schedulingService,
     ThroughputService throughputService)
 {
     public async Task<PlanContextDto?> GetPlanContextAsync(
         int projectId, int? versionId = null,
-        bool includeResources = true, bool includeCriticalPath = true)
+        bool includeResources = true)
     {
         var project = await projectService.GetByIdAsync(projectId);
         if (project is null) return null;
@@ -27,14 +27,11 @@ public class PlanContextService(
         var resources = includeResources
             ? (await resourceService.GetAllAsync()).ToList()
             : new List<ResourceDto>();
-        var critical = includeCriticalPath
-            ? await schedulingService.ComputeCriticalPathAsync(projectId, versionId)
-            : null;
 
         var diagnostics = BuildDiagnostics(tasks, deps);
         // 상시형(#6-5)은 진척·완료 예측 대신 주별 처리 건수를 함께 준다.
         var throughput = project.Kind == ProjectKind.Ongoing ? await throughputService.GetForProjectAsync(projectId) : null;
-        return new PlanContextDto(project, tasks, deps, allocations, resources, critical, diagnostics, throughput);
+        return new PlanContextDto(project, tasks, deps, allocations, resources, diagnostics, throughput);
     }
 
     // 마감 초과 + 의존성 위반(후행이 선행 제약보다 일찍) — 결정론 진단. 에이전트의 리스케줄 트리거.

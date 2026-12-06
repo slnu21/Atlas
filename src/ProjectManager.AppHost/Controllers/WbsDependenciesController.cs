@@ -8,11 +8,11 @@ namespace ProjectManager.AppHost.Controllers;
 [Route("api/wbs-dependencies")]
 public class WbsDependenciesController(WbsDependencyService svc, SchedulingService scheduling, PlanContextService planContext) : ControllerBase
 {
-    // 용량인지 계획 컨텍스트 번들 — 작업·의존성·배정·자원·임계경로·진단 1콜.
+    // 용량인지 계획 컨텍스트 번들 — 작업·의존성·배정·자원·진단 1콜.
     [HttpGet("plan-context/{projectId:int}")]
     public async Task<IActionResult> PlanContext(int projectId, [FromQuery] int? versionId = null,
-        [FromQuery] bool includeResources = true, [FromQuery] bool includeCriticalPath = true)
-        => await planContext.GetPlanContextAsync(projectId, versionId, includeResources, includeCriticalPath) is { } ctx
+        [FromQuery] bool includeResources = true)
+        => await planContext.GetPlanContextAsync(projectId, versionId, includeResources) is { } ctx
             ? Ok(ctx) : NotFound();
 
     // 프로젝트 전체 리스케줄 미리보기(전 작업 의존성 충족, push-only).
@@ -38,11 +38,6 @@ public class WbsDependenciesController(WbsDependencyService svc, SchedulingServi
     [HttpDelete("by-pred/{predecessorId:int}/by-succ/{successorId:int}")]
     public async Task<IActionResult> Delete(int predecessorId, int successorId) =>
         await svc.DeleteAsync(predecessorId, successorId) ? NoContent() : NotFound();
-
-    // 임계경로(CPM).
-    [HttpGet("critical-path/{projectId:int}")]
-    public async Task<IActionResult> CriticalPath(int projectId, [FromQuery] int? versionId = null, [FromQuery] bool skipWeekends = true) =>
-        Ok(await scheduling.ComputeCriticalPathAsync(projectId, versionId, skipWeekends));
 
     // 자동 리스케줄 미리보기 — fromId 의 후행 push-only 이동(저장 안 함).
     [HttpGet("reschedule-preview/{projectId:int}/from/{fromWbsItemId:int}")]

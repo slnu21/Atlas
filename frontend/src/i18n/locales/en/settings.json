@@ -4,7 +4,8 @@
     "behavior": "Behavior",
     "notifications": "Notifications",
     "system": "System",
-    "backup": "Backup & data"
+    "backup": "Backup & data",
+    "calendar": "Work calendar"
   },
   "language": {
     "label": "Language",

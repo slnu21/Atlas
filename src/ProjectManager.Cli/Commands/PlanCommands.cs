@@ -18,18 +18,16 @@ internal static class PlanCommands
         var projOpt = new Option<int>("--project", "프로젝트 ID") { IsRequired = true };
         var verOpt = new Option<int?>("--version", "WBS 버전 ID");
         var noResources = new Option<bool>("--no-resources", "자원(용량) 섹션 제외");
-        var noCritical = new Option<bool>("--no-critical-path", "임계경로 섹션 제외");
         var c = new Command("context",
-            "프로젝트 계획 컨텍스트 1콜 — 작업+의존성+배정+자원(용량)+임계경로+진단(마감초과·의존성위반). 리스케줄/배분 추론의 단일 진입점")
-        { projOpt, verOpt, noResources, noCritical };
+            "프로젝트 계획 컨텍스트 1콜 — 작업+의존성+배정+자원(용량)+진단(마감초과·의존성위반)(+상시형이면 처리 건수). 리스케줄/배분 추론의 단일 진입점")
+        { projOpt, verOpt, noResources };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
             var svc = services.GetRequiredService<PlanContextService>();
             var bundle = await svc.GetPlanContextAsync(
                 pr.GetValueForOption(projOpt), pr.GetValueForOption(verOpt),
-                includeResources: !pr.GetValueForOption(noResources),
-                includeCriticalPath: !pr.GetValueForOption(noCritical));
+                includeResources: !pr.GetValueForOption(noResources));
             if (bundle is null) { ctx.ExitCode = CliJson.WriteError("not_found", "프로젝트를 찾을 수 없습니다."); return; }
             CliJson.WriteSuccess(bundle);
         }));

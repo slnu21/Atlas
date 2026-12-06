@@ -31,7 +31,6 @@ internal static class WbsCommands
         cmd.AddCommand(BuildLinkDep(services));
         cmd.AddCommand(BuildUnlinkDep(services));
         cmd.AddCommand(BuildDeps(services));
-        cmd.AddCommand(BuildCriticalPath(services));
         cmd.AddCommand(BuildReschedule(services));
         cmd.AddCommand(BuildBaseline(services));
         // 연결(관련 정보/이슈) 조회·관리
@@ -398,23 +397,6 @@ internal static class WbsCommands
             if (pr.GetValueForOption(idOpt) is int wid) CliJson.WriteSuccess(await svc.GetByWbsItemAsync(wid));
             else if (pr.GetValueForOption(projOpt) is int pid) CliJson.WriteSuccess(await svc.GetByProjectAsync(pid));
             else ctx.ExitCode = CliJson.WriteError("missing_arg", "--project 또는 --id 중 하나 필요");
-        }));
-        return c;
-    }
-
-    private static Command BuildCriticalPath(IServiceProvider services)
-    {
-        var projOpt = new Option<int>("--project", "프로젝트 ID") { IsRequired = true };
-        var verOpt = new Option<int?>("--version", "WBS 버전 ID");
-        var skipOpt = new Option<bool>("--skip-weekends", () => true, "주말 제외(기본 true)");
-        var c = new Command("critical-path", "임계경로(CPM) — ES/EF/LS/LF·부동·임계 여부. 날짜 부족 작업은 indeterminate")
-        { projOpt, verOpt, skipOpt };
-        c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
-        {
-            var pr = ctx.ParseResult;
-            var svc = services.GetRequiredService<SchedulingService>();
-            CliJson.WriteSuccess(await svc.ComputeCriticalPathAsync(
-                pr.GetValueForOption(projOpt), pr.GetValueForOption(verOpt), pr.GetValueForOption(skipOpt)));
         }));
         return c;
     }

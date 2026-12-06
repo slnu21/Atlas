@@ -9,8 +9,16 @@ namespace ProjectManager.Application.Services;
 // 그룹은 자손 작업 중 임계가 있으면 임계로 표시(하이라이트용). 날짜 부족 작업은 indeterminate 로 제외.
 // Task/Group 은 서로소 전수 분할이라 all 의 모든 항목이 정확히 하나의 CriticalPathItemDto 를 받는다
 // (자식이 있는 Task = 상위 작업도 CPM 에 정식 참여한다 — 자기 일정과 의존성을 가지므로).
-public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository depRepo, WbsService wbsService)
+public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository depRepo, WbsService wbsService, WorkCalendarService calendarSvc)
 {
+    // 작업 길이(시작→종료 사이 간격). skipWeekends 면 영업일 간격 — 예전엔 달력일 간격을 재 놓고 영업일로 옮겨서
+    // 주말·공휴일을 넘기면 작업이 늘거나 줄었다(5-3 에서 고침). 쉬는 날에 걸친 끝점은 영업일로 정규화된 기준.
+    private static int Span(DateTime s, DateTime e, bool skipWeekends, WorkCalendar cal) =>
+        skipWeekends ? Math.Max(0, cal.WorkingDaysInclusive(s, e) - 1) : (e.Date - s.Date).Days;
+
+    private static DateTime EndFrom(DateTime start, int span, bool skipWeekends, WorkCalendar cal) =>
+        skipWeekends ? cal.Advance(start, span) : start.AddDays(span);
+
     public async Task<CriticalPathDto> ComputeCriticalPathAsync(int projectId, int? versionId = null, bool skipWeekends = true)
     {
         var all = (await wbsRepo.GetByProjectAsync(projectId, versionId)).ToList();
@@ -136,6 +144,7 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
     {
         var all = (await wbsRepo.GetByProjectAsync(projectId, null)).ToList();
         var byId = all.ToDictionary(x => x.Id);
+        var cal = await calendarSvc.GetAsync();
         var edges = (await depRepo.GetByProjectAsync(projectId)).ToList();
         var succs = edges.GroupBy(e => e.PredecessorId).ToDictionary(g => g.Key, g => g.ToList());
         var preds = edges.GroupBy(e => e.SuccessorId).ToDictionary(g => g.Key, g => g.ToList());
@@ -152,7 +161,7 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
             if (id == fromWbsItemId) continue;
             if (!byId.TryGetValue(id, out var w)) continue;
             if (curStart[id] is not DateTime s0 || curEnd[id] is not DateTime e0) continue; // 날짜 없으면 이동 불가
-            var durDays = (e0.Date - s0.Date).Days;
+            var durDays = Span(s0, e0, skipWeekends, cal);
 
             DateTime? requiredStart = null;
             if (preds.TryGetValue(id, out var ps))
@@ -161,10 +170,10 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
                     if (curEnd[e.PredecessorId] is not DateTime pe || curStart[e.PredecessorId] is not DateTime psd) continue;
                     var req = e.Type switch
                     {
-                        WbsDependencyType.FinishToStart => WorkdayCalendar.Advance(pe.Date, 1 + e.LagDays, skipWeekends),
-                        WbsDependencyType.StartToStart => WorkdayCalendar.Advance(psd.Date, e.LagDays, skipWeekends),
-                        WbsDependencyType.FinishToFinish => WorkdayCalendar.Advance(pe.Date, e.LagDays - durDays, skipWeekends),
-                        WbsDependencyType.StartToFinish => WorkdayCalendar.Advance(psd.Date, e.LagDays - durDays, skipWeekends),
+                        WbsDependencyType.FinishToStart => WorkdayCalendar.Advance(pe.Date, 1 + e.LagDays, skipWeekends, cal),
+                        WbsDependencyType.StartToStart => WorkdayCalendar.Advance(psd.Date, e.LagDays, skipWeekends, cal),
+                        WbsDependencyType.FinishToFinish => WorkdayCalendar.Advance(pe.Date, e.LagDays - durDays, skipWeekends, cal),
+                        WbsDependencyType.StartToFinish => WorkdayCalendar.Advance(psd.Date, e.LagDays - durDays, skipWeekends, cal),
                         _ => s0.Date,
                     };
                     if (requiredStart is null || req > requiredStart) requiredStart = req;
@@ -173,7 +182,7 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
             if (requiredStart is DateTime rs && rs.Date > s0.Date) // push-only
             {
                 var newStart = rs.Date;
-                var newEnd = newStart.AddDays(durDays);
+                var newEnd = EndFrom(newStart, durDays, skipWeekends, cal);
                 curStart[id] = newStart;
                 curEnd[id] = newEnd;
                 shifts.Add(new RescheduleShiftDto(id, w.Name, s0, e0, newStart, newEnd, (newEnd - e0.Date).Days));
@@ -189,6 +198,7 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
     {
         var all = (await wbsRepo.GetByProjectAsync(projectId, null)).ToList();
         var byId = all.ToDictionary(x => x.Id);
+        var cal = await calendarSvc.GetAsync();
         var edges = (await depRepo.GetByProjectAsync(projectId)).ToList();
         var preds = edges.GroupBy(e => e.SuccessorId).ToDictionary(g => g.Key, g => g.ToList());
 
@@ -200,7 +210,7 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
         {
             if (!byId.TryGetValue(id, out var w)) continue;
             if (curStart[id] is not DateTime s0 || curEnd[id] is not DateTime e0) continue;
-            var durDays = (e0.Date - s0.Date).Days;
+            var durDays = Span(s0, e0, skipWeekends, cal);
 
             DateTime? requiredStart = null;
             if (preds.TryGetValue(id, out var ps))
@@ -209,10 +219,10 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
                     if (curEnd[e.PredecessorId] is not DateTime pe || curStart[e.PredecessorId] is not DateTime psd) continue;
                     var req = e.Type switch
                     {
-                        WbsDependencyType.FinishToStart => WorkdayCalendar.Advance(pe.Date, 1 + e.LagDays, skipWeekends),
-                        WbsDependencyType.StartToStart => WorkdayCalendar.Advance(psd.Date, e.LagDays, skipWeekends),
-                        WbsDependencyType.FinishToFinish => WorkdayCalendar.Advance(pe.Date, e.LagDays - durDays, skipWeekends),
-                        WbsDependencyType.StartToFinish => WorkdayCalendar.Advance(psd.Date, e.LagDays - durDays, skipWeekends),
+                        WbsDependencyType.FinishToStart => WorkdayCalendar.Advance(pe.Date, 1 + e.LagDays, skipWeekends, cal),
+                        WbsDependencyType.StartToStart => WorkdayCalendar.Advance(psd.Date, e.LagDays, skipWeekends, cal),
+                        WbsDependencyType.FinishToFinish => WorkdayCalendar.Advance(pe.Date, e.LagDays - durDays, skipWeekends, cal),
+                        WbsDependencyType.StartToFinish => WorkdayCalendar.Advance(psd.Date, e.LagDays - durDays, skipWeekends, cal),
                         _ => s0.Date,
                     };
                     if (requiredStart is null || req > requiredStart) requiredStart = req;
@@ -221,7 +231,7 @@ public class SchedulingService(IWbsRepository wbsRepo, IWbsDependencyRepository 
             if (requiredStart is DateTime rs && rs.Date > s0.Date)
             {
                 var newStart = rs.Date;
-                var newEnd = newStart.AddDays(durDays);
+                var newEnd = EndFrom(newStart, durDays, skipWeekends, cal);
                 curStart[id] = newStart;
                 curEnd[id] = newEnd;
                 shifts.Add(new RescheduleShiftDto(id, w.Name, s0, e0, newStart, newEnd, (newEnd - e0.Date).Days));
