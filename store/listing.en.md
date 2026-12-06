@@ -51,13 +51,10 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Local storage (SQLite + file folders), no account, no remote server
 
 ## What's new in this version
-- Decision log — record what was decided and why (decision, background, rejected alternatives, when to revisit) and link it to tasks, issues, and work info
-- Supersede chains (replace a decision instead of editing it, with why it changed), promote meeting decisions into the log, and tidy up change records
-- Ongoing projects — open-ended work like operations shows weekly throughput, an 8-week trend, and stalls instead of progress
-- Work calendar — built-in Korean public holidays (including Lunar New Year, Chuseok, substitute holidays), .ics import, custom days and workdays; applied to progress, capacity, scheduling, and the Gantt chart
-- WBS kanban info cards (path, progress, due date, blockers, issues, assignees) plus a backlog column for undated tasks
-- Critical path is hidden (it often didn't match real schedules)
-- MCP read-only mode (ATLAS_MCP_READONLY=1)
+- A new look — a single sidebar (every item labeled, extras under "More"), calm neutral dark and clean white light themes
+- A denser layout (13px body text) and tables that share one spacing rule (cell inputs appear on hover)
+- Summary strips on the dashboard and in monitoring, My work in one panel, a red side bar for items needing attention
+- Tidier kanban columns and Gantt "Today" marker, and page titles in the same place on every screen
 ## License (EULA)
 Under the provided End User License Agreement (EULA), this app may be used for **both personal and commercial (business) purposes**. The license is granted upon acquiring the app (currently free); the **usage scope stays the same** even if pricing or discounts apply later. It does not include source code, redistribution, or resale rights.
 Note: Register the full EULA (repo `EULA.md`) in Partner Center's "Custom license terms/EULA" field so it applies instead of the standard (personal, non-commercial) terms. Without it, this statement has no effect.
