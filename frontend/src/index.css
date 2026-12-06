@@ -600,6 +600,30 @@ html.light .cmd-hit mark {
 }
 /* 3행 사이드바의 통합 메뉴 모달 드로어 — 좌→우 슬라이드 인(분할 바가 우측으로 이동).
    reduced-motion 시 위 미디어쿼리가 무력화. */
+/* ========== 사이드바 — 한 줄 통합 (디자인 A) ==========
+   전 테마 공통. hover/선택 배경은 글자색을 옅게 섞어 만든다 → 프리셋·사용자 지정 테마가 따로 정하지 않아도 맞는다.
+   (같은 요소(html)에서 계산되므로 테마 클래스의 --text-primary 를 따른다.) */
+:root {
+  --nav-hover:  color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --nav-active: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  height: 30px; padding: 0 8px; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text-secondary); text-align: left; white-space: nowrap;
+  transition: background-color .12s ease, color .12s ease;
+}
+.nav-item:hover { background-color: var(--nav-hover); color: var(--text-primary); }
+.nav-item[aria-current="page"] { background-color: var(--nav-active); color: var(--text-primary); font-weight: 600; }
+.nav-item.icon-only { width: 36px; height: 32px; padding: 0; justify-content: center; }
+.nav-group-label { font-size: 11.5px; font-weight: 500; color: var(--text-muted); padding: 8px 8px 4px; }
+.side-icon-btn {
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-sm);
+  color: var(--text-muted); transition: background-color .12s ease, color .12s ease; flex: none;
+}
+.side-icon-btn:hover { background-color: var(--nav-hover); color: var(--text-primary); }
+.side-sep { width: 20px; height: 1px; background: var(--border-default); margin: 6px 0; flex: none; }
+
 @keyframes sidebar-drawer-in {
   from { transform: translateX(-100%); }
   to   { transform: translateX(0); }
