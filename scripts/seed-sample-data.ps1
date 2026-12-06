@@ -386,6 +386,28 @@ MakeWorkLog $pData 2 "- Grafana 대시보드 2종 추가" "- 이상 탐지 대�
 # Mobile 이번 주 1일 (킥오프만)
 MakeWorkLog $pMobile 0 "- 킥오프 회의 진행`n- 제품 명세서 v0.1 작성 시작" "- 디자인 시스템 모바일 어댑테이션 가이드 확보" "- 오프라인 모드 정책 미결"
 
+Write-Host '== 7b) Decisions (Atlas) ==' -ForegroundColor Cyan
+$wbsIds = @($atlasWbs | Select-Object -First 3 | ForEach-Object { $_.id })
+$d1 = Post "/projects/$($pAtlas.id)/decisions" @{
+  projectId=$pAtlas.id; title='디자인 토큰을 P1~P8 전제로 먼저 고정'; type='Technical'; status='Accepted'; decidedDate=(Iso $today.AddDays(-28))
+  content='P0 에서 색·간격·타이포 토큰을 확정하고, 이후 사이클은 토큰만 사용한다.'; background='화면마다 하드코딩된 색이 다크 모드 회귀를 반복해서 일으켰다.'
+  alternatives='- 화면별로 고치며 진행 — 회귀가 계속 남음'; deciderName='이서연'; consulted='김민준, 최유나'; impact='High'; wbsItemIds=$wbsIds }
+$d2 = Post "/projects/$($pAtlas.id)/decisions" @{
+  projectId=$pAtlas.id; title='릴리스 주기는 2주 단위'; type='Schedule'; status='Accepted'; decidedDate=(Iso $today.AddDays(-25))
+  content='기능이 모이면 2주마다 릴리스한다.'; background='큰 릴리스가 검증 부담을 키웠다.'; deciderName='김민준'; impact='Medium' }
+$null = Post "/projects/$($pAtlas.id)/decisions/$($d2.id)/supersede" @{
+  projectId=$pAtlas.id; title='릴리스는 기능 묶음 단위로'; type='Schedule'; status='Accepted'; decidedDate=(Iso $today.AddDays(-6))
+  content='주기 대신 계획한 묶음이 끝나면 한 번에 릴리스한다.'; background='2주 주기는 Store 심사 대기와 겹쳐 실제로 지켜지지 않았다.'
+  alternatives='- 2주 주기 유지 — 심사 대기로 번번이 밀림'; deciderName='김민준'; consulted='이서연'; impact='Medium' }
+$null = Post "/projects/$($pAtlas.id)/decisions" @{
+  projectId=$pAtlas.id; title='오프라인 우선 — 클라우드 동기화는 폴더 지정으로만'; type='Scope'; status='Accepted'; decidedDate=(Iso $today.AddDays(-14))
+  content='자체 서버 동기화는 만들지 않고, 데이터 폴더를 OneDrive 등으로 지정하는 방식만 지원한다.'; background='단독 사용자 도구라 계정·서버 운영 비용이 이득보다 크다.'
+  deciderName='박지훈'; impact='High'; reviewCondition='팀 사용 요청이 3건 이상 들어오면'; reviewDate=(Iso $today.AddDays(60)) }
+$null = Post "/projects/$($pAtlas.id)/decisions" @{
+  projectId=$pAtlas.id; title='WBS 드래그 정렬에 dnd-kit 도입 검토'; type='Technical'; status='Proposed'; decidedDate=$null
+  content='WBS 트리 드래그 정렬을 dnd-kit 으로 구현하는 안.'; background='P8-4 에서 미뤄 둔 항목.'; impact='Low' }
+Write-Host '  + Decisions 5'
+
 Write-Host '== 8) Personal TODOs (standalone) ==' -ForegroundColor Cyan
 $todoData = @(
   @{ title='주간 보고서 작성';        notes='지난주 진행 + 이번주 계획 정리'; assigneeResourceId=(FindResId '윤서아'); dueDate=(Iso $today.AddDays(1));  status='Open'; recurrence='Weekly';  recurrenceInterval=1 }

@@ -33,6 +33,7 @@ const SHOTS = [
   { name: 'project-map', path: '/projects/1/map',        wait: 3500, lens: 'people' }, // 관계 탐색 — 사람 렌즈(담당 무리 + 회의가 참석자 사이에)
   { name: 'issues',      path: '/projects/1/issues' },
   { name: 'meetings',    path: '/projects/1/meetings' },
+  { name: 'decisions',   path: '/projects/1/decisions', wait: 2000, clickText: '디자인 토큰을' }, // 연결 있는 확정 결정을 골라 보여 준다 // 결정 기록 (v1.38.0)
   { name: 'changelog',   path: '/projects/1/changelogs', wait: 2500 }, // echarts bar
   { name: 'devinfo',     path: '/projects/1/devinfo' },
   { name: 'monitoring',  path: '/monitoring',            wait: 3500 }, // echarts charts
@@ -73,6 +74,10 @@ for (const s of SHOTS) {
       await page.waitForTimeout(600);
       await page.getByRole('button', { name: ganttLabel, exact: true }).click()
         .catch((e) => console.warn('  ! gantt toggle:', e.message));
+    }
+    if (s.clickText) {
+      await page.getByText(s.clickText).first().click({ timeout: 8000 })
+        .catch((e) => console.warn('  ! clickText:', e.message));
     }
     // Let SPA data fetches + chart/graph rendering settle.
     await page.waitForTimeout(s.wait ?? 1400);
