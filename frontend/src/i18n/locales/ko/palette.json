@@ -16,7 +16,8 @@
     "Meeting": "회의록",
     "ChangeLog": "변경",
     "DevInfoItem": "업무 정보",
-    "WorkLog": "업무일지"
+    "WorkLog": "업무일지",
+    "Decision": "결정"
   },
   "group": {
     "navigate": "이동",

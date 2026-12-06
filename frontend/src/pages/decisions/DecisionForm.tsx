@@ -25,6 +25,12 @@ export interface DecisionRefs {
 
 interface Props {
   initial: Decision | null;
+  /** 새로 만들 때 미리 채울 값 — 대체(이전 결정의 유형·영향·연결)·회의록 승격·변경이력 복사. */
+  seed?: Partial<DecisionInput>;
+  /** 창 제목을 바꿀 때(예: '새 결정으로 대체'). */
+  heading?: string;
+  /** 본문 맨 위 안내 띠. */
+  notice?: ReactNode;
   refs: DecisionRefs;
   onSave: (data: DecisionInput) => Promise<void>;
   onCancel: () => void;
@@ -55,9 +61,9 @@ const toInput = (d: Decision | null): DecisionInput => ({
   devInfoItemIds: d?.devInfoItems.map((x) => x.id) ?? [],
 });
 
-export function DecisionForm({ initial, refs, onSave, onCancel }: Props) {
+export function DecisionForm({ initial, seed, heading, notice, refs, onSave, onCancel }: Props) {
   const { t } = useTranslation();
-  const start = useMemo(() => toInput(initial), [initial]);
+  const start = useMemo(() => ({ ...toInput(initial), ...seed }), [initial, seed]);
   const [f, setF] = useState<DecisionInput>(start);
   const [tab, setTab] = useState<Tab>('content');
   const [editing, setEditing] = useState(false);
@@ -150,7 +156,7 @@ export function DecisionForm({ initial, refs, onSave, onCancel }: Props) {
     <Modal
       open
       onClose={onCancel}
-      title={initial ? t('decisions:form.editTitle') : t('decisions:form.newTitle')}
+      title={heading ?? (initial ? t('decisions:form.editTitle') : t('decisions:form.newTitle'))}
       size="xxl"
       fixedHeight
       dirty={dirty}
@@ -162,6 +168,7 @@ export function DecisionForm({ initial, refs, onSave, onCancel }: Props) {
       }
     >
       <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
+        {notice}
         {initial?.status === 'Accepted' && (
           <p className="mb-3 rounded-md bg-warning-soft text-on-warning text-xs px-3 py-2">{t('decisions:form.acceptedEditNote')}</p>
         )}

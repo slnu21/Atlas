@@ -20,6 +20,10 @@ export const changeLogsApi = {
     api.put<ChangeLog>(`/projects/${projectId}/changelogs/${id}`, data, opts),
   delete: (projectId: number, id: number) =>
     api.delete(`/projects/${projectId}/changelogs/${id}`),
+  /** 정리하기 — 여러 건을 그날 업무일지 '한 일'로. deleteOriginals 기본 true. */
+  toWorkLog: (projectId: number, ids: number[], deleteOriginals = true) =>
+    api.post<{ moved: number[]; skipped: number[]; dates: string[]; deletedOriginals: boolean }>(
+      `/projects/${projectId}/changelogs/to-worklog`, { ids, deleteOriginals }),
   toggleFavorite: (projectId: number, id: number, favorite: boolean) =>
     api.patch<void>(`/projects/${projectId}/changelogs/${id}/favorite`, { favorite }),
 };

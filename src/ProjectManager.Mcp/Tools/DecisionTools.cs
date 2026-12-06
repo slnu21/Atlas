@@ -25,6 +25,7 @@ public static class DecisionTools
         [Description("이 WBS 작업에 연결된 결정만")] int? wbsItemId = null,
         [Description("이 이슈에 연결된 결정만")] int? issueId = null,
         [Description("다시 검토할 날이 지난 결정만")] bool reviewDue = false,
+        [Description("이 회의록에서 나온(승격된) 결정만")] int? meetingId = null,
         [Description("제목·내용·배경·대안 부분일치")] string? keyword = null,
         [Description("개수만 반환")] bool count = false,
         [Description("최대 N 건")] int? limit = null,
@@ -35,7 +36,7 @@ public static class DecisionTools
             Statuses: all ? null : statuses is { Length: > 0 } ? statuses : DecisionService.LiveStatuses,
             Types: types is { Length: > 0 } ? types : null,
             Impacts: impacts is { Length: > 0 } ? impacts : null,
-            From: from, To: to, WbsItemId: wbsItemId, IssueId: issueId, ReviewDue: reviewDue, Keyword: keyword);
+            From: from, To: to, WbsItemId: wbsItemId, IssueId: issueId, ReviewDue: reviewDue, MeetingId: meetingId, Keyword: keyword);
         var list = await svc.GetByProjectAsync(projectId, filter);
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.Decision));
     }
@@ -96,6 +97,46 @@ public static class DecisionTools
             wbsItemIds, issueIds, devInfoItemIds));
         return McpJson.Serialize(updated);
     }
+
+    [McpServerTool(Name = "atlas_decision_supersede", Destructive = false, OpenWorld = false),
+     Description("확정된 결정을 새 결정으로 대체 — 내용이 바뀌었을 때 update 대신 이것. 새 결정이 Accepted(기본)면 이전 결정은 즉시 '대체됨', " +
+                 "Proposed 면 새 결정을 확정할 때 대체된다. type·impact·링크를 비우면 이전 결정 것을 이어받는다(본문은 안 가져옴). " +
+                 "background 첫 줄이 사슬 보기의 '왜 바뀌었나'.")]
+    public static async Task<string> Supersede(
+        DecisionService svc,
+        [Description("대체할(이전) 결정 ID")] int previousId,
+        [Description("새 결정 제목 — 무엇이 바뀌었나")] string title,
+        [Description("새 결정 내용 (markdown)")] string content,
+        [Description("왜 바꾸는지 (markdown)")] string? background = null,
+        [Description("Proposed|Accepted(기본)")] DecisionStatus? status = null,
+        [Description("결정일 YYYY-MM-DD (Accepted 인데 비우면 오늘)")] DateTime? decidedDate = null,
+        [Description("비우면 이전 결정 유형")] DecisionType? type = null,
+        [Description("비우면 이전 결정 영향도")] ImpactLevel? impact = null,
+        [Description("버린 대안과 이유")] string? alternatives = null,
+        [Description("출처 회의록 ID")] int? sourceMeetingId = null,
+        [Description("결정자 이름")] string? deciderName = null,
+        [Description("협의한 사람")] string? consulted = null,
+        [Description("비우면 이전 결정의 WBS 연결")] int[]? wbsItemIds = null,
+        [Description("비우면 이전 결정의 이슈 연결")] int[]? issueIds = null,
+        [Description("비우면 이전 결정의 업무 정보 연결")] int[]? devInfoItemIds = null)
+    {
+        var prev = await svc.GetByIdAsync(previousId) ?? throw new InvalidOperationException($"Decision {previousId} 없음");
+        var st = status ?? DecisionStatus.Accepted;
+        var created = await svc.SupersedeAsync(previousId, new CreateDecisionDto(
+            prev.ProjectId, title, type ?? prev.Type, st,
+            decidedDate ?? (st == DecisionStatus.Accepted ? DateTime.Today : null),
+            content, background, alternatives, null, sourceMeetingId, null, null, deciderName, consulted,
+            impact ?? prev.Impact, null, null,
+            wbsItemIds ?? prev.WbsItems.Select(x => x.Id).ToArray(),
+            issueIds ?? prev.Issues.Select(x => x.Id).ToArray(),
+            devInfoItemIds ?? prev.DevInfoItems.Select(x => x.Id).ToArray()));
+        return McpJson.Serialize(created);
+    }
+
+    [McpServerTool(Name = "atlas_decision_chain", ReadOnly = true, Idempotent = true, OpenWorld = false),
+     Description("대체 사슬 — 이 결정이 속한 사슬을 처음 결정부터 지금 결정까지 순서대로 (사슬이 없으면 그 결정 하나)")]
+    public static async Task<string> Chain(DecisionService svc, int id) =>
+        McpJson.Serialize(await svc.GetChainAsync(id) ?? throw new InvalidOperationException($"Decision {id} 없음"));
 
     [McpServerTool(Name = "atlas_decision_withdraw", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("결정 철회 — 대체할 결정 없이 무효가 됐을 때. 제안·확정만 가능")]

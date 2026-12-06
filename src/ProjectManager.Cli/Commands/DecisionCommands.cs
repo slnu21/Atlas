@@ -13,11 +13,13 @@ internal static class DecisionCommands
 {
     public static Command Build(IServiceProvider services)
     {
-        var cmd = new Command("decision", "결정 기록 = 무엇을 왜 정했나 (list/get/create/update/withdraw/link/unlink/delete) — 한 일은 업무일지");
+        var cmd = new Command("decision", "결정 기록 = 무엇을 왜 정했나 (list/get/create/update/supersede/chain/withdraw/link/unlink/delete) — 한 일은 업무일지");
         cmd.AddCommand(BuildList(services));
         cmd.AddCommand(BuildGet(services));
         cmd.AddCommand(BuildCreate(services));
         cmd.AddCommand(BuildUpdate(services));
+        cmd.AddCommand(BuildSupersede(services));
+        cmd.AddCommand(BuildChain(services));
         cmd.AddCommand(BuildWithdraw(services));
         cmd.AddCommand(BuildLink(services, unlink: false));
         cmd.AddCommand(BuildLink(services, unlink: true));
@@ -55,10 +57,11 @@ internal static class DecisionCommands
         var wbsOpt = new Option<int?>("--wbs", "이 WBS 작업에 연결된 결정만");
         var issueOpt = new Option<int?>("--issue", "이 이슈에 연결된 결정만");
         var dueOpt = new Option<bool>("--review-due", "다시 검토할 날이 지난 결정만");
+        var meetingOpt = new Option<int?>("--meeting", "이 회의록에서 나온(승격된) 결정만");
         var kwOpt = new Option<string?>("--keyword", "제목·내용·배경·대안 부분일치");
         var view = new ListViewOptions();
         var c = new Command("list", "프로젝트 결정 기록 조회 — 제안 중 먼저, 결정일 최신순")
-        { projOpt, statusOpt, allOpt, typeOpt, impactOpt, fromOpt, toOpt, wbsOpt, issueOpt, dueOpt, kwOpt };
+        { projOpt, statusOpt, allOpt, typeOpt, impactOpt, fromOpt, toOpt, wbsOpt, issueOpt, dueOpt, meetingOpt, kwOpt };
         view.AddTo(c);
         c.SetHandler(ctx => Run(ctx, async () =>
         {
@@ -72,7 +75,7 @@ internal static class DecisionCommands
                 Impacts: impacts is { Length: > 0 } ? impacts : null,
                 From: pr.GetValueForOption(fromOpt), To: pr.GetValueForOption(toOpt),
                 WbsItemId: pr.GetValueForOption(wbsOpt), IssueId: pr.GetValueForOption(issueOpt),
-                ReviewDue: pr.GetValueForOption(dueOpt), Keyword: pr.GetValueForOption(kwOpt));
+                ReviewDue: pr.GetValueForOption(dueOpt), MeetingId: pr.GetValueForOption(meetingOpt), Keyword: pr.GetValueForOption(kwOpt));
             var list = await services.GetRequiredService<DecisionService>().GetByProjectAsync(pr.GetValueForOption(projOpt), filter);
             CliJson.WriteList(list, view.Read(pr, BriefPresets.Decision));
         }));
@@ -190,10 +193,63 @@ internal static class DecisionCommands
                 ReviewCondition: pr.GetValueForOption(f.ReviewCondition) ?? e.ReviewCondition,
                 ReviewDate: pr.GetValueForOption(f.ReviewDate) ?? e.ReviewDate,
                 UpdatedAt: e.UpdatedAt,
-                WbsItemIds: pr.GetValueForOption(f.Wbs), IssueIds: pr.GetValueForOption(f.Issues), DevInfoItemIds: pr.GetValueForOption(f.DevInfo));
+                WbsItemIds: CliOptions.GivenList(pr, f.Wbs), IssueIds: CliOptions.GivenList(pr, f.Issues), DevInfoItemIds: CliOptions.GivenList(pr, f.DevInfo));
             var updated = await svc.UpdateAsync(id, dto);
             if (updated is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"Decision {id} 없음"); return; }
             CliJson.WriteSuccess(updated);
+        }));
+        return c;
+    }
+
+    private static Command BuildSupersede(IServiceProvider services)
+    {
+        var idOpt = new Option<int>("--id", "대체할(이전) 결정 ID — 확정된 결정만") { IsRequired = true };
+        var f = new Fields();
+        var c = new Command("supersede", "확정된 결정을 새 결정으로 대체 — 내용이 바뀌면 update 대신 이것. 필수: --title --content. " +
+            "기본 상태 Accepted(이전 결정 즉시 '대체됨', --date 없으면 오늘), Proposed 면 새 결정을 확정할 때 대체. " +
+            "--type·--impact·--wbs/--issue/--devinfo 를 안 주면 이전 결정 것을 이어받음. --background 첫 줄 = '왜 바뀌었나'") { idOpt };
+        f.AddTo(c);
+        c.SetHandler(ctx => Run(ctx, async () =>
+        {
+            var pr = ctx.ParseResult;
+            var prevId = pr.GetValueForOption(idOpt);
+            var svc = services.GetRequiredService<DecisionService>();
+            var prev = await svc.GetByIdAsync(prevId);
+            if (prev is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"Decision {prevId} 없음"); return; }
+            var status = pr.GetValueForOption(f.Status) ?? DecisionStatus.Accepted;
+            var dto = new CreateDecisionDto(
+                ProjectId: prev.ProjectId,
+                Title: pr.GetValueForOption(f.Title) ?? "",
+                Type: pr.GetValueForOption(f.Type) ?? prev.Type,
+                Status: status,
+                DecidedDate: pr.GetValueForOption(f.Date) ?? (status == DecisionStatus.Accepted ? DateTime.Today : null),
+                Content: await ResolveTextAsync(pr.GetValueForOption(f.ContentFile), pr.GetValueForOption(f.Content)) ?? "",
+                Background: await ResolveTextAsync(pr.GetValueForOption(f.BackgroundFile), pr.GetValueForOption(f.Background)),
+                Alternatives: await ResolveTextAsync(pr.GetValueForOption(f.AlternativesFile), pr.GetValueForOption(f.Alternatives)),
+                EvidenceLinks: pr.GetValueForOption(f.Evidence),
+                SourceMeetingId: pr.GetValueForOption(f.Meeting), SourceText: pr.GetValueForOption(f.Source),
+                DeciderResourceId: pr.GetValueForOption(f.DeciderResource), DeciderName: pr.GetValueForOption(f.Decider),
+                Consulted: pr.GetValueForOption(f.Consulted),
+                Impact: pr.GetValueForOption(f.Impact) ?? prev.Impact,
+                ReviewCondition: pr.GetValueForOption(f.ReviewCondition), ReviewDate: pr.GetValueForOption(f.ReviewDate),
+                WbsItemIds: CliOptions.GivenList(pr, f.Wbs) ?? prev.WbsItems.Select(x => x.Id).ToArray(),
+                IssueIds: CliOptions.GivenList(pr, f.Issues) ?? prev.Issues.Select(x => x.Id).ToArray(),
+                DevInfoItemIds: CliOptions.GivenList(pr, f.DevInfo) ?? prev.DevInfoItems.Select(x => x.Id).ToArray());
+            CliJson.WriteSuccess(await svc.SupersedeAsync(prevId, dto));
+        }));
+        return c;
+    }
+
+    private static Command BuildChain(IServiceProvider services)
+    {
+        var idOpt = new Option<int>("--id", "결정 ID (사슬 중 아무거나)") { IsRequired = true };
+        var c = new Command("chain", "대체 사슬 — 처음 결정부터 지금 결정까지 순서대로") { idOpt };
+        c.SetHandler(ctx => Run(ctx, async () =>
+        {
+            var id = ctx.ParseResult.GetValueForOption(idOpt);
+            var chain = await services.GetRequiredService<DecisionService>().GetChainAsync(id);
+            if (chain is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"Decision {id} 없음"); return; }
+            CliJson.WriteSuccess(chain);
         }));
         return c;
     }

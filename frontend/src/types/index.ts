@@ -932,6 +932,8 @@ export interface Decision {
   supersedesId: number | null;
   supersededById: number | null;
   wbsVersionId: number | null;
+  /** 변경이력에서 복사해 만든 결정이면 그 변경이력 id. */
+  fromChangeLogId: number | null;
   wbsItems: DecisionLinkRef[];
   issues: DecisionLinkRef[];
   devInfoItems: DecisionLinkRef[];
@@ -960,4 +962,6 @@ export interface DecisionInput {
   wbsItemIds: number[];
   issueIds: number[];
   devInfoItemIds: number[];
+  /** 만들 때만 — 변경이력에서 복사했으면 그 id. */
+  fromChangeLogId?: number | null;
 }

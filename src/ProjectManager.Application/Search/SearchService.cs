@@ -161,6 +161,10 @@ public class SearchService
         {
             await IndexEntityAsync(db, wl, ct); total++;
         }
+        foreach (var dc in await db.Decisions.AsNoTracking().ToListAsync(ct))
+        {
+            await IndexEntityAsync(db, dc, ct); total++;
+        }
         return total;
     }
 

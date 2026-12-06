@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ProjectManager.Core.Domain;
 using ProjectManager.Core.DTOs;
 using ProjectManager.Core.Interfaces;
@@ -35,6 +36,47 @@ public class ChangeLogService(IChangeLogRepository repo, WorkLogService workLogS
         return string.Empty;
 
         static string Cap(string s) => s.Length > 80 ? s[..80] + "…" : s;
+    }
+
+    private static readonly Regex CommitPrefix = new(
+        @"^(feat|fix|chore|docs|refactor|test|perf|style|build|ci|revert)(\([^)]*\))?!?:\s*",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// 업무일지로 옮길 한 줄 — 요약 줄에서 feat:·fix(scope): 같은 커밋 머리말을 떼고, 출처가 있으면 괄호로 붙인다.
+    /// 옮길 내용이 없으면 빈 문자열.
+    /// </summary>
+    public static string WorkLogLine(string content, string? sourceLabel)
+    {
+        var text = CommitPrefix.Replace(SummaryLine(content), "").Trim();
+        if (text.Length == 0) return string.Empty;
+        return string.IsNullOrWhiteSpace(sourceLabel) ? $"- {text}" : $"- {text} ({sourceLabel.Trim()})";
+    }
+
+    /// <summary>
+    /// 변경이력 → 업무일지(#7 2단계 정리하기). 그날 업무일지 '한 일'에 한 줄씩 넣는다 — 등록할 때 남긴 "[방향 전환] …" 줄이 있으면
+    /// 그 줄을 바꿔치기한다(방향 전환이 아니었으므로). deleteOriginals 면 옮긴 변경이력을 지운다.
+    /// </summary>
+    public async Task<ChangeLogToWorkLogResultDto> MoveToWorkLogAsync(int projectId, ChangeLogToWorkLogDto dto)
+    {
+        var moved = new List<int>();
+        var skipped = new List<int>();
+        var dates = new SortedSet<DateTime>();
+        foreach (var id in dto.Ids.Distinct())
+        {
+            var log = await repo.GetByIdAsync(id);
+            if (log is null || log.ProjectId != projectId) { skipped.Add(id); continue; }
+            var label = log.SourceWbsItem?.Name is { Length: > 0 } w ? w
+                : log.SourceIssue?.Title is { Length: > 0 } i ? $"이슈: {i}" : null;
+            var line = WorkLogLine(log.Content, label);
+            if (line.Length == 0) { skipped.Add(id); continue; }
+            var summary = SummaryLine(log.Content);
+            var oldLine = summary.Length > 0 ? $"- [방향 전환] {summary}" : null;
+            dates.Add(await workLogService.ReplaceOrAppendDoneAsync(projectId, log.Date.Date, oldLine, line));
+            if (dto.DeleteOriginals) await repo.DeleteAsync(id);
+            moved.Add(id);
+        }
+        return new ChangeLogToWorkLogResultDto(moved, skipped, dates.ToList(), dto.DeleteOriginals);
     }
 
     public async Task<IEnumerable<ChangeLogDto>> GetByProjectAsync(int projectId, ChangeLogListFilter? filter = null) =>

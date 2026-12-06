@@ -3,8 +3,14 @@
   "newBtn": "변경 이력 추가",
   "intent": "예전 방식의 기록입니다. 무엇을 왜 정했는지는 이제 결정 기록에 남기세요. 작업을 끝낸 기록은 업무일지(작업 상태·세부 작업)에, 설계 메모·접속 정보는 업무 정보에 남깁니다.",
   "searchPlaceholder": "내용·작성자·문서 링크 검색…",
-  "tab": { "changelog": "변경 이력", "git": "Git 이력" },
-  "chart": { "caption": "날짜별 변경 건수 (영향도별)", "countAxis": "건수" },
+  "tab": {
+    "changelog": "변경 이력",
+    "git": "Git 이력"
+  },
+  "chart": {
+    "caption": "날짜별 변경 건수 (영향도별)",
+    "countAxis": "건수"
+  },
   "filter": {
     "allImpact": "영향도 전체",
     "allSource": "출처 전체",
@@ -55,7 +61,9 @@
     "viewServer": "서버 값 보기",
     "serverFetched": "서버 값을 가져왔어요. 다시 편집 후 저장하세요."
   },
-  "toast": { "created": "새 변경 이력이 추가됐어요" },
+  "toast": {
+    "created": "새 변경 이력이 추가됐어요"
+  },
   "git": {
     "unpushed": "미push",
     "aheadTitle": "원격에 아직 push 하지 않은 커밋",
@@ -74,5 +82,61 @@
     "noCommits": "커밋이 없습니다.",
     "noCommitsDesc": "이 저장소에 아직 커밋이 없습니다.",
     "loadMore": "더 보기"
+  },
+  "triage": {
+    "mode": {
+      "list": "목록",
+      "triage": "정리하기"
+    },
+    "modeAria": "보기 방식",
+    "intro": "추정은 내용만 보고 붙인 꼬리표일 뿐 자동으로 옮기지 않습니다 — 골라서 업무일지로 옮기거나(작업 기록) 결정으로 복사하세요(방향 전환).",
+    "all": "전체",
+    "allSub": "변경이력 전부",
+    "workSub": "→ 업무일지로",
+    "dirSub": "→ 결정으로 복사",
+    "unkSub": "직접 보고 고르기",
+    "kind": {
+      "work": "작업 기록 같음",
+      "dir": "방향 전환 같음",
+      "unk": "판단 필요"
+    },
+    "reason": {
+      "prefix": "feat:·fix: 머리말",
+      "source": "작업·이슈 출처",
+      "workWord": "완료·추가·수정류",
+      "short": "짧은 한 줄",
+      "impact": "영향 높음",
+      "dirWord": "전환·중단·미루기류",
+      "none": "판단 근거 부족"
+    },
+    "thDate": "날짜",
+    "thContent": "내용",
+    "thSource": "출처",
+    "thGuess": "추정",
+    "thResult": "결과",
+    "selectAll": "보이는 것 모두 선택",
+    "selectAria": "변경이력 #{{id}} 선택",
+    "emptyFilter": "이 분류에 해당하는 변경이력이 없습니다.",
+    "copiedTo": "결정 #{{id}} 로 복사됨",
+    "copyOne": "결정으로 복사",
+    "selected": "{{count}}건 선택",
+    "toWorkLog": "업무일지로 옮기기",
+    "toDecision": "결정으로 복사",
+    "copyOneHint": "결정으로 복사는 한 건씩 합니다",
+    "clear": "선택 해제",
+    "moveTitle": "업무일지로 옮기기 · {{count}}건",
+    "moveBtn": "{{count}}건 옮기기",
+    "previewHead": "{{date}} 업무일지 · 한 일",
+    "emptyLines": "옮길 내용이 없는 {{count}}건(제목만 있는 기록)은 건너뜁니다.",
+    "deleteOriginals": "옮긴 변경이력 {{count}}건은 삭제",
+    "moveNote": "feat:·fix: 같은 머리말은 떼고, 주말 기록은 금요일 일지로 들어갑니다. 등록할 때 남은 '[방향 전환]' 줄은 바꿔치기하고, 같은 줄이 이미 있으면 건너뜁니다.",
+    "movedToast": "{{count}}건을 업무일지로 옮겼습니다",
+    "deleteTitle": "변경이력 {{count}}건 삭제",
+    "deleteMessage": "선택한 변경이력 {{count}}건을 삭제합니다. 되돌릴 수 없습니다.",
+    "deletedToast": "{{count}}건을 삭제했습니다",
+    "copiedToast": "결정 #{{id}} 을 만들었습니다 (원본 변경이력은 그대로)",
+    "issueLabel": "이슈: {{title}}",
+    "copyTitle": "결정으로 복사",
+    "copyNotice": "{{date}} 변경이력을 미리 채웠습니다. 원본 변경이력은 바뀌지 않습니다."
   }
 }

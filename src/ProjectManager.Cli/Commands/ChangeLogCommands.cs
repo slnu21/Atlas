@@ -27,12 +27,13 @@ internal static class ChangeLogCommands
 
     public static Command Build(IServiceProvider services)
     {
-        var cmd = new Command("changelog", "변경이력 = 방향 전환 기록 (list/get/create/update/delete) — 작업 완료 기록은 업무일지(WBS 상태·서브태스크)");
+        var cmd = new Command("changelog", "변경이력 = 방향 전환 기록 (list/get/create/update/delete/to-worklog) — 작업 완료 기록은 업무일지, 결정은 decision");
         cmd.AddCommand(BuildList(services));
         cmd.AddCommand(BuildGet(services));
         cmd.AddCommand(BuildCreate(services));
         cmd.AddCommand(BuildUpdate(services));
         cmd.AddCommand(BuildDelete(services));
+        cmd.AddCommand(BuildToWorkLog(services));
         return cmd;
     }
 
@@ -151,6 +152,24 @@ internal static class ChangeLogCommands
             var updated = await svc.UpdateAsync(id, dto);
             if (updated is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"ChangeLog {id} 없음"); return; }
             CliJson.WriteSuccess(updated);
+        }));
+        return c;
+    }
+
+    private static Command BuildToWorkLog(IServiceProvider services)
+    {
+        var projOpt = new Option<int>("--project", "프로젝트 ID") { IsRequired = true };
+        var idsOpt = CliOptions.IntList("--ids", "옮길 변경이력 ID (쉼표/반복)");
+        idsOpt.IsRequired = true;
+        var keepOpt = new Option<bool>("--keep", "원본 변경이력을 남김 (기본 = 삭제)");
+        var c = new Command("to-worklog", "작업 기록처럼 쓰인 변경이력을 그날 업무일지 '한 일'로 옮김 — feat:/fix: 머리말 제거, 출처 작업·이슈 괄호. 기본으로 원본 삭제")
+        { projOpt, idsOpt, keepOpt };
+        c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
+        {
+            var pr = ctx.ParseResult;
+            var res = await services.GetRequiredService<ChangeLogService>().MoveToWorkLogAsync(
+                pr.GetValueForOption(projOpt), new ChangeLogToWorkLogDto(pr.GetValueForOption(idsOpt) ?? [], !pr.GetValueForOption(keepOpt)));
+            CliJson.WriteSuccess(res);
         }));
         return c;
     }

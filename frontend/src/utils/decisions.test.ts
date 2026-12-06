@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { filterDecisions, isReviewDue, sortDecisions, splitLive } from './decisions';
+import {
+  attendeeNames, canSupersede, chainOf, copiedByChangeLog, filterDecisions, isReviewDue, promotedByText, sortDecisions, splitLive, titleFromText,
+} from './decisions';
 import type { Decision } from '../types';
 
 const d = (o: Partial<Decision>): Decision => ({
   id: 1, projectId: 1, title: 't', type: 'Other', status: 'Accepted', decidedDate: '2026-11-01', content: '', background: '',
   alternatives: '', evidenceLinks: '', sourceMeetingId: null, sourceMeetingTopic: null, sourceMeetingDate: null, sourceText: '',
   deciderResourceId: null, deciderName: '', consulted: '', impact: 'Medium', reviewCondition: '', reviewDate: null,
-  withdrawnReason: '', supersedesId: null, supersededById: null, wbsVersionId: null, wbsItems: [], issues: [], devInfoItems: [],
+  withdrawnReason: '', supersedesId: null, supersededById: null, wbsVersionId: null, fromChangeLogId: null, wbsItems: [], issues: [], devInfoItems: [],
   createdBy: '', updatedBy: '', createdAt: '', updatedAt: '', ...o,
 });
 const today = '2026-12-05';
@@ -50,5 +52,45 @@ describe('결정 기록 목록', () => {
     const s = splitLive([d({ id: 1, status: 'Superseded' }), d({ id: 2 }), d({ id: 3, status: 'Proposed', decidedDate: null })]);
     expect(s.live.map((x) => x.id)).toEqual([3, 2]);
     expect(s.past.map((x) => x.id)).toEqual([1]);
+  });
+});
+
+describe('대체 사슬 · 승격 · 복사', () => {
+  const chain = [
+    d({ id: 3, status: 'Superseded', supersededById: 9 }),
+    d({ id: 9, status: 'Superseded', supersedesId: 3, supersededById: 14 }),
+    d({ id: 14, status: 'Accepted', supersedesId: 9 }),
+    d({ id: 20 }),
+  ];
+  it('어느 고리에서 시작해도 처음부터 끝까지', () => {
+    expect(chainOf(9, chain).map((x) => x.id)).toEqual([3, 9, 14]);
+    expect(chainOf(3, chain).map((x) => x.id)).toEqual([3, 9, 14]);
+    expect(chainOf(20, chain).map((x) => x.id)).toEqual([20]);
+    expect(chainOf(99, chain)).toEqual([]);
+    const cyc = [d({ id: 1, supersedesId: 2, supersededById: 2 }), d({ id: 2, supersedesId: 1, supersededById: 1 })];
+    expect(chainOf(1, cyc).map((x) => x.id)).toEqual([2, 1]);
+  });
+  it('확정이고 아직 대체되지 않은 결정만 대체', () => {
+    expect(canSupersede(chain[2])).toBe(true);
+    expect(canSupersede(chain[0])).toBe(false);
+    expect(canSupersede(d({ status: 'Proposed' }))).toBe(false);
+    expect(canSupersede(d({ status: 'Accepted', supersededById: 5 }))).toBe(false);
+  });
+  it('제목 · 협의자', () => {
+    expect(titleFromText('- 짧은 결정\n자세히')).toBe('짧은 결정');
+    expect(titleFromText('가'.repeat(130))).toHaveLength(121);
+    expect(attendeeNames('[{"org":"A","members":["최이사"," 김팀장 "]},{"org":"B","members":["최이사"]}]')).toBe('최이사, 김팀장');
+    expect(attendeeNames(' 홍길동 외 2명 ')).toBe('홍길동 외 2명');
+    expect(attendeeNames('')).toBe('');
+  });
+  it('승격·복사 대응 — 철회된 것은 빼고', () => {
+    const list = [
+      d({ id: 1, sourceText: 'A', status: 'Withdrawn' }),
+      d({ id: 2, sourceText: 'A' }),
+      d({ id: 3, sourceText: '' , fromChangeLogId: 43 }),
+    ];
+    expect(promotedByText(list).get('A')?.id).toBe(2);
+    expect(promotedByText(list).size).toBe(1);
+    expect(copiedByChangeLog(list).get(43)?.id).toBe(3);
   });
 });

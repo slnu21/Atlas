@@ -21,7 +21,7 @@
 | **내 업무(my-work)** — 독립 TODO + 미완 WBS/이슈 통합·반복 TODO | [`cli-docs/todo.md`](./cli-docs/todo.md) |
 | 프로젝트 조회/필터/CRUD | [`cli-docs/project.md`](./cli-docs/project.md) |
 | 회의록 조회/필터/CRUD + ActionItems | [`cli-docs/meeting.md`](./cli-docs/meeting.md) |
-| **결정 기록** — 무엇을 왜 정했나, 작업·이슈 연결, 철회 | [`cli-docs/decision.md`](./cli-docs/decision.md) |
+| **결정 기록** — 무엇을 왜 정했나, 작업·이슈 연결, 새 결정으로 대체·사슬, 철회 | [`cli-docs/decision.md`](./cli-docs/decision.md) |
 | 변경이력(예전 방식의 기록) 조회/필터/CRUD | [`cli-docs/changelog.md`](./cli-docs/changelog.md) |
 | 업무 정보(DevInfo) 조회/필터/CRUD/태그 | [`cli-docs/devinfo.md`](./cli-docs/devinfo.md) |
 | 업무일지(WorkLog) 주간/upsert | [`cli-docs/worklog.md`](./cli-docs/worklog.md) |
@@ -42,8 +42,8 @@ atlas-cli wbs      devinfo-links|issue-links|link-devinfo|link-issue|unlink-*  #
 atlas-cli todo     list|get|create|update|complete|delete|my-work     # cli-docs/todo.md  ⭐ 내 업무 통합
 atlas-cli template list|get|create|update|delete|apply|from-project   # cli-docs/template.md
 atlas-cli meeting  list|get|create|update|delete                      # cli-docs/meeting.md
-atlas-cli decision list|get|create|update|withdraw|link|unlink|delete # cli-docs/decision.md
-atlas-cli changelog list|get|create|update|delete                     # cli-docs/changelog.md
+atlas-cli decision list|get|create|update|supersede|chain|withdraw|link|unlink|delete # cli-docs/decision.md
+atlas-cli changelog list|get|create|update|delete|to-worklog          # cli-docs/changelog.md
 atlas-cli worklog  week|upsert                                        # cli-docs/worklog.md
 atlas-cli devinfo  list|get|create|update|delete|tags                 # cli-docs/devinfo.md
 atlas-cli resource list|get|create|update|delete|assignments|resolve  # cli-docs/resource.md
@@ -52,6 +52,7 @@ atlas-cli wbs      link-dep|unlink-dep|deps|critical-path|reschedule  # ⭐ 의�
 atlas-cli wbs      assign|assignments|baseline|backfill-assignments   # 자원배정·기준선
 atlas-cli plan     context --project N                                # ⭐ 용량인지 계획 번들 1콜
 atlas-cli meeting  promote --id M --action <uuid> --to issue|wbs      # ActionItem 승격
+atlas-cli meeting  promote --id M --index 0 --to decision            # 결정 사항 → 결정 기록
 atlas-cli search   <query> [--project N] [--type ...] [--limit N]     # cli-docs/search.md
 ```
 

@@ -19,6 +19,19 @@ public static class MeetingTools
         m.MarkdownPath, m.CreatedAt, m.UpdatedAt,
     };
 
+    [McpServerTool(Name = "atlas_meeting_promote_decision", Destructive = false, OpenWorld = false),
+     Description("회의록 결정 사항 한 건을 결정 기록으로 승격 — 출처=회의록, 결정일=회의 날짜, 협의자=참석자, 상태 기본 Accepted. " +
+                 "index 는 결정 사항 목록의 0-기반 위치(atlas_meeting_get 의 decisions 배열 순서). 이미 승격된 문장이면 에러.")]
+    public static async Task<string> PromoteDecision(
+        DecisionService svc,
+        [Description("회의록 ID")] int meetingId,
+        [Description("결정 사항 위치 (0부터)")] int index,
+        [Description("제목 (비우면 문장 첫 줄)")] string? title = null,
+        [Description("Schedule|Scope|Technical|Resource|Cost|Baseline|Other (기본 Other)")] DecisionType? type = null,
+        [Description("Proposed|Accepted(기본)")] DecisionStatus? status = null) =>
+        McpJson.Serialize(await svc.PromoteFromMeetingAsync(meetingId, new PromoteMeetingDecisionDto(index, title, type, status))
+            ?? throw new InvalidOperationException($"Meeting {meetingId} 없음"));
+
     [McpServerTool(Name = "atlas_meeting_promote_action", Destructive = false, OpenWorld = false),
      Description("회의록 ActionItem 을 Issue/WBS 로 승격 — 담당자 이름 매칭·마감일 파싱. target=Issue|Wbs. 이미 승격됐으면 에러. (UI 전용이던 승격을 에이전트에 노출)")]
     public static async Task<string> PromoteAction(

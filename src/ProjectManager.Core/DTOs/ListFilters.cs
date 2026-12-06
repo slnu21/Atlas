@@ -152,6 +152,7 @@ public sealed record DecisionListFilter(
     int? WbsItemId = null,
     int? IssueId = null,
     bool ReviewDue = false,
+    int? MeetingId = null,
     string? Keyword = null)
 {
     public static readonly DecisionListFilter None = new();

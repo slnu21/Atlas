@@ -17,7 +17,12 @@
     "Superseded": "Superseded",
     "Withdrawn": "Withdrawn"
   },
-  "impact": { "Low": "Low", "Medium": "Medium", "High": "High", "Critical": "Critical" },
+  "impact": {
+    "Low": "Low",
+    "Medium": "Medium",
+    "High": "High",
+    "Critical": "Critical"
+  },
   "filter": {
     "search": "Search title and content",
     "live": "Active",
@@ -65,7 +70,13 @@
     "edited": "Edited {{date}}",
     "noLinks": "None",
     "goTo": "Go to {{title}}",
-    "proposing": "(proposed)"
+    "proposing": "(proposed)",
+    "previous": "Previous",
+    "supersededTitle": "This decision was superseded.",
+    "supersededLatest": "Replaced on {{date}} by #{{id}} “{{title}}”.",
+    "goLatest": "Go to latest",
+    "supersede": "Supersede with new decision",
+    "editTypo": "Fix typo"
   },
   "withdraw": {
     "title": "Withdraw decision",
@@ -132,5 +143,46 @@
     "unlinkAria": "Unlink {{title}}",
     "unlinkTitle": "Unlink decision",
     "unlinkMessage": "Unlink '{{title}}'? The decision itself stays."
+  },
+  "chain": {
+    "title": "Supersede chain",
+    "viewing": "viewing",
+    "current": "current",
+    "showAll": "Show whole chain →",
+    "modalTitle_one": "Supersede chain — {{count}} decision",
+    "modalTitle_other": "Supersede chain — {{count}} decisions, changed {{changes}} times",
+    "span": "First decided {{from}} → now {{to}}",
+    "replaced": " #{{from}} → replaced by #{{to}}",
+    "why": "Why it changed",
+    "noWhy": "(no background written)",
+    "decider": "Decided by {{name}}",
+    "consulted": "consulted {{names}}",
+    "hint": "“Why it changed” is the first line of the new decision's background. Click a card to open it."
+  },
+  "supersede": {
+    "title": "Supersede with a new decision",
+    "notice": "Superseding #{{id}} “{{title}}”. Accepting the new decision marks #{{id}} as superseded; saving it as proposed keeps #{{id}} accepted for now. Type, impact and links come from the previous decision — write only what changed. The first line of the background becomes “why it changed” in the chain."
+  },
+  "promote": {
+    "toDecision": "To decision",
+    "title": "Promote to decision",
+    "notice": "Prefilled from the meeting “{{topic}}” on {{date}} (source, decided date, consulted).",
+    "done": "Promoted to decision #{{id}}",
+    "bulkDone_one": "Created {{count}} decision",
+    "bulkDone_other": "Created {{count}} decisions",
+    "pick": "Select several",
+    "pickDone": "Done",
+    "pickAria": "Select: {{text}}",
+    "picked_one": "{{count}} selected",
+    "picked_other": "{{count}} selected",
+    "bulkBtn_one": "Promote {{count}}",
+    "bulkBtn_other": "Promote {{count}}",
+    "bulkTitle_one": "Promote to decision · {{count}}",
+    "bulkTitle_other": "Promote to decisions · {{count}}",
+    "bulkHint": "Set deciders and links on each decision afterwards",
+    "common": "Shared",
+    "commonValue": "{{date}} · {{topic}} · {{count}} consulted",
+    "badge": "Decision #{{id}} · {{status}}",
+    "goto": "Open in decision log"
   }
 }

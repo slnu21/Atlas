@@ -63,22 +63,40 @@ internal static class MeetingCommands
     private static Command BuildPromote(IServiceProvider services)
     {
         var idOpt = new Option<int>("--id", "회의록 ID") { IsRequired = true };
-        var actionOpt = new Option<string>("--action", "ActionItem id(uuid)") { IsRequired = true };
-        var toOpt = new Option<string>("--to", "issue | wbs") { IsRequired = true };
-        var c = new Command("promote", "회의록 ActionItem 을 Issue/WBS 로 승격 (담당자 이름 매칭·마감일 파싱). 이미 승격됐으면 거부")
-        { idOpt, actionOpt, toOpt };
+        var actionOpt = new Option<string?>("--action", "ActionItem id(uuid) — --to issue|wbs 일 때");
+        var indexOpt = new Option<int?>("--index", "결정 사항 위치(0부터, meeting get 의 decisions 순서) — --to decision 일 때");
+        var toOpt = new Option<string>("--to", "issue | wbs | decision") { IsRequired = true };
+        var titleOpt = new Option<string?>("--title", "decision: 제목 (비우면 문장 첫 줄)");
+        var typeOpt = new Option<DecisionType?>("--type", "decision: Schedule|Scope|Technical|Resource|Cost|Baseline|Other (기본 Other)");
+        var statusOpt = new Option<DecisionStatus?>("--status", "decision: Proposed|Accepted(기본)");
+        var c = new Command("promote", "회의록 ActionItem → Issue/WBS (담당자 매칭·마감일 파싱), 결정 사항 → 결정 기록(출처·결정일·협의자 자동). 이미 승격됐으면 거부")
+        { idOpt, actionOpt, indexOpt, toOpt, titleOpt, typeOpt, statusOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
             var svc = services.GetRequiredService<ActionItemPromotionService>();
             var id = pr.GetValueForOption(idOpt);
-            var action = pr.GetValueForOption(actionOpt)!;
+            var action = pr.GetValueForOption(actionOpt) ?? "";
             var to = (pr.GetValueForOption(toOpt) ?? "").Trim().ToLowerInvariant();
+            if (to == "decision")
+            {
+                if (pr.GetValueForOption(indexOpt) is not int index) { ctx.ExitCode = CliJson.WriteError("bad_arg", "--to decision 은 --index 가 필요합니다"); return; }
+                try
+                {
+                    var dto = await services.GetRequiredService<DecisionService>().PromoteFromMeetingAsync(id,
+                        new PromoteMeetingDecisionDto(index, pr.GetValueForOption(titleOpt), pr.GetValueForOption(typeOpt), pr.GetValueForOption(statusOpt)));
+                    if (dto is null) ctx.ExitCode = CliJson.WriteError("not_found", $"Meeting {id} 없음");
+                    else CliJson.WriteSuccess(dto);
+                }
+                catch (DecisionValidationException ex) { ctx.ExitCode = CliJson.WriteError("invalid", ex.Message); }
+                return;
+            }
+            if (action.Length == 0) { ctx.ExitCode = CliJson.WriteError("bad_arg", "--to issue|wbs 는 --action 이 필요합니다"); return; }
             try
             {
                 if (to == "issue") CliJson.WriteSuccess(await svc.PromoteToIssueAsync(id, action));
                 else if (to == "wbs") CliJson.WriteSuccess(await svc.PromoteToWbsAsync(id, action));
-                else ctx.ExitCode = CliJson.WriteError("bad_arg", "--to 는 issue 또는 wbs");
+                else ctx.ExitCode = CliJson.WriteError("bad_arg", "--to 는 issue · wbs · decision");
             }
             catch (ActionItemNotFoundException ex) { ctx.ExitCode = CliJson.WriteError("not_found", ex.Message); }
             catch (ActionItemAlreadyPromotedException ex) { ctx.ExitCode = CliJson.WriteError("already_promoted", ex.Message); }

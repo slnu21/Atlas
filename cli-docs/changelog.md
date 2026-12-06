@@ -36,6 +36,9 @@ atlas-cli changelog create --project N --date YYYY-MM-DD
    --source-issue N --source-wbs N]
 atlas-cli changelog update --id N [...]
 atlas-cli changelog delete --id N
+atlas-cli changelog to-worklog --project N --ids 12,15 [--keep]   # 작업 기록성 변경이력 → 그날 업무일지 '한 일'
 ```
+
+> `to-worklog`: 요약 줄에서 `feat:`·`fix(scope):` 머리말을 떼고 출처 작업·이슈를 괄호로 붙여 그날(주말이면 금요일) 업무일지 '한 일'에 넣는다. 등록 때 남은 `- [방향 전환] …` 줄은 바꿔치기, 같은 줄이 있으면 건너뜀. 기본으로 원본을 **삭제**(`--keep` 이면 남김). 결과: `moved`·`skipped`(없음·다른 프로젝트·옮길 내용 없음)·`dates`. 방향 전환이었던 기록은 화면(변경이력 › 정리하기)에서 결정으로 복사한다.
 
 > impact 기본 Low(방향 전환이면 보통 Medium 이상). `--source-issue`/`--source-wbs` 로 어떤 이슈/작업이 이 변경의 원인인지 추적(원본 삭제돼도 changelog 본체는 보존, 출처만 비워짐).

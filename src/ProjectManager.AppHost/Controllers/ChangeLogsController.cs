@@ -37,6 +37,11 @@ public class ChangeLogsController(ChangeLogService svc) : ControllerBase
         await svc.DeleteAsync(id) ? NoContent() : NotFound();
 
     // 즐겨찾기(별표) 토글 — 목록 최상단 고정.
+    // 정리하기 — 변경이력 여러 건을 그날 업무일지 '한 일'로 옮긴다(기본: 원본 삭제).
+    [HttpPost("to-worklog")]
+    public async Task<IActionResult> ToWorkLog(int projectId, [FromBody] ChangeLogToWorkLogDto dto) =>
+        Ok(await svc.MoveToWorkLogAsync(projectId, dto));
+
     [HttpPatch("{id:int}/favorite")]
     public async Task<IActionResult> SetFavorite(int projectId, int id, [FromBody] SetFavoriteDto dto) =>
         await svc.SetFavoriteAsync(id, dto.Favorite) ? NoContent() : NotFound();

@@ -26,6 +26,7 @@ import { useCurrentProject } from '../hooks/useCurrentProject';
 import { findItemName } from '../utils/wbsHelpers';
 import { markdownEditHandlers } from '../utils/markdownTextarea';
 import type { ChangeLog, ImpactLevel, Meeting, Issue, WbsItem } from '../types';
+import { ChangeLogTriage } from './changelogs/ChangeLogTriage';
 
 const impactColor: Record<ImpactLevel, string> = {
   Low: '#34d399',
@@ -480,6 +481,8 @@ export function ChangeLogsPage() {
   const [error, setError] = useState<unknown>(null);
   // 목록 인라인 펼치기 — 단일 확장 id (회의록 패턴).
   const [expanded, setExpanded] = useState<number | null>(null);
+  // 정리하기(#7 2단계) — 목록 대신 분류 표. 기록 0건이면 의미가 없어 목록만.
+  const [mode, setMode] = useState<'list' | 'triage'>('list');
 
   // 위 lazy init 으로 소비한 쿼리는 URL 에서 제거 (시각적 위생). 외부 시스템(URL) 동기화이므로 effect OK.
   useEffect(() => {
@@ -589,9 +592,26 @@ export function ChangeLogsPage() {
         breadcrumb={project?.name}
         title={t('changelog:title')}
         actions={
-          <Button variant="primary" onClick={() => setShowForm(true)} leadingIcon={<Plus size={16} />}>
-            {t('changelog:newBtn')}
-          </Button>
+          <>
+            {logs.length > 0 && (
+              <div className="flex rounded-lg border border-default bg-surface-2 p-0.5" role="group" aria-label={t('changelog:triage.modeAria')}>
+                {(['list', 'triage'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setMode(k)}
+                    aria-pressed={mode === k}
+                    className={`px-3 py-1 rounded-md text-xs whitespace-nowrap transition-colors ${mode === k ? 'bg-surface text-primary font-semibold shadow-sm' : 'text-secondary hover:text-primary'}`}
+                  >
+                    {t(`changelog:triage.mode.${k}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <Button variant="primary" onClick={() => setShowForm(true)} leadingIcon={<Plus size={16} />}>
+              {t('changelog:newBtn')}
+            </Button>
+          </>
         }
       />
       {/* 무엇을 쓰는 곳인지 — 작업 완료 기록이 쌓여 커밋 로그처럼 되던 것을 막는다(GitHub #5). */}
@@ -612,14 +632,14 @@ export function ChangeLogsPage() {
         </Card>
       )}
 
-      {!loading && !error && logs.length > 0 && (
+      {mode === 'list' && !loading && !error && logs.length > 0 && (
         <Card padding="normal">
           <p className="text-xs text-muted mb-2">{t('changelog:chart.caption')}</p>
           <ImpactBarChart logs={logs} />
         </Card>
       )}
 
-      {!loading && !error && logs.length > 0 && (
+      {mode === 'list' && !loading && !error && logs.length > 0 && (
         <FilterBar>
           <Input
             type="search"
@@ -681,7 +701,11 @@ export function ChangeLogsPage() {
         </FilterBar>
       )}
 
-      {!loading && !error && (
+      {mode === 'triage' && !loading && !error && logs.length > 0 && (
+        <ChangeLogTriage pid={pid} logs={logs} onChanged={refreshLogs} />
+      )}
+
+      {(mode === 'list' || logs.length === 0) && !loading && !error && (
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <EmptyState

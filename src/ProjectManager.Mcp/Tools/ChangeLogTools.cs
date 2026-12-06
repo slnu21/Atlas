@@ -84,6 +84,16 @@ public static class ChangeLogTools
         return McpJson.Serialize(updated);
     }
 
+    [McpServerTool(Name = "atlas_changelog_to_worklog", Destructive = true, OpenWorld = false),
+     Description("작업 기록처럼 쓰인 변경이력을 그날 업무일지 '한 일'로 옮긴다 — feat:/fix: 머리말은 떼고 출처 작업·이슈를 괄호로. " +
+                 "등록 때 남은 '[방향 전환] …' 줄은 바꿔치기. 기본으로 원본 변경이력을 삭제(keepOriginals=true 면 남김).")]
+    public static async Task<string> ToWorkLog(
+        ChangeLogService svc,
+        [Description("프로젝트 ID")] int projectId,
+        [Description("옮길 변경이력 ID 목록")] int[] ids,
+        [Description("원본을 남길지 (기본 false = 삭제)")] bool keepOriginals = false) =>
+        McpJson.Serialize(await svc.MoveToWorkLogAsync(projectId, new ChangeLogToWorkLogDto(ids, !keepOriginals)));
+
     [McpServerTool(Name = "atlas_changelog_delete", Destructive = true, OpenWorld = false), Description("변경이력 삭제")]
     public static async Task<string> Delete(ChangeLogService svc, int id)
     {

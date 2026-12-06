@@ -17,7 +17,12 @@
     "Superseded": "대체됨",
     "Withdrawn": "철회"
   },
-  "impact": { "Low": "낮음", "Medium": "보통", "High": "높음", "Critical": "치명" },
+  "impact": {
+    "Low": "낮음",
+    "Medium": "보통",
+    "High": "높음",
+    "Critical": "치명"
+  },
   "filter": {
     "search": "제목·내용 검색",
     "live": "유효한 것",
@@ -63,7 +68,13 @@
     "edited": "수정 {{date}}",
     "noLinks": "연결 없음",
     "goTo": "{{title}}(으)로 이동",
-    "proposing": "— (제안 중)"
+    "proposing": "— (제안 중)",
+    "previous": "이전 결정",
+    "supersededTitle": "이 결정은 대체되었습니다.",
+    "supersededLatest": "{{date}} #{{id}} 「{{title}}」로 바뀌었어요.",
+    "goLatest": "최신 결정 보기",
+    "supersede": "새 결정으로 대체",
+    "editTypo": "고치기(오타)"
   },
   "withdraw": {
     "title": "결정 철회",
@@ -130,5 +141,41 @@
     "unlinkAria": "{{title}} 연결 해제",
     "unlinkTitle": "결정 연결 해제",
     "unlinkMessage": "'{{title}}' 결정과의 연결을 해제합니다. 결정 자체는 남습니다."
+  },
+  "chain": {
+    "title": "대체 사슬",
+    "viewing": "지금 보는 결정",
+    "current": "현재",
+    "showAll": "사슬 전체 보기 →",
+    "modalTitle": "대체 사슬 — 결정 {{count}}개, {{changes}}번 바뀜",
+    "span": "{{from}} 처음 결정 → {{to}} 지금",
+    "replaced": " #{{from}} → #{{to}} 로 대체",
+    "why": "왜 바뀌었나",
+    "noWhy": "(배경을 적지 않음)",
+    "decider": "결정 {{name}}",
+    "consulted": "협의 {{names}}",
+    "hint": "'왜 바뀌었나'는 새 결정의 배경 첫 줄입니다. 카드를 누르면 그 결정으로 이동합니다."
+  },
+  "supersede": {
+    "title": "새 결정으로 대체",
+    "notice": "#{{id}} 「{{title}}」을(를) 대체합니다. 새 결정을 확정하면 #{{id}}는 자동으로 '대체됨'이 되고, 제안으로 저장하면 #{{id}}는 확정 그대로 남습니다. 유형·영향·연결은 이전 결정에서 가져왔고, 본문은 바뀐 내용만 쓰세요 — 배경 첫 줄이 사슬 보기의 '왜 바뀌었나'가 됩니다."
+  },
+  "promote": {
+    "toDecision": "결정 기록으로",
+    "title": "결정 기록으로 승격",
+    "notice": "{{date}} 「{{topic}}」 회의에서 가져온 값(출처·결정일·협의자)을 미리 채웠습니다.",
+    "done": "결정 #{{id}} 으로 승격했습니다",
+    "bulkDone": "결정 기록 {{count}}건을 만들었습니다",
+    "pick": "여러 건 선택",
+    "pickDone": "선택 끝",
+    "pickAria": "선택: {{text}}",
+    "picked": "{{count}}건 선택",
+    "bulkBtn": "{{count}}건 승격",
+    "bulkTitle": "결정 기록으로 승격 · {{count}}건",
+    "bulkHint": "결정자·연결은 만든 뒤 각 결정에서",
+    "common": "공통",
+    "commonValue": "{{date}} · {{topic}} · 협의 {{count}}명",
+    "badge": "결정 #{{id}} · {{status}}",
+    "goto": "결정 기록에서 보기"
   }
 }

@@ -27,3 +27,9 @@ public record UpdateChangeLogDto(
 public record ChangeLogSourceCountsDto(
     IReadOnlyDictionary<int, int> ByIssueId,
     IReadOnlyDictionary<int, int> ByWbsItemId);
+
+// 변경이력 정리(#7 2단계) — 작업 기록처럼 쌓인 변경이력을 그날 업무일지 '한 일'로 옮긴다.
+public record ChangeLogToWorkLogDto(IReadOnlyList<int> Ids, bool DeleteOriginals = true);
+
+/// <summary>Moved = 옮긴 변경이력 ID, Skipped = 없거나 다른 프로젝트·옮길 내용이 없는 ID, Dates = 줄이 들어간 업무일지 날짜.</summary>
+public record ChangeLogToWorkLogResultDto(IReadOnlyList<int> Moved, IReadOnlyList<int> Skipped, IReadOnlyList<DateTime> Dates, bool DeletedOriginals);

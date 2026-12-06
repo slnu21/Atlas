@@ -22,6 +22,7 @@ const TYPE_COLOR: Record<SearchEntityType, string> = {
   ChangeLog:   '#fbbf24',
   DevInfoItem: '#34d399',
   WorkLog:     '#60a5fa',
+  Decision:    '#f472b6',
 };
 
 function urlFor(hit: SearchHit): string {
@@ -32,6 +33,7 @@ function urlFor(hit: SearchHit): string {
     case 'Meeting':     return `/projects/${hit.projectId}/meetings?highlight=${hit.id}`;
     case 'ChangeLog':   return `/projects/${hit.projectId}/changelogs?highlight=${hit.id}`;
     case 'DevInfoItem': return `/projects/${hit.projectId}/devinfo?highlight=${hit.id}`;
+    case 'Decision':    return `/projects/${hit.projectId}/decisions?highlight=${hit.id}`;
     case 'WorkLog': {
       // 백엔드 WorkLog 색인 title 은 "yyyy-MM-dd 업무일지". highlight 의 <mark> 를 제거하고 날짜 추출.
       const plain = hit.title.replace(/<\/?mark>/g, '');

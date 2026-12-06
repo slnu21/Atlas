@@ -50,6 +50,13 @@ internal static class CliOptions
     }
 
     // 다중값 정수 옵션(ID 목록). `--wbs 3 --wbs 5` · `--wbs 3,5` 모두 허용. 숫자가 아니면 파싱 오류.
+    /// <summary>
+    /// 목록 옵션을 실제로 줬을 때만 값, 안 줬으면 null(= 그대로 두기·이어받기). IntList 는 생략해도 빈 배열을 돌려주므로
+    /// GetValueForOption 을 그대로 쓰면 '목록 전체 교체' 계열 update 가 연결을 전부 지운다.
+    /// </summary>
+    public static int[]? GivenList(ParseResult pr, Option<int[]?> opt) =>
+        pr.FindResultFor(opt) is null ? null : pr.GetValueForOption(opt) ?? [];
+
     public static Option<int[]?> IntList(string name, string description)
     {
         var opt = new Option<int[]?>(

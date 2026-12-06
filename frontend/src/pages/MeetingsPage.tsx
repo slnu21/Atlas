@@ -29,6 +29,7 @@ import { useHighlightFromQuery } from '../hooks/useHighlightFromQuery';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { useCurrentProject } from '../hooks/useCurrentProject';
 import type { Meeting, MeetingCategory, Resource } from '../types';
+import { MeetingDecisionList } from '../components/decisions/MeetingDecisionList';
 
 // 논의내용 상단에 삽입하는 'AI 요약' 블록. 재요약 시 기존 블록을 걷어내고 새로 prepend (중복 방지).
 const AI_SUMMARY_HEADER = '## 🤖 AI 요약';
@@ -584,14 +585,7 @@ function MeetingDetail({ meeting, projectId, onChange }: {
   return (
     <div className="mt-4 pt-4 border-t border-default space-y-4">
       {/* 1. 주요 결정사항 */}
-      {decisions.length > 0 && (
-        <div>
-          <p className="text-xs text-muted font-medium mb-1">{t('meetings:detail.decisions')}</p>
-          <ul className="text-sm text-secondary list-disc pl-5 space-y-0.5">
-            {decisions.map((d, i) => <li key={i}>{d}</li>)}
-          </ul>
-        </div>
-      )}
+      {decisions.length > 0 && <MeetingDecisionList meeting={meeting} projectId={projectId} decisions={decisions} />}
       {!decisions.length && hasLegacyText(meeting.decisions) && (
         <div>
           <p className="text-xs text-muted font-medium mb-1">{t('meetings:detail.decisions')}</p>
