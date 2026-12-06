@@ -43,12 +43,24 @@ export function PortfolioCard({ data, loading, className = '' }: Props) {
                   <td className="py-2 text-primary truncate max-w-[10rem]">{r.category || t('monitoring:portfolio.uncategorized')}</td>
                   <td className="text-right text-secondary px-2">{r.projectCount}</td>
                   <td className="px-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 h-1.5 bg-surface-3 rounded overflow-hidden">
-                        <div className="h-full bg-accent rounded" style={{ width: `${r.wbsProgressPercent}%` }} />
-                      </div>
-                      <span className="text-xs text-muted w-9 text-right shrink-0">{r.wbsProgressPercent}%</span>
-                    </div>
+                    {/* 진척은 일정형만(#6-5). 전부 상시형이면 진척 대신 이번 주 처리·열린 일. */}
+                    {(r.ongoingCount ?? 0) > 0 && r.ongoingCount === r.projectCount ? (
+                      <span className="text-xs text-on-info">
+                        {t('monitoring:portfolio.ongoingOnly', { done: r.ongoingThisWeek ?? 0, open: r.ongoingOpen ?? 0 })}
+                      </span>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-1.5 bg-surface-3 rounded overflow-hidden">
+                            <div className="h-full bg-accent rounded" style={{ width: `${r.wbsProgressPercent}%` }} />
+                          </div>
+                          <span className="text-xs text-muted w-9 text-right shrink-0">{r.wbsProgressPercent}%</span>
+                        </div>
+                        {(r.ongoingCount ?? 0) > 0 && (
+                          <span className="block text-[10px] text-muted">{t('monitoring:portfolio.ongoingExcluded', { count: r.ongoingCount })}</span>
+                        )}
+                      </>
+                    )}
                   </td>
                   <td className="text-right text-secondary px-2">{r.openIssues}</td>
                   <td className="text-right text-secondary px-2">{r.demandHours > 0 ? `${r.demandHours}h` : '—'}</td>

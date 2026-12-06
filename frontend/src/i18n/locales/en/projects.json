@@ -37,7 +37,10 @@
     "gitValid": "Valid git repository. View it under Change log → Git history.",
     "gitHint": "View this repository's commit graph under Change log → Git history.",
     "goal": "Goal",
-    "description": "Description"
+    "description": "Description",
+    "kind": "Type",
+    "kindHint": "Switching keeps every task and issue — only the metrics shown change.",
+    "endDateOptional": "Planned end (optional for ongoing)"
   },
   "delete": {
     "title": "Delete project",
@@ -94,5 +97,15 @@
     "recent": "Recently viewed",
     "recentEmpty": "Nothing recent",
     "more": "+{{count}} more"
+  },
+  "kind": {
+    "Scheduled": "Scheduled",
+    "ScheduledDesc": "Work with a start and an end. Tracked by progress, delays and D-day.",
+    "Ongoing": "Ongoing",
+    "OngoingDesc": "Work that keeps coming (operations, requests, maintenance). Tracked by weekly throughput.",
+    "badge": "Ongoing",
+    "thisWeek": "{{count}} done this week",
+    "open": "{{count}} open",
+    "sparkLabel": "Items done per week, recent weeks: {{values}}"
   }
 }

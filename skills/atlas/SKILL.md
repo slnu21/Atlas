@@ -85,7 +85,7 @@ WBS 항목은 `kind` 를 갖는다. **구조(자식 유무)와 별개 축**이�
 ## 명령 인덱스 (정확한 플래그는 `atlas-cli <verb> <action> --help`)
 
 ```
-project  list|get|create|update|delete
+project  list|get|create|update|delete|open-work|close-open-work|throughput   # --kind Scheduled|Ongoing (상시형 = 주별 처리 건수)
 issue    list|get|create|update|delete|wbs-links
 wbs      list|get|create|update|move|delete|context|devinfo-links|issue-links|link-devinfo|unlink-devinfo|link-issue|unlink-issue
 wbs      link-dep|unlink-dep|deps|critical-path|reschedule|assign|assignments|baseline|backfill-assignments  # 의존성·CPM·자동일정·배정·기준선

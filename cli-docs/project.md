@@ -12,6 +12,7 @@ atlas-cli project list
   [--start-from/-to YYYY-MM-DD] [--end-from/-to YYYY-MM-DD]
   [--category "..."]                                        # 구분 부분일치(과제·내부·사업 등)
   [--keyword "..."]                                         # 이름·설명·목표 부분일치
+  [--kind Scheduled|Ongoing]                                # 유형: 일정형 / 상시형
   [--count|--limit N|--brief|--fields a,b,c]
 ```
 
@@ -21,7 +22,7 @@ atlas-cli project list --open --brief
 atlas-cli project list --active-on today --fields id,name,status
 atlas-cli project list --category 사업 --count
 ```
-`--brief` 필드: `id, name, status, category, startDate, endDate`.
+`--brief` 필드: `id, name, status, kind, category, startDate, endDate`.
 
 ## get / create / update / delete
 
@@ -33,10 +34,25 @@ atlas-cli project create --name "..."
    --start YYYY-MM-DD --end YYYY-MM-DD --budget DEC
    --participants "..." --deliverables "..." --links "..."
    --git "C:\path\to\repo"      # 레거시 깃 경로(현재는 업무 정보 GitRepo 타입 권장 — devinfo.md)
-   --completed YYYY-MM-DD]
-atlas-cli project update --id N [...]    # 부분 갱신
+   --completed YYYY-MM-DD
+   --kind Scheduled|Ongoing]    # 기본 Scheduled(일정형)
+atlas-cli project update --id N [...]    # 부분 갱신 (--kind 생략 시 유형 유지)
 atlas-cli project delete --id N
 ```
+
+## 유형 — 일정형 / 상시형 · throughput
+
+`kind` = `Scheduled`(일정형, 기본) | `Ongoing`(상시형 — 운영·요청·유지보수처럼 끝없이 들어오는 일).
+
+- **일정형**: 진척률·지연·D-day·번업으로 본다(지금까지와 같음).
+- **상시형**: 진척률·번업·소진 예측·회고 비교에서 빠지고, **주별 처리 건수**(완료 작업 + 해결 이슈)와 **열린 일**(미완 작업 + 미해결 이슈)로 본다. 작업별 마감 임박·초과 알림, 업무일지, 내 작업은 그대로. 종료일은 선택. 멈춤 = 열린 일이 있는데 4주 연속 처리 0.
+- 유형을 바꿔도 작업·이슈 데이터는 그대로이고 보여 주는 지표만 달라진다. 기존 '유지보수' 상태(일정형이 끝난 뒤 단계)와는 별개.
+
+```
+atlas-cli project throughput [--id N]    # 생략 시 모든 상시형
+```
+결과: `thisWeek`(작업 `thisWeekTasks` + 이슈 `thisWeekIssues`) · `weekly`(최근 8주, 오래된 주 → 이번 주) · `weeklyAverage`(이번 주 뺀 평균) · `open` · `openDelta`(이번 주 시작 대비) · `agedOpen`(30일 넘게 열린 일) · `stalled` · `lastDone`. 주는 월요일 시작.
+상시형이면 `plan context` 결과에도 `throughput` 이 붙는다.
 
 ## 완료 전환과 남은 작업 — open-work / close-open-work / update --open-work
 

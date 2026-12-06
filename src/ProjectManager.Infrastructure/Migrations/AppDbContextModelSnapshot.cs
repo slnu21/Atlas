@@ -661,6 +661,13 @@ namespace ProjectManager.Infrastructure.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Scheduled");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)

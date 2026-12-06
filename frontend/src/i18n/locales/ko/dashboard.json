@@ -47,5 +47,14 @@
     "activity": "활동 기록 없음"
   },
   "assignee": "담당: {{name}}",
-  "emptyEntry": "_(빈 항목)_"
+  "emptyEntry": "_(빈 항목)_",
+  "ongoing": {
+    "thisWeek": "이번 주 처리",
+    "split": "작업 {{tasks}} · 이슈 {{issues}}",
+    "recent": "최근 {{weeks}}주",
+    "average": "주 평균 {{value}}",
+    "open": "열린 일",
+    "delta": "이번 주 {{delta}}",
+    "aged": "30일 넘게 열린 일 {{count}}"
+  }
 }

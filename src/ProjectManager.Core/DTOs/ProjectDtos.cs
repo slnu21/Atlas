@@ -8,14 +8,14 @@ public record ProjectDto(
     DateTime? StartDate, DateTime? EndDate, decimal? Budget,
     string Participants, string Deliverables, string RelatedLinks,
     string FolderPath, string GitRepoPath, DateTime CreatedAt, DateTime UpdatedAt,
-    DateTime? CompletedDate = null);
+    DateTime? CompletedDate = null, ProjectKind Kind = ProjectKind.Scheduled);
 
 public record CreateProjectDto(
     string Name, string Category, string Description, string Goal,
     ProjectStatus Status,
     DateTime? StartDate, DateTime? EndDate, decimal? Budget,
     string Participants, string Deliverables, string RelatedLinks,
-    string? GitRepoPath = null, DateTime? CompletedDate = null);
+    string? GitRepoPath = null, DateTime? CompletedDate = null, ProjectKind Kind = ProjectKind.Scheduled);
 
 public record UpdateProjectDto(
     string Name, string Category, string Description, string Goal,
@@ -24,7 +24,9 @@ public record UpdateProjectDto(
     string Participants, string Deliverables, string RelatedLinks,
     string? GitRepoPath = null, DateTime? CompletedDate = null,
     // 완료(Done)로 바꿀 때 남은 미완 작업 처리. 미완 작업이 있는데 null 이면 거절(409 / open_work).
-    OpenWorkAction? OpenWork = null);
+    OpenWorkAction? OpenWork = null,
+    // null = 바꾸지 않음(옛 클라이언트·CLI 호환).
+    ProjectKind? Kind = null);
 
 // 프로젝트의 미완 WBS 작업 요약 — 완료 전환 전 확인용. Items 는 앞쪽 최대 10건(마감일 순).
 public record OpenWorkSummaryDto(int Count, IReadOnlyList<OpenWorkItemDto> Items);

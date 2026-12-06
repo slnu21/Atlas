@@ -17,6 +17,15 @@ public class ProjectsController(ProjectService svc) : ControllerBase
     public async Task<IActionResult> GetById(int id) =>
         await svc.GetByIdAsync(id) is { } dto ? Ok(dto) : NotFound();
 
+    // 상시형 프로젝트(#6-5) 주별 처리 건수 — 전체 상시형 목록 / 한 프로젝트.
+    [HttpGet("throughput")]
+    public async Task<IActionResult> GetThroughput([FromServices] ThroughputService throughput) =>
+        Ok(await throughput.GetAsync());
+
+    [HttpGet("{id:int}/throughput")]
+    public async Task<IActionResult> GetProjectThroughput(int id, [FromServices] ThroughputService throughput) =>
+        await throughput.GetForProjectAsync(id) is { } dto ? Ok(dto) : NotFound();
+
     [HttpGet("{id:int}/dashboard")]
     public async Task<IActionResult> GetDashboard(int id) =>
         await svc.GetDashboardAsync(id) is { } dto ? Ok(dto) : NotFound();

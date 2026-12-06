@@ -248,7 +248,9 @@
     "demand": "Demand",
     "atRisk": "At risk",
     "uncategorized": "Uncategorized",
-    "empty": "No projects"
+    "empty": "No projects",
+    "ongoingOnly": "{{done}} done this week · {{open}} open",
+    "ongoingExcluded": "{{count}} ongoing excluded"
   },
   "attention": {
     "title": "Attention — what needs you now",
@@ -344,5 +346,12 @@
     "deptDesc": "Shows how much unfinished work is concentrated per department. Appears when departments are set on resources.",
     "deptEmpty": "No department info — appears when set on resources",
     "deptTooltip": "{{dept}}<br/>{{open}} open · {{people}} people"
+  },
+  "ongoing": {
+    "title": "Ongoing work",
+    "desc": "Ongoing projects · items done per week, last 8 weeks",
+    "openLine": "{{open}} open",
+    "stalled": "nothing done for 4 weeks",
+    "thisWeek": "this week"
   }
 }

@@ -23,6 +23,7 @@ public static class ProjectTools
         [Description("종료일 <= YYYY-MM-DD (해당일 포함)")] DateTime? endTo = null,
         [Description("구분 부분일치")] string? category = null,
         [Description("이름·설명·목표 부분일치")] string? keyword = null,
+        [Description("유형 Scheduled(일정형)|Ongoing(상시형)")] ProjectKind? kind = null,
         [Description("개수만 반환")] bool count = false,
         [Description("최대 N 건")] int? limit = null,
         [Description("축약 필드만")] bool brief = false,
@@ -33,7 +34,7 @@ public static class ProjectTools
         var filter = new ProjectListFilter(
             Statuses: statusFilter, ActiveOn: activeOn,
             StartFrom: startFrom, StartTo: startTo, EndFrom: endFrom, EndTo: endTo,
-            Category: category, Keyword: keyword);
+            Category: category, Keyword: keyword, Kind: kind);
         var list = await svc.GetAllAsync(filter);
         return McpJson.SerializeList(list, McpJson.View(count, limit, brief, fields, BriefPresets.Project));
     }
@@ -62,7 +63,8 @@ public static class ProjectTools
         [Description("산출물")] string? deliverables = null,
         [Description("관련 링크 (줄바꿈 구분)")] string? relatedLinks = null,
         [Description("git 저장소 경로 (git 이력 보기용, 절대 경로). 열람은 데스크톱 앱 전용.")] string? gitRepoPath = null,
-        [Description("완료일(실적) YYYY-MM-DD — 생략 시 Done 이면 오늘 자동")] DateTime? completedDate = null) =>
+        [Description("완료일(실적) YYYY-MM-DD — 생략 시 Done 이면 오늘 자동")] DateTime? completedDate = null,
+        [Description("유형 Scheduled(일정형, 진척률·지연·D-day, 기본)|Ongoing(상시형 — 운영·요청처럼 끝없는 일, 주별 처리 건수로 봄)")] ProjectKind? kind = null) =>
         McpJson.Serialize(await svc.CreateAsync(new CreateProjectDto(
             Name: name,
             Category: category ?? string.Empty,
@@ -76,7 +78,8 @@ public static class ProjectTools
             Deliverables: deliverables ?? string.Empty,
             RelatedLinks: relatedLinks ?? string.Empty,
             GitRepoPath: gitRepoPath,
-            CompletedDate: completedDate)));
+            CompletedDate: completedDate,
+            Kind: kind ?? ProjectKind.Scheduled)));
 
     [McpServerTool(Name = "atlas_project_update", Destructive = false, Idempotent = true, OpenWorld = false),
      Description("프로젝트 부분 갱신 — null 인 필드는 기존 값 유지")]
@@ -90,7 +93,8 @@ public static class ProjectTools
         [Description("git 저장소 경로 (미지정 시 기존 값 유지)")] string? gitRepoPath = null,
         [Description("완료일(실적) YYYY-MM-DD — Done 전환 시 자동, 직접 보정 가능")] DateTime? completedDate = null,
         [Description("Done 전환 시 남은 미완 작업 처리: Keep(그대로)|Complete(일괄 완료)|Suspend(일괄 중단). 미완 작업이 있는데 생략하면 오류 — 먼저 atlas_project_open_work 로 확인하고 사용자에게 물을 것")]
-        OpenWorkAction? openWork = null)
+        OpenWorkAction? openWork = null,
+        [Description("유형 Scheduled(일정형)|Ongoing(상시형). 미지정 시 유지")] ProjectKind? kind = null)
     {
         var existing = await svc.GetByIdAsync(id)
             ?? throw new InvalidOperationException($"Project {id} 없음");
@@ -108,7 +112,17 @@ public static class ProjectTools
             RelatedLinks: relatedLinks ?? existing.RelatedLinks,
             GitRepoPath: gitRepoPath ?? existing.GitRepoPath,
             CompletedDate: completedDate ?? existing.CompletedDate,
-            OpenWork: openWork)));
+            OpenWork: openWork,
+            Kind: kind)));
+    }
+
+    [McpServerTool(Name = "atlas_project_throughput", ReadOnly = true, Idempotent = true, OpenWorld = false),
+     Description("상시형 프로젝트 주별 처리 건수 — 이번 주 처리(작업·이슈)·최근 8주(오래된→이번 주)·주 평균·열린 일·30일 넘게 열린 일·멈춤(4주 처리 0). id 생략 시 모든 상시형")]
+    public static async Task<string> Throughput(ThroughputService svc, int? id = null)
+    {
+        if (id is int pid)
+            return McpJson.Serialize(await svc.GetForProjectAsync(pid) ?? throw new InvalidOperationException($"Project {pid} 없음"));
+        return McpJson.Serialize(await svc.GetAsync());
     }
 
     [McpServerTool(Name = "atlas_project_open_work", ReadOnly = true, Idempotent = true, OpenWorld = false),

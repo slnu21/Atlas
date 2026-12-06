@@ -27,6 +27,8 @@ import { OverviewKpiCard } from './monitoring/OverviewKpiCard';
 import { PeopleTab } from './monitoring/PeopleTab';
 import { AttentionFeedCard } from './monitoring/AttentionFeedCard';
 import { PortfolioCard } from './monitoring/PortfolioCard';
+import { OngoingWorkCard } from './monitoring/OngoingWorkCard';
+import { projectsApi } from '../api/projects';
 import { TrendsTab } from './monitoring/TrendsTab';
 import { WeeklyReviewCard } from './monitoring/WeeklyReviewCard';
 import { WeeklySection, OpenIssuesSection } from './monitoring/WeeklySection';
@@ -44,6 +46,7 @@ import type {
   CapacityHeatmap,
   AttentionFeed,
   PortfolioRollup,
+  ProjectThroughput,
   StaleProject,
   TodayWbs, WeeklyReview, WeeklyWorkLog,
   WorkloadOverview,
@@ -147,6 +150,7 @@ export function MonitoringPage() {
   const [attention, setAttention] = useState<AttentionFeed | null>(null);
   const [portfolio, setPortfolio] = useState<PortfolioRollup | null>(null);
   const [stale, setStale] = useState<StaleProject[]>([]);
+  const [ongoing, setOngoing] = useState<ProjectThroughput[]>([]);
   const [agingWip, setAgingWip] = useState<AgingWipItem[]>([]);
   const [workload, setWorkload] = useState<WorkloadOverview | null>(null);
   const [categories, setCategories] = useState<CategoryCount[]>([]);
@@ -189,8 +193,9 @@ export function MonitoringPage() {
       monitoringApi.getCategoryBreakdown(),
       monitoringApi.getAttention(),
       monitoringApi.getPortfolio(),
+      projectsApi.throughput().catch(() => [] as ProjectThroughput[]),
     ])
-      .then(([today, thisW, lastW, ch, hm, abp, oi, nwp, rk, st, aw, wl, cat, att, pf]) => {
+      .then(([today, thisW, lastW, ch, hm, abp, oi, nwp, rk, st, aw, wl, cat, att, pf, og]) => {
         setItems(today.items);
         setThisWeek(thisW);
         setLastWeek(lastW);
@@ -206,6 +211,7 @@ export function MonitoringPage() {
         setCategories(cat);
         setAttention(att);
         setPortfolio(pf);
+        setOngoing(og);
       })
       .catch(() => setError(t('monitoring:loadFailed')))
       .finally(() => setLoading(false));
@@ -302,6 +308,7 @@ export function MonitoringPage() {
             <PortfolioCard className="lg:col-span-2" data={portfolio} loading={loading} />
             <AttentionFeedCard data={attention} loading={loading} onSelectTab={(tb) => setTab(tb as MonitoringTab)} />
           </div>
+          {ongoing.length > 0 && <OngoingWorkCard data={ongoing} />}
           <MonitoringRiskCard risk={risk} />
           {/* 하단 9개 카드 3×3: 행1=포트폴리오 요약 / 행2=진척·일정 / 행3=리스크·흐름 */}
           <MonitoringChartGrid>

@@ -7,6 +7,7 @@ import type { TFunction } from 'i18next';
 import { History, CalendarClock, Bug, Timer, TrendingUp } from 'lucide-react';
 import { projectsApi } from '../api/projects';
 import { retrospectiveApi } from '../api/retrospective';
+import { scheduledOnly } from '../utils/projectKind';
 import { Card, EmptyState, Skeleton, Badge } from '../components/ui';
 import { getChartColors, useThemeMode } from '../utils/themeColors';
 import type { Project, ProjectRetrospective, RetrospectiveData } from '../types';
@@ -42,7 +43,8 @@ export function RetrospectivePage() {
 
   useEffect(() => {
     projectsApi.getAll()
-      .then((all) => setDoneProjects(all.filter((p) => p.status === 'Done')))
+      // 상시형(#6-5)은 계획 대비 비교가 의미 없어 회고 목록에서 뺀다.
+      .then((all) => setDoneProjects(scheduledOnly(all.filter((p) => p.status === 'Done'))))
       .catch(() => setError(t('retrospective:error.loadProjects')));
   }, [t]);
 

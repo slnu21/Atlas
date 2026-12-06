@@ -79,7 +79,8 @@ public sealed record ProjectListFilter(
     DateTime? EndFrom = null,
     DateTime? EndTo = null,
     string? Category = null,
-    string? Keyword = null)
+    string? Keyword = null,
+    ProjectKind? Kind = null)
 {
     public static readonly ProjectListFilter None = new();
 

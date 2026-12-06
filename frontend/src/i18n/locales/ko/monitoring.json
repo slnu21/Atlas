@@ -248,7 +248,9 @@
     "demand": "자원 수요",
     "atRisk": "위험",
     "uncategorized": "미분류",
-    "empty": "프로젝트가 없습니다"
+    "empty": "프로젝트가 없습니다",
+    "ongoingOnly": "이번 주 처리 {{done}} · 열린 일 {{open}}",
+    "ongoingExcluded": "상시형 {{count}}개 제외"
   },
   "attention": {
     "title": "주의 — 지금 봐야 할 것",
@@ -344,5 +346,12 @@
     "deptDesc": "부서별로 끝나지 않은 작업이 얼마나 몰려 있는지 보여줍니다. 리소스에 부서를 입력하면 표시됩니다.",
     "deptEmpty": "부서 정보 없음 — 리소스에 부서 입력 시 표시",
     "deptTooltip": "{{dept}}<br/>미완 {{open}}건 · {{people}}명"
+  },
+  "ongoing": {
+    "title": "상시 업무",
+    "desc": "상시형 프로젝트 · 최근 8주 처리 건수",
+    "openLine": "열린 일 {{open}}",
+    "stalled": "4주째 처리 없음",
+    "thisWeek": "이번 주"
   }
 }

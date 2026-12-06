@@ -17,7 +17,7 @@ import { OpenWorkDialog } from './projects/OpenWorkDialog';
 import { getRecent, type RecentItem } from '../utils/recentItems';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { DEFAULT_PROJECT_CATEGORIES } from '../types';
-import type { ImportPreviewItem, OpenWorkAction, OpenWorkSummary, Project, StartPageData } from '../types';
+import type { ImportPreviewItem, OpenWorkAction, OpenWorkSummary, Project, ProjectThroughput, StartPageData } from '../types';
 
 export function ProjectList() {
   const { t } = useTranslation();
@@ -30,6 +30,8 @@ export function ProjectList() {
   const [openWorkBusy, setOpenWorkBusy] = useState(false);
   const [error, setError] = useState('');
   const [startPageData, setStartPageData] = useState<StartPageData>({ myOpenItems: [], dueSoonItems: [] });
+  // 상시형(#6-5) 카드의 이번 주 처리·열린 일. 프로젝트 목록이 바뀌면(유형 변경 포함) 다시 받는다.
+  const [throughput, setThroughput] = useState<Map<number, ProjectThroughput>>(new Map());
   const [recent, setRecent] = useState<RecentItem[]>(() => getRecent());
   // 백업 zip 가져오기 — 파일 선택 → preview → 사용자가 한 항목 선택 → 본 import 호출 의 2-step UX.
   const importInputRef = useRef<HTMLInputElement | null>(null);
@@ -55,6 +57,12 @@ export function ProjectList() {
     projectsApi.getAll().then(setProjects).catch(() => setError(t('projects:error.loadList')));
     startPageApi.get().then(setStartPageData).catch(() => { /* 신규 endpoint — 구버전 서버 호환 위해 무시 */ });
   }, [setProjects, t]);
+
+  const ongoingKey = projects.filter((p) => p.kind === 'Ongoing').map((p) => p.id).join(',');
+  useEffect(() => {
+    if (!ongoingKey) { setThroughput(new Map()); return; }
+    projectsApi.throughput().then((rows) => setThroughput(new Map(rows.map((r) => [r.projectId, r])))).catch(() => {});
+  }, [ongoingKey]);
 
   // useRecentTracker 가 pushRecent 후 'atlas:recent-updated' 이벤트 발화 — ProjectList 가 listening 해 즉시 갱신.
   useEffect(() => {
@@ -251,13 +259,15 @@ export function ProjectList() {
               // eslint-disable-next-line react-hooks/purity -- 표시용 D-day, 렌더 시점 현재시각이 의도된 값
               ? Math.ceil((new Date(p.endDate).getTime() - Date.now()) / 86400000)
               : null;
-            const showDaysLeft = daysLeft !== null && p.status !== 'Done';
+            const ongoing = p.kind === 'Ongoing';
+            const showDaysLeft = !ongoing && daysLeft !== null && p.status !== 'Done';
+            const tp = ongoing ? throughput.get(p.id) : undefined;
 
             return (
               <Card
                 key={p.id}
                 padding="normal"
-                className="hover:border-strong transition-colors cursor-pointer group"
+                className={`hover:border-strong transition-colors cursor-pointer group ${ongoing ? 'border-l-2 border-l-[var(--info)]' : ''}`}
                 onClick={() => openProject(p.id)}
               >
                 <div className="flex items-start justify-between mb-2 gap-2">
@@ -278,6 +288,7 @@ export function ProjectList() {
                       </button>
                     </div>
                     <div className="flex items-center gap-1.5">
+                      {ongoing && <Badge size="sm" variant="info">{t('projects:kind.badge')}</Badge>}
                       <ProjectStatusBadge status={p.status} />
                       {showDaysLeft && (
                         <Badge
@@ -298,7 +309,13 @@ export function ProjectList() {
                   {(p.startDate || p.endDate) && (
                     <span className="flex items-center gap-1">
                       <Calendar size={14} />
-                      {p.startDate?.slice(0, 10) ?? '-'} ~ {p.endDate?.slice(0, 10) ?? '-'}
+                      {p.startDate?.slice(0, 10) ?? '-'} ~ {p.endDate?.slice(0, 10) ?? (ongoing ? '' : '-')}
+                    </span>
+                  )}
+                  {tp && (
+                    <span className="flex items-center gap-1">
+                      <span className="font-semibold text-on-info">{t('projects:kind.thisWeek', { count: tp.thisWeek })}</span>
+                      <span>· {t('projects:kind.open', { count: tp.open })}</span>
                     </span>
                   )}
                   {p.participants && (

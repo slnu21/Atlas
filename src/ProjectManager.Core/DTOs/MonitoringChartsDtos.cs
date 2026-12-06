@@ -12,7 +12,9 @@ public record ProjectStatusBreakdownDto(
 // progressPercent 는 WBS 진행률과 동일 계산 (마일스톤 제외, total 0 이면 0).
 public record ProjectStatusItemDto(
     int ProjectId, string ProjectName, ProjectStatus Status,
-    double ProgressPercent, DateTime? EndDate);
+    double ProgressPercent, DateTime? EndDate,
+    // 상시형(#6-5)은 진행률·D-day 대신 처리 건수로 표시 — 프론트가 Kind 로 가른다.
+    ProjectKind Kind = ProjectKind.Scheduled, int? ThisWeekDone = null);
 
 public record IssueMatrixCellDto(
     IssueStatus Status, IssuePriority Priority, int Count);

@@ -60,7 +60,7 @@ public static class BriefPresets
         { "id", "projectId", "parentId", "name", "kind", "status", "assignee", "startDate", "endDate", "isMilestone" };
 
     public static readonly string[] Project =
-        { "id", "name", "status", "category", "startDate", "endDate" };
+        { "id", "name", "status", "kind", "category", "startDate", "endDate" };
 
     public static readonly string[] Meeting =
         { "id", "projectId", "date", "topic", "category", "attendees" };

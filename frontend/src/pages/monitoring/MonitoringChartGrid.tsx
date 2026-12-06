@@ -238,10 +238,18 @@ function ProjectStatusListItem({ item, onClick }: { item: ProjectStatusItem; onC
       >
         <Badge variant={badge.variant} size="sm">{t(badge.labelKey)}</Badge>
         <span className="text-sm text-secondary truncate flex-1 min-w-0">{item.projectName}</span>
+        {item.kind === 'Ongoing' ? (
+          // 상시형(#6-5) — 진행률·D-day 대신 이번 주 처리.
+          <span className="text-xs shrink-0 tabular-nums flex items-baseline gap-1.5">
+            <Badge variant="info" size="sm">{t('projects:kind.badge')}</Badge>
+            <span className="text-on-info">{t('projects:kind.thisWeek', { count: item.thisWeekDone ?? 0 })}</span>
+          </span>
+        ) : (
         <span className="text-xs shrink-0 tabular-nums flex items-baseline gap-2">
           <span className="text-muted">{item.progressPercent.toFixed(0)}%</span>
           {dd && <span className="text-secondary">{dd}</span>}
         </span>
+        )}
       </button>
     </li>
   );

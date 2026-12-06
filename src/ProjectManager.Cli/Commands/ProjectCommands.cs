@@ -19,6 +19,7 @@ internal static class ProjectCommands
         cmd.AddCommand(BuildDelete(services));
         cmd.AddCommand(BuildOpenWork(services));
         cmd.AddCommand(BuildCloseOpenWork(services));
+        cmd.AddCommand(BuildThroughput(services));
         return cmd;
     }
 
@@ -62,10 +63,11 @@ internal static class ProjectCommands
         var endToOpt = new Option<DateTime?>("--end-to", "종료일 <= YYYY-MM-DD (해당일 포함)");
         var categoryOpt = new Option<string?>("--category", "구분 부분일치 (과제·내부·사업 등)");
         var keywordOpt = new Option<string?>("--keyword", "이름·설명·목표 부분일치");
+        var kindOpt = new Option<ProjectKind?>("--kind", "유형: Scheduled(일정형) | Ongoing(상시형)");
         var view = new ListViewOptions();
 
         var c = new Command("list", "프로젝트 조회 (필터 + 출력 셰이핑)")
-        { statusOpt, openOpt, activeOnOpt, startFromOpt, startToOpt, endFromOpt, endToOpt, categoryOpt, keywordOpt };
+        { statusOpt, openOpt, activeOnOpt, startFromOpt, startToOpt, endFromOpt, endToOpt, categoryOpt, keywordOpt, kindOpt };
         view.AddTo(c);
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
@@ -82,7 +84,8 @@ internal static class ProjectCommands
                 EndFrom: pr.GetValueForOption(endFromOpt),
                 EndTo: pr.GetValueForOption(endToOpt),
                 Category: pr.GetValueForOption(categoryOpt),
-                Keyword: pr.GetValueForOption(keywordOpt));
+                Keyword: pr.GetValueForOption(keywordOpt),
+                Kind: pr.GetValueForOption(kindOpt));
             var svc = services.GetRequiredService<ProjectService>();
             var list = await svc.GetAllAsync(filter);
             CliJson.WriteList(list, view.Read(pr, BriefPresets.Project));
@@ -120,9 +123,10 @@ internal static class ProjectCommands
         var linksOpt = new Option<string?>("--links", "관련 링크");
         var gitOpt = new Option<string?>("--git", "git 저장소 경로 (git 이력 보기용, 절대 경로). 열람은 데스크톱 앱 전용.");
         var completedOpt = new Option<DateTime?>("--completed", "완료일(실적) YYYY-MM-DD — 생략 시 Done 이면 오늘 자동");
+        var kindOpt = new Option<ProjectKind?>("--kind", "유형: Scheduled(일정형, 진척률·지연·D-day) | Ongoing(상시형, 주별 처리 건수)");
 
         var c = new Command("create", "프로젝트 생성")
-        { nameOpt, categoryOpt, descOpt, goalOpt, statusOpt, startOpt, endOpt, budgetOpt, partOpt, delivOpt, linksOpt, gitOpt, completedOpt };
+        { nameOpt, categoryOpt, descOpt, goalOpt, statusOpt, startOpt, endOpt, budgetOpt, partOpt, delivOpt, linksOpt, gitOpt, completedOpt, kindOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -139,7 +143,8 @@ internal static class ProjectCommands
                 Deliverables: pr.GetValueForOption(delivOpt) ?? string.Empty,
                 RelatedLinks: pr.GetValueForOption(linksOpt) ?? string.Empty,
                 GitRepoPath: pr.GetValueForOption(gitOpt),
-                CompletedDate: pr.GetValueForOption(completedOpt));
+                CompletedDate: pr.GetValueForOption(completedOpt),
+                Kind: pr.GetValueForOption(kindOpt) ?? ProjectKind.Scheduled);
             var svc = services.GetRequiredService<ProjectService>();
             CliJson.WriteSuccess(await svc.CreateAsync(dto));
         }));
@@ -163,11 +168,12 @@ internal static class ProjectCommands
         var linksOpt = new Option<string?>("--links", "관련 링크");
         var gitOpt = new Option<string?>("--git", "git 저장소 경로 (절대 경로). 미지정 시 기존 값 유지.");
         var completedOpt = new Option<DateTime?>("--completed", "완료일(실적) YYYY-MM-DD — Done 전환 시 자동, 직접 보정 가능");
+        var kindOpt = new Option<ProjectKind?>("--kind", "유형: Scheduled(일정형, 진척률·지연·D-day) | Ongoing(상시형, 주별 처리 건수)");
         var openWorkOpt = new Option<OpenWorkAction?>("--open-work",
             "Done 전환 시 남은 미완 작업 처리: Keep(그대로) | Complete(일괄 완료) | Suspend(일괄 중단). 미완 작업이 있는데 생략하면 open_work 오류");
 
         var c = new Command("update", "프로젝트 부분 갱신 (지정한 옵션만 덮어쓰기)")
-        { idOpt, nameOpt, categoryOpt, descOpt, goalOpt, statusOpt, startOpt, endOpt, budgetOpt, partOpt, delivOpt, linksOpt, gitOpt, completedOpt, openWorkOpt };
+        { idOpt, nameOpt, categoryOpt, descOpt, goalOpt, statusOpt, startOpt, endOpt, budgetOpt, partOpt, delivOpt, linksOpt, gitOpt, completedOpt, openWorkOpt, kindOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -189,7 +195,8 @@ internal static class ProjectCommands
                 RelatedLinks: pr.GetValueForOption(linksOpt) ?? existing.RelatedLinks,
                 GitRepoPath: pr.GetValueForOption(gitOpt) ?? existing.GitRepoPath,
                 CompletedDate: pr.GetValueForOption(completedOpt) ?? existing.CompletedDate,
-                OpenWork: pr.GetValueForOption(openWorkOpt));
+                OpenWork: pr.GetValueForOption(openWorkOpt),
+                Kind: pr.GetValueForOption(kindOpt));
             try { CliJson.WriteSuccess(await svc.UpdateAsync(id, dto)); }
             catch (ProjectOpenWorkException ex)
             {
@@ -211,6 +218,25 @@ internal static class ProjectCommands
             var ok = await svc.DeleteAsync(id);
             if (!ok) { ctx.ExitCode = CliJson.WriteError("not_found", $"Project {id} 없음"); return; }
             CliJson.WriteSuccess(new { deleted = true, id });
+        }));
+        return c;
+    }
+
+    private static Command BuildThroughput(IServiceProvider services)
+    {
+        var idOpt = new Option<int?>("--id", "프로젝트 ID — 생략하면 모든 상시형 프로젝트");
+        var c = new Command("throughput", "상시형 프로젝트 주별 처리 건수 — 이번 주 처리(작업·이슈)·최근 8주·주 평균·열린 일·30일 넘게 열린 일·멈춤") { idOpt };
+        c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
+        {
+            var svc = services.GetRequiredService<ThroughputService>();
+            var id = ctx.ParseResult.GetValueForOption(idOpt);
+            if (id is int pid)
+            {
+                var one = await svc.GetForProjectAsync(pid);
+                if (one is null) { ctx.ExitCode = CliJson.WriteError("not_found", $"Project {pid} 없음"); return; }
+                CliJson.WriteSuccess(one);
+            }
+            else CliJson.WriteSuccess(await svc.GetAsync());
         }));
         return c;
     }

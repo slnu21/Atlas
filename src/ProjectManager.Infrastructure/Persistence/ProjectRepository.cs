@@ -43,6 +43,8 @@ public class ProjectRepository(AppDbContext db) : IProjectRepository
             var cat = f.Category;
             q = q.Where(x => x.Category.Contains(cat));
         }
+        if (f.Kind is ProjectKind kind)
+            q = q.Where(x => x.Kind == kind);
         if (!string.IsNullOrWhiteSpace(f.Keyword))
         {
             var kw = f.Keyword;

@@ -11,7 +11,8 @@ public class PlanContextService(
     WbsDependencyService dependencyService,
     WbsAssignmentService assignmentService,
     ResourceService resourceService,
-    SchedulingService schedulingService)
+    SchedulingService schedulingService,
+    ThroughputService throughputService)
 {
     public async Task<PlanContextDto?> GetPlanContextAsync(
         int projectId, int? versionId = null,
@@ -31,7 +32,9 @@ public class PlanContextService(
             : null;
 
         var diagnostics = BuildDiagnostics(tasks, deps);
-        return new PlanContextDto(project, tasks, deps, allocations, resources, critical, diagnostics);
+        // 상시형(#6-5)은 진척·완료 예측 대신 주별 처리 건수를 함께 준다.
+        var throughput = project.Kind == ProjectKind.Ongoing ? await throughputService.GetForProjectAsync(projectId) : null;
+        return new PlanContextDto(project, tasks, deps, allocations, resources, critical, diagnostics, throughput);
     }
 
     // 마감 초과 + 의존성 위반(후행이 선행 제약보다 일찍) — 결정론 진단. 에이전트의 리스케줄 트리거.

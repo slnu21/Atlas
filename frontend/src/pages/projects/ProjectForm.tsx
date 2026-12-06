@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Save, LayoutTemplate } from 'lucide-react';
 import { Button, Modal, FormField, inputClass } from '../../components/ui';
 import { CategoryCombobox } from '../../components/CategoryCombobox';
-import type { Project, ProjectStatus } from '../../types';
+import type { Project, ProjectKind, ProjectStatus } from '../../types';
 
 // 라벨은 status 네임스페이스 재사용 — 렌더 시점 t(labelKey).
 const statusOptions: { value: ProjectStatus; labelKey: string }[] = [
@@ -45,6 +45,7 @@ export function ProjectForm({
     relatedLinks: initial?.relatedLinks ?? '',
     gitRepoPath: initial?.gitRepoPath ?? '',
     completedDate: initial?.completedDate?.slice(0, 10) ?? '',
+    kind: (initial?.kind ?? 'Scheduled') as ProjectKind,
   };
   const [form, setForm] = useState(initialForm);
   const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
@@ -105,6 +106,25 @@ export function ProjectForm({
             <FormField label={t('projects:form.name')} required>
               <input value={form.name} onChange={(e) => set('name', e.target.value)} className={inputClass} />
             </FormField>
+            <FormField label={t('projects:form.kind')} hint={t('projects:form.kindHint')}>
+              <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(['Scheduled', 'Ongoing'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.kind === k}
+                    onClick={() => set('kind', k)}
+                    className={`text-left rounded-lg border px-3 py-2 transition-colors ${form.kind === k
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-default hover:bg-surface-2'}`}
+                  >
+                    <span className="block text-sm font-semibold text-primary">{t(`projects:kind.${k}`)}</span>
+                    <span className="block text-xs text-muted">{t(`projects:kind.${k}Desc`)}</span>
+                  </button>
+                ))}
+              </div>
+            </FormField>
             <FormField label={t('projects:form.status')}>
               <select value={form.status} onChange={(e) => set('status', e.target.value)} className={inputClass}>
                 {statusOptions.map((o) => (
@@ -116,7 +136,7 @@ export function ProjectForm({
               <FormField label={t('projects:form.startDate')}>
                 <input type="date" value={form.startDate} onChange={(e) => set('startDate', e.target.value)} className={inputClass} />
               </FormField>
-              <FormField label={t('projects:form.endDate')}>
+              <FormField label={form.kind === 'Ongoing' ? t('projects:form.endDateOptional') : t('projects:form.endDate')}>
                 <input type="date" value={form.endDate} onChange={(e) => set('endDate', e.target.value)} className={inputClass} />
               </FormField>
             </div>
