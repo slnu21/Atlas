@@ -47,17 +47,17 @@ export function OverviewKpiCard({
         {loading || !charts ? (
           <Skeleton height={BODY_H} />
         ) : (
-          <div className="grid grid-cols-2 gap-2 h-full">
+          <div className="kpi-strip kpi-2 h-full">
             {tiles.map((tile) => (
               <div
                 key={tile.label}
-                className="flex flex-col justify-center rounded-md bg-surface-2 border border-default px-3 py-2"
+                className="kpi-cell flex flex-col justify-center"
               >
                 <span className="text-[11px] text-muted flex items-center gap-1.5">
                   <span className="text-muted">{tile.icon}</span>
                   {tile.label}
                 </span>
-                <span className={`text-2xl font-bold tabular-nums leading-tight mt-0.5 ${tile.tone ?? 'text-primary'}`}>
+                <span className={`kpi-value mt-0.5 ${tile.tone ?? 'text-primary'}`}>
                   {tile.value}
                 </span>
               </div>

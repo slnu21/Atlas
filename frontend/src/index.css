@@ -717,6 +717,23 @@ html.light .cmd-hit mark {
   border-color: var(--accent); background-color: var(--bg-surface);
 }
 
+/* ========== KPI 띠 · 목록 패널 (디자인 A 4단계) ==========
+   KPI 는 칸마다 따로 상자를 두지 않고 한 상자 안을 1px 선으로 나눈다(gap 1px + 테두리색 바탕).
+   목록은 행마다 카드를 두지 않고 한 패널 안에 행 + 옅은 구분선. */
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px;
+  background: var(--border-default); border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg); overflow: hidden;
+}
+@media (min-width: 768px) { .kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi-strip.kpi-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kpi-cell { background: var(--bg-surface); padding: 12px 16px; min-width: 0; }
+.kpi-value { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.list-panel { border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--bg-surface); overflow: hidden; }
+.list-row { min-height: 40px; padding: 8px 16px; border-bottom: 1px solid var(--border-subtle); transition: background-color .12s ease; }
+.list-row:last-child { border-bottom: 0; }
+.list-row:hover { background-color: var(--nav-hover); }
+
 /* ========== Status soft utility classes ========== */
 .bg-success-soft { background-color: var(--bg-success-soft); }
 .bg-warning-soft { background-color: var(--bg-warning-soft); }

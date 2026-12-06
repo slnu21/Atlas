@@ -59,7 +59,7 @@ export function AttentionFeedCard({ data, loading, onSelectTab }: Props) {
           {t('monitoring:attention.allClear')}
         </div>
       ) : (
-        <ul className="space-y-1.5">
+        <ul className="space-y-0.5">
           {data.items.map((item) => {
             const Icon = KIND_ICON[item.kind];
             return (
@@ -67,7 +67,7 @@ export function AttentionFeedCard({ data, loading, onSelectTab }: Props) {
                 <button
                   type="button"
                   onClick={() => handleClick(item)}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md bg-surface-2 border border-default hover:bg-surface-3 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-[var(--nav-hover)] transition-colors text-left"
                 >
                   <span className="w-1 h-6 rounded-full shrink-0" style={{ backgroundColor: SEV_VAR[item.severity] }} />
                   <Icon size={16} className={SEV_TEXT[item.severity]} />
