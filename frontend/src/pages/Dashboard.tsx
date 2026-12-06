@@ -95,33 +95,33 @@ export function Dashboard() {
   const dueSoonCount = riskSignals.dueSoonWbs.length;
 
   return (
-    <div className="p-6 space-y-6">
-      <Card padding="spacious">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-2">
-              <h1 className="h-page">{p.name}</h1>
-              {isOngoing(p) && <Badge size="sm" variant="info">{t('projects:kind.badge')}</Badge>}
-              <ProjectStatusBadge status={p.status} />
-            </div>
-            {p.goal && <p className="text-sm text-secondary">{p.goal}</p>}
-          </div>
-          <Button
-            variant="secondary"
-            leadingIcon={<Download size={16} />}
-            title={t('dashboard:backupTitle')}
-            onClick={async () => {
-              try { await projectsApi.backup(p.id, p.name); }
-              catch { toast.error(t('dashboard:backupFailed')); }
-            }}
-          >
-            {t('dashboard:backup')}
-          </Button>
+    <div className="p-6 space-y-5">
+      {/* 페이지 머리 — 다른 화면과 같은 자리(카드 밖)에 제목·상태·백업 */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <h1 className="h-page min-w-0"><span className="truncate">{p.name}</span></h1>
+          {isOngoing(p) && <Badge size="sm" variant="info">{t('projects:kind.badge')}</Badge>}
+          <ProjectStatusBadge status={p.status} />
         </div>
+        <Button
+          variant="secondary"
+          leadingIcon={<Download size={16} />}
+          title={t('dashboard:backupTitle')}
+          onClick={async () => {
+            try { await projectsApi.backup(p.id, p.name); }
+            catch { toast.error(t('dashboard:backupFailed')); }
+          }}
+        >
+          {t('dashboard:backup')}
+        </Button>
+      </div>
+
+      <Card padding="normal">
+        {p.goal && <p className="text-sm text-secondary mb-4">{p.goal}</p>}
 
         {/* KPI 행 (P4-1) — 일정형: D-day / 업무일지 채움 / 지연 / 임박. 상시형(#6-5): 이번 주 처리 / 8주 / 열린 일 / 임박 */}
         {isOngoing(p) ? (
-        <div className="kpi-strip mt-4">
+        <div className="kpi-strip">
           <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:ongoing.thisWeek')}</p>
             <p className="kpi-value mt-0.5 text-primary">{throughput?.thisWeek ?? '-'}</p>
@@ -149,7 +149,7 @@ export function Dashboard() {
           </div>
         </div>
         ) : (
-        <div className="kpi-strip mt-4">
+        <div className="kpi-strip">
           <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.dday')}</p>
             <p className={`kpi-value mt-0.5 ${daysLeftTone}`}>

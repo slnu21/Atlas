@@ -670,6 +670,11 @@ html.light .cmd-hit mark {
   letter-spacing: -0.015em;  /* 대형 헤딩 음수 트래킹 — 타이트한 리듬 */
   font-weight: 600;
   color: var(--text-primary);
+  /* 페이지 머리 높이 통일 — 오른쪽 버튼 유무와 관계없이 제목이 같은 자리에 오게 36px(버튼 높이) 고정 */
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .h-section {
   font-size: 1rem;     /* 16px */
