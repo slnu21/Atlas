@@ -43,3 +43,12 @@ atlas-cli meeting create --project 4 --date 2026-05-17 --topic "CLI 테스트" -
 각 항목 `id` 는 임의 슬러그/GUID(비우면 GUI 가 채움). 응답에 `actionItems` 가 객체 배열로 나오면 성공. 큰따옴표가 strip 된 invalid JSON 으로 저장됐다면 위 file/stdin 으로 `meeting update --id N --action-items-file ...` 재호출.
 
 > 회의록 ActionItem 은 이슈/WBS 로 승격 가능(GUI/REST). 이슈·WBS 의 제목 변경/삭제 시 승격된 ActionItem 이 자동 동기화/정리됨.
+
+## promote — 승격
+
+```
+atlas-cli meeting promote --id M --to issue|wbs --action <ActionItem uuid>     # 담당자 이름 매칭·마감일 파싱
+atlas-cli meeting promote --id M --to decision --index 0                       # 결정 사항(0부터) → 결정 기록
+  [--title "..."] [--type Scope|Technical|...] [--status Accepted|Proposed]
+```
+결정 승격은 출처=회의록, 결정일=회의 날짜, 협의자=참석자 이름, 상태 기본 Accepted, 제목 기본=문장 첫 줄(120자). 같은 문장을 이미 승격했으면 `code=invalid`. '승격됨'은 회의록에 저장하지 않고 결정 쪽(출처 회의 + 문장)으로 계산한다 — `decision list --project N --meeting M` 으로 확인. [`decision.md`](./decision.md)

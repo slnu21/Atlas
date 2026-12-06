@@ -104,6 +104,45 @@ public class WorkLogService(IWorkLogRepository repo)
     }
 
     // Done / Issues 필드 끝에 line 추가 — 없으면 신규 WorkLog 생성, 같은 줄이 이미 있으면 skip.
+    /// <summary>
+    /// Done 본문에서 oldLine 과 같은 줄(앞뒤 공백 무시)을 newLine 으로 바꾼다. oldLine 이 없으면 끝에 덧붙이고,
+    /// newLine 이 이미 있으면 oldLine 만 지운다(중복 방지).
+    /// </summary>
+    public static string ReplaceOrAppendLine(string current, string? oldLine, string newLine)
+    {
+        var lines = (current ?? string.Empty).Replace("\r\n", "\n").Split('\n').ToList();
+        if (lines.Count == 1 && lines[0].Length == 0) lines.Clear();
+        var target = newLine.Trim();
+        var hasNew = lines.Any(l => l.Trim() == target);
+        var oldIdx = string.IsNullOrWhiteSpace(oldLine) ? -1 : lines.FindIndex(l => l.Trim() == oldLine.Trim());
+        if (oldIdx >= 0)
+        {
+            if (hasNew) lines.RemoveAt(oldIdx); else lines[oldIdx] = newLine;
+        }
+        else if (!hasNew)
+        {
+            while (lines.Count > 0 && lines[^1].Trim().Length == 0) lines.RemoveAt(lines.Count - 1);
+            lines.Add(newLine);
+        }
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>그날(주말이면 금요일) 업무일지 '한 일'에 ReplaceOrAppendLine 적용. 없으면 일지를 만든다. 반환 = 실제 일지 날짜.</summary>
+    public async Task<DateTime> ReplaceOrAppendDoneAsync(int projectId, DateTime date, string? oldLine, string newLine)
+    {
+        var d = ToWeekdayDate(date);
+        var existing = await repo.GetByProjectDateAsync(projectId, d);
+        if (existing is null)
+        {
+            await repo.UpsertAsync(new WorkLog { ProjectId = projectId, Date = d, Done = newLine, Plan = string.Empty, Issues = string.Empty });
+            return d;
+        }
+        var current = existing.Done ?? string.Empty;
+        var next = ReplaceOrAppendLine(current, oldLine, newLine);
+        if (next != current) { existing.Done = next; await repo.UpsertAsync(existing); }
+        return d;
+    }
+
     private async Task AppendLineAsync(int projectId, DateTime date, string line, LogField field)
     {
         if (string.IsNullOrWhiteSpace(line)) return;

@@ -5,7 +5,7 @@
 ```
 atlas-cli search "<검색어>"
   [--project N]                  # 프로젝트 한정(없으면 전역)
-  [--type Project,WbsItem,Issue,Meeting,ChangeLog,DevInfoItem,WorkLog]   # 다중
+  [--type Project,WbsItem,Issue,Meeting,ChangeLog,DevInfoItem,WorkLog,Decision]   # 다중
   [--limit N]                    # 기본 50, 최대 200
 ```
 

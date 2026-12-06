@@ -1,23 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, Plus, Scale, Search } from 'lucide-react';
+import { Bell, Plus, Scale, Search, Shuffle } from 'lucide-react';
 import { Button, Card, EmptyState, FormField, Modal, Skeleton, inputClass } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { DecisionStatusPill, DecisionTypeTag, ImpactDot } from '../components/decisions/decisionMeta';
 import { DECISION_TYPE_ICON } from '../components/decisions/decisionIcons';
 import { DecisionDetail } from './decisions/DecisionDetail';
-import { DecisionForm, type DecisionRefs } from './decisions/DecisionForm';
+import { DecisionForm } from './decisions/DecisionForm';
+import { DecisionChainModal } from './decisions/DecisionChainModal';
+import { useDecisionRefs } from './decisions/useDecisionRefs';
 import { decisionsApi } from '../api/decisions';
-import { wbsApi } from '../api/wbs';
-import { issuesApi } from '../api/issues';
-import { devInfoApi } from '../api/devinfo';
-import { meetingsApi } from '../api/meetings';
-import { resourcesApi } from '../api/resources';
 import { useCreateForm } from '../hooks/useCreateForm';
 import { useCurrentProject } from '../hooks/useCurrentProject';
-import { DECISION_TYPES, filterDecisions, isLiveDecision, isReviewDue, type StatusFilter } from '../utils/decisions';
+import { DECISION_TYPES, chainOf, filterDecisions, isLiveDecision, isReviewDue, type StatusFilter } from '../utils/decisions';
 import { isoOfDay, todayNum } from '../utils/kanbanCard';
 import type { Decision, DecisionInput, DecisionType } from '../types';
 
@@ -48,8 +45,10 @@ export function DecisionsPage() {
   const [type, setType] = useState<DecisionType | null>(null);
   const [reviewDue, setReviewDue] = useState(false);
   const [keyword, setKeyword] = useState('');
-  const [form, setForm] = useState<{ initial: Decision | null } | null>(null);
-  const [refs, setRefs] = useState<DecisionRefs | null>(null);
+  // supersedes 가 있으면 '새 결정으로 대체' 창(새 결정, 이전 결정의 유형·영향·연결을 미리 채움).
+  const [form, setForm] = useState<{ initial: Decision | null; supersedes?: Decision } | null>(null);
+  const { refs, ensure: ensureRefs } = useDecisionRefs(pid);
+  const [chainFor, setChainFor] = useState<number | null>(null);
   const [withdrawing, setWithdrawing] = useState<Decision | null>(null);
   const [reason, setReason] = useState('');
 
@@ -63,17 +62,9 @@ export function DecisionsPage() {
   }, [pid]);
   useEffect(() => { load(); }, [load]);
 
-  // 작성 창에 필요한 목록 — 창을 열 때 한 번(fail-soft: 못 받으면 빈 목록).
-  const openForm = (initial: Decision | null) => {
-    setForm({ initial });
-    if (refs) return;
-    Promise.all([
-      wbsApi.getByProject(pid).catch(() => []),
-      issuesApi.getByProject(pid).catch(() => []),
-      devInfoApi.getByProject(pid).catch(() => []),
-      meetingsApi.getByProject(pid).catch(() => []),
-      resourcesApi.getAll().catch(() => []),
-    ]).then(([wbs, issues, devInfo, meetings, resources]) => setRefs({ wbs, issues, devInfo, meetings, resources }));
+  const openForm = (initial: Decision | null, supersedes?: Decision) => {
+    setForm({ initial, supersedes });
+    ensureRefs();
   };
   useCreateForm(() => openForm(null));
 
@@ -98,6 +89,15 @@ export function DecisionsPage() {
   const hiddenCount = useMemo(() => items.filter((d) => !isLiveDecision(d.status)).length, [items]);
   const dueCount = useMemo(() => items.filter((d) => isReviewDue(d, todayIso)).length, [items, todayIso]);
   const current = list.find((d) => d.id === selected) ?? list[0] ?? null;
+  const chain = useMemo(() => (current ? chainOf(current.id, items) : []), [current, items]);
+  // 대체 창의 미리 채움 — 유형·영향·연결만. 본문은 비워 바뀐 내용만 쓰게 한다.
+  const supersedeSeed = useMemo(() => {
+    const p = form?.supersedes;
+    return p ? {
+      type: p.type, impact: p.impact, status: 'Accepted' as const, decidedDate: todayIso,
+      wbsItemIds: p.wbsItems.map((x) => x.id), issueIds: p.issues.map((x) => x.id), devInfoItemIds: p.devInfoItems.map((x) => x.id),
+    } : undefined;
+  }, [form?.supersedes, todayIso]);
 
   const replace = (d: Decision) => {
     setItems((prev) => (prev.some((x) => x.id === d.id) ? prev.map((x) => (x.id === d.id ? d : x)) : [d, ...prev]));
@@ -106,11 +106,24 @@ export function DecisionsPage() {
 
   const save = async (data: DecisionInput) => {
     const initial = form?.initial;
+    const prev = form?.supersedes;
+    if (prev) {
+      // 이전 결정의 상태도 바뀌므로 목록을 다시 받는다.
+      const saved = await decisionsApi.supersede(pid, prev.id, data);
+      setForm(null);
+      setItems(await decisionsApi.getByProject(pid));
+      setSelected(saved.id);
+      return;
+    }
     const saved = initial
       ? await decisionsApi.update(pid, initial.id, { ...data, updatedAt: initial.updatedAt })
       : await decisionsApi.create(pid, data);
-    replace(saved);
     setForm(null);
+    // 대체하려던 제안을 확정하면 이전 결정이 '대체됨'이 된다 — 그땐 목록 전체를 새로.
+    if (saved.supersedesId != null && saved.status === 'Accepted' && initial?.status !== 'Accepted') {
+      setItems(await decisionsApi.getByProject(pid));
+      setSelected(saved.id);
+    } else replace(saved);
   };
 
   const accept = async (d: Decision) => {
@@ -120,7 +133,9 @@ export function DecisionsPage() {
       confirmLabel: t('decisions:acceptConfirm.confirm'),
     })) return;
     try {
-      replace(await decisionsApi.update(pid, d.id, { ...toInput(d), status: 'Accepted', decidedDate: d.decidedDate?.slice(0, 10) ?? todayIso, updatedAt: d.updatedAt }));
+      const saved = await decisionsApi.update(pid, d.id, { ...toInput(d), status: 'Accepted', decidedDate: d.decidedDate?.slice(0, 10) ?? todayIso, updatedAt: d.updatedAt });
+      if (saved.supersedesId != null) { setItems(await decisionsApi.getByProject(pid)); setSelected(saved.id); }
+      else replace(saved);
     } catch { /* client.ts 토스트 */ }
   };
 
@@ -141,8 +156,10 @@ export function DecisionsPage() {
     })) return;
     try {
       await decisionsApi.delete(pid, d.id);
-      setItems((prev) => prev.filter((x) => x.id !== d.id));
-      setSelected(null);
+      // 확정된 대체 결정을 지우면 이전 결정이 확정으로 돌아온다 — 목록을 새로.
+      if (d.supersedesId != null) setItems(await decisionsApi.getByProject(pid));
+      else setItems((prev) => prev.filter((x) => x.id !== d.id));
+      setSelected(d.supersedesId ?? null);
     } catch { /* client.ts 토스트 */ }
   };
 
@@ -286,8 +303,11 @@ export function DecisionsPage() {
               {current ? (
                 <DecisionDetail
                   d={current}
+                  chain={chain}
                   todayIso={todayIso}
                   onEdit={() => openForm(current)}
+                  onSupersede={() => openForm(null, current)}
+                  onShowChain={() => setChainFor(current.id)}
                   onAccept={() => accept(current)}
                   onWithdraw={() => { setReason(''); setWithdrawing(current); }}
                   onDelete={() => remove(current)}
@@ -302,7 +322,24 @@ export function DecisionsPage() {
       )}
 
       {form && refs && (
-        <DecisionForm initial={form.initial} refs={refs} onSave={save} onCancel={() => setForm(null)} />
+        <DecisionForm
+          initial={form.initial}
+          seed={supersedeSeed}
+          heading={form.supersedes ? t('decisions:supersede.title') : undefined}
+          notice={form.supersedes && (
+            <p className="mb-3 flex items-start gap-2 rounded-md bg-accent-soft text-primary text-xs px-3 py-2">
+              <Shuffle size={13} className="mt-0.5 shrink-0" aria-hidden />
+              <span>{t('decisions:supersede.notice', { id: form.supersedes.id, title: form.supersedes.title })}</span>
+            </p>
+          )}
+          refs={refs}
+          onSave={save}
+          onCancel={() => setForm(null)}
+        />
+      )}
+
+      {chainFor != null && (
+        <DecisionChainModal chain={chainOf(chainFor, items)} onClose={() => setChainFor(null)} onGo={go} />
       )}
 
       {withdrawing && (

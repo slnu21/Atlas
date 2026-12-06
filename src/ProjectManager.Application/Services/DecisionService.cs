@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using ProjectManager.Core.Domain;
 using ProjectManager.Core.DTOs;
@@ -5,8 +7,8 @@ using ProjectManager.Infrastructure.Persistence;
 
 namespace ProjectManager.Application.Services;
 
-// 결정 기록(GitHub #7) — 무엇을 왜 정했고 어떻게 바뀌었나. 1단계: 기록·연결·철회.
-// 대체 사슬(SupersedesId)·스냅샷(WbsVersionId) 칸은 있지만 2·3단계 전까지 여기서 쓰지 않는다.
+// 결정 기록(GitHub #7) — 무엇을 왜 정했고 어떻게 바뀌었나. 1단계: 기록·연결·철회. 2단계: 대체 사슬·회의록 승격·변경이력 복사.
+// 스냅샷(WbsVersionId) 칸은 3단계 전까지 쓰지 않는다. 변경이력에서 복사한 출처는 스키마를 늘리지 않고 CustomFieldsJson.fromChangeLogId 에 둔다.
 // 연결 표 3개가 결정 한 건에 딸린 부속이라 별도 repository 없이 DbContext 로 다룬다(ProjectService·MonitoringService 와 같은 방식).
 public class DecisionService(AppDbContext db)
 {
@@ -53,6 +55,7 @@ public class DecisionService(AppDbContext db)
         if (f.To is DateTime to) { var end = to.Date.AddDays(1); q = q.Where(x => x.DecidedDate < end); }
         if (f.WbsItemId is int w) q = q.Where(x => x.WbsLinks.Any(l => l.WbsItemId == w));
         if (f.IssueId is int i) q = q.Where(x => x.IssueLinks.Any(l => l.IssueId == i));
+        if (f.MeetingId is int m) q = q.Where(x => x.SourceMeetingId == m);
         if (f.ReviewDue)
         {
             var end = DateTime.Today.AddDays(1);
@@ -94,9 +97,20 @@ public class DecisionService(AppDbContext db)
 
     public async Task<DecisionDto> CreateAsync(CreateDecisionDto dto)
     {
+        var d = await BuildAsync(dto);
+        db.Decisions.Add(d);
+        await db.SaveChangesAsync();
+        return (await GetByIdAsync(d.Id))!;
+    }
+
+    // 새 결정 엔티티(저장 전). 만들기·대체·승격이 같이 쓴다.
+    private async Task<Decision> BuildAsync(CreateDecisionDto dto)
+    {
         if (!await db.Projects.AnyAsync(p => p.Id == dto.ProjectId))
             throw new DecisionValidationException($"프로젝트 {dto.ProjectId} 가 없습니다.");
         Fail(Validate(dto.Title, dto.Content, dto.Status, dto.DecidedDate, null));
+        if (dto.FromChangeLogId is int cl && !await db.ChangeLogs.AnyAsync(x => x.Id == cl && x.ProjectId == dto.ProjectId))
+            throw new DecisionValidationException($"변경이력 {cl} 은 이 프로젝트에 없습니다.");
         var d = new Decision
         {
             ProjectId = dto.ProjectId, Title = dto.Title.Trim(), Type = dto.Type, Status = dto.Status,
@@ -104,12 +118,192 @@ public class DecisionService(AppDbContext db)
             Alternatives = dto.Alternatives ?? "", EvidenceLinks = dto.EvidenceLinks ?? "",
             SourceText = dto.SourceText ?? "", Consulted = dto.Consulted ?? "",
             Impact = dto.Impact, ReviewCondition = dto.ReviewCondition ?? "", ReviewDate = dto.ReviewDate?.Date,
+            CustomFieldsJson = WithChangeLogId("", dto.FromChangeLogId),
         };
         await ApplyRefsAsync(d, dto.SourceMeetingId, dto.DeciderResourceId, dto.DeciderName);
         await ApplyLinksAsync(d, dto.WbsItemIds ?? [], dto.IssueIds ?? [], dto.DevInfoItemIds ?? []);
+        return d;
+    }
+
+    // ── 대체 사슬 (#7 5.3) ──
+
+    /// <summary>
+    /// 대체 가능 여부 — 확정된 결정만, 그리고 아직 다른 결정(철회 제외)이 대체하고 있지 않을 때만. 사슬이 갈라지지 않게 한다.
+    /// </summary>
+    public static string? ValidateSupersede(DecisionStatus previousStatus, int? existingReplacementId)
+    {
+        if (existingReplacementId is int r) return $"이미 결정 #{r} 이(가) 이 결정을 대체하고 있습니다 — 그 결정을 대체하세요.";
+        if (previousStatus != DecisionStatus.Accepted) return "확정된 결정만 새 결정으로 대체할 수 있습니다.";
+        return null;
+    }
+
+    private Task<int?> ReplacementIdAsync(int previousId) => db.Decisions
+        .Where(x => x.SupersedesId == previousId && x.Status != DecisionStatus.Withdrawn)
+        .OrderByDescending(x => x.Id).Select(x => (int?)x.Id).FirstOrDefaultAsync();
+
+    /// <summary>
+    /// 새 결정으로 대체 — 새 결정은 이전 결정을 가리키고, 새 결정이 확정이면 이전 결정은 그 자리에서 '대체됨'.
+    /// 제안으로 만들면 이전 결정은 확정 그대로 두고, 나중에 새 결정을 확정할 때 대체된다(UpdateAsync).
+    /// </summary>
+    public async Task<DecisionDto?> SupersedeAsync(int previousId, CreateDecisionDto dto)
+    {
+        var prev = await db.Decisions.FirstOrDefaultAsync(x => x.Id == previousId);
+        if (prev is null) return null;
+        Fail(ValidateSupersede(prev.Status, await ReplacementIdAsync(previousId)));
+        var d = await BuildAsync(dto with { ProjectId = prev.ProjectId });
+        d.SupersedesId = prev.Id;
+        if (d.Status == DecisionStatus.Accepted) MarkSuperseded(prev);
         db.Decisions.Add(d);
         await db.SaveChangesAsync();
-        return (await GetByIdAsync(d.Id))!;
+        return await GetByIdAsync(d.Id);
+    }
+
+    private static void MarkSuperseded(Decision prev)
+    {
+        if (!IsLive(prev.Status)) return;
+        prev.Status = DecisionStatus.Superseded;
+        prev.UpdatedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// 사슬 순서 — id 에서 이전 결정을 따라 처음까지 거슬러 갔다가, 대체한 결정을 따라 끝까지. 순환·끊긴 고리는 거기서 멈춘다.
+    /// prevOf = 결정 → 이전 결정, nextOf = 결정 → 대체한 결정.
+    /// </summary>
+    public static IReadOnlyList<int> ChainIds(int id, IReadOnlyDictionary<int, int?> prevOf, IReadOnlyDictionary<int, int> nextOf)
+    {
+        var seen = new HashSet<int> { id };
+        var back = new List<int>();
+        var cur = id;
+        while (prevOf.TryGetValue(cur, out var p) && p is int pv && prevOf.ContainsKey(pv) && seen.Add(pv)) { back.Add(pv); cur = pv; }
+        back.Reverse();
+        back.Add(id);
+        cur = id;
+        while (nextOf.TryGetValue(cur, out var n) && seen.Add(n)) { back.Add(n); cur = n; }
+        return back;
+    }
+
+    /// <summary>대체 사슬 — 처음 결정부터 지금 결정까지 순서대로. 사슬이 없으면 그 결정 하나.</summary>
+    public async Task<IReadOnlyList<DecisionDto>?> GetChainAsync(int id)
+    {
+        var projectId = await db.Decisions.Where(x => x.Id == id).Select(x => (int?)x.ProjectId).FirstOrDefaultAsync();
+        if (projectId is null) return null;
+        var rows = await db.Decisions.Where(x => x.ProjectId == projectId)
+            .Select(x => new { x.Id, x.SupersedesId, x.Status }).ToListAsync();
+        var prevOf = rows.ToDictionary(x => x.Id, x => x.SupersedesId);
+        var nextOf = PickReplacements(rows.Where(x => x.SupersedesId != null)
+            .Select(x => (x.SupersedesId!.Value, x.Id, x.Status)));
+        var ids = ChainIds(id, prevOf, nextOf);
+        var list = await Full().Where(x => ids.Contains(x.Id)).ToListAsync();
+        var order = ids.Select((v, i) => (v, i)).ToDictionary(t => t.v, t => t.i);
+        return await ToDtosAsync(list.OrderBy(x => order[x.Id]));
+    }
+
+    // 한 결정을 가리키는 새 결정이 여럿이면(철회된 시도 포함) 철회 아닌 것, 그중 최신을 '대체한 결정'으로 본다.
+    private static Dictionary<int, int> PickReplacements(IEnumerable<(int Prev, int Id, DecisionStatus Status)> rows) => rows
+        .GroupBy(x => x.Prev)
+        .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Status == DecisionStatus.Withdrawn ? 1 : 0).ThenByDescending(x => x.Id).First().Id);
+
+    // ── 회의록 결정 승격 (#7 6.2) ──
+
+    /// <summary>회의록 결정 사항 — JSON 문자열 배열, 아니면 예전 평문을 줄 단위로(프론트 parseDecisions 와 같은 규칙).</summary>
+    public static IReadOnlyList<string> ParseMeetingDecisions(string? raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return [];
+        try
+        {
+            var node = JsonNode.Parse(raw);
+            if (node is JsonArray arr && arr.All(n => n is JsonValue v && v.TryGetValue<string>(out _)))
+                return arr.Select(n => n!.GetValue<string>()).ToList();
+        }
+        catch (JsonException) { /* 예전 평문 */ }
+        return raw.Split('\n').Where(l => l.Length > 0).ToList();
+    }
+
+    /// <summary>참석자 → 협의자 문자열. [{org, members:[…]}] 이면 이름만 모아 쉼표로, 아니면 원문 그대로.</summary>
+    public static string AttendeeNames(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        try
+        {
+            if (JsonNode.Parse(raw) is JsonArray orgs)
+            {
+                var names = orgs.OfType<JsonObject>()
+                    .SelectMany(o => o["members"] is JsonArray m ? m.Select(x => x is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : "") : [])
+                    .Where(n => n.Length > 0).Distinct().ToList();
+                return string.Join(", ", names);
+            }
+        }
+        catch (JsonException) { /* 예전 평문 */ }
+        return raw.Trim();
+    }
+
+    /// <summary>문장 → 제목. 첫 줄만, 120자를 넘으면 잘라 '…'. 결정 내용엔 문장 전체를 둔다.</summary>
+    public static string TitleFromText(string text)
+    {
+        var first = text.Replace("\r\n", "\n").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
+        first = first.TrimStart('-', '*', ' ');
+        return first.Length > 120 ? first[..120].TrimEnd() + "…" : first;
+    }
+
+    public async Task<IReadOnlyList<DecisionDto>> GetByMeetingAsync(int meetingId)
+    {
+        var list = await Full().Where(x => x.SourceMeetingId == meetingId).ToListAsync();
+        return await ToDtosAsync(Sort(list));
+    }
+
+    /// <summary>
+    /// 회의록 결정 사항 한 건 → 결정 기록. 출처 = 회의록, 결정일 = 회의 날짜, 협의자 = 참석자, 상태 기본 = 확정.
+    /// 같은 회의의 같은 문장으로 만든 결정(철회 제외)이 이미 있으면 거부. 회의록 쪽엔 저장하지 않고 이 대응으로 '승격됨'을 계산한다.
+    /// </summary>
+    public async Task<DecisionDto?> PromoteFromMeetingAsync(int meetingId, PromoteMeetingDecisionDto dto)
+    {
+        var meeting = await db.Meetings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == meetingId);
+        if (meeting is null) return null;
+        var items = ParseMeetingDecisions(meeting.Decisions);
+        var index = dto.Index;
+        if (dto.Text is { Length: > 0 } want && (index < 0 || index >= items.Count || items[index] != want))
+            index = items.ToList().IndexOf(want);
+        if (index < 0 || index >= items.Count)
+            throw new DecisionValidationException($"회의록 {meetingId} 에 그 결정 사항이 없습니다 (결정 사항 {items.Count}건).");
+        var text = items[index];
+        var existing = await db.Decisions
+            .Where(x => x.SourceMeetingId == meetingId && x.SourceText == text && x.Status != DecisionStatus.Withdrawn)
+            .Select(x => (int?)x.Id).FirstOrDefaultAsync();
+        if (existing is int ex) throw new DecisionValidationException($"이미 결정 #{ex} 으로 승격된 결정 사항입니다.");
+        var d = await BuildAsync(new CreateDecisionDto(
+            ProjectId: meeting.ProjectId,
+            Title: string.IsNullOrWhiteSpace(dto.Title) ? TitleFromText(text) : dto.Title,
+            Type: dto.Type ?? DecisionType.Other,
+            Status: dto.Status ?? DecisionStatus.Accepted,
+            DecidedDate: meeting.Date.Date,
+            Content: text,
+            SourceMeetingId: meeting.Id, SourceText: text,
+            Consulted: AttendeeNames(meeting.Attendees)));
+        db.Decisions.Add(d);
+        await db.SaveChangesAsync();
+        return await GetByIdAsync(d.Id);
+    }
+
+    // ── 변경이력에서 복사한 출처 (CustomFieldsJson) ──
+
+    public static int? ChangeLogIdOf(string? customFieldsJson)
+    {
+        if (string.IsNullOrWhiteSpace(customFieldsJson)) return null;
+        try
+        {
+            return JsonNode.Parse(customFieldsJson) is JsonObject o && o["fromChangeLogId"] is JsonValue v && v.TryGetValue<int>(out var id)
+                ? id : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    public static string WithChangeLogId(string? customFieldsJson, int? changeLogId)
+    {
+        JsonObject o;
+        try { o = (string.IsNullOrWhiteSpace(customFieldsJson) ? null : JsonNode.Parse(customFieldsJson) as JsonObject) ?? new JsonObject(); }
+        catch (JsonException) { o = new JsonObject(); }
+        if (changeLogId is int id) o["fromChangeLogId"] = id; else o.Remove("fromChangeLogId");
+        return o.Count == 0 ? "" : o.ToJsonString();
     }
 
     public async Task<DecisionDto?> UpdateAsync(int id, UpdateDecisionDto dto)
@@ -118,12 +312,17 @@ public class DecisionService(AppDbContext db)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (d is null) return null;
         Fail(Validate(dto.Title, dto.Content, dto.Status, dto.DecidedDate, d.Status));
+        var wasAccepted = d.Status == DecisionStatus.Accepted;
         db.Entry(d).Property(x => x.UpdatedAt).OriginalValue = dto.UpdatedAt;
         d.Title = dto.Title.Trim(); d.Type = dto.Type; d.Status = dto.Status; d.DecidedDate = dto.DecidedDate?.Date;
         d.Content = dto.Content; d.Background = dto.Background ?? ""; d.Alternatives = dto.Alternatives ?? "";
         d.EvidenceLinks = dto.EvidenceLinks ?? ""; d.SourceText = dto.SourceText ?? ""; d.Consulted = dto.Consulted ?? "";
         d.Impact = dto.Impact; d.ReviewCondition = dto.ReviewCondition ?? ""; d.ReviewDate = dto.ReviewDate?.Date;
         if (IsLive(d.Status)) d.WithdrawnReason = "";
+        // 대체하려던 새 결정을 확정하는 순간 이전 결정이 '대체됨'.
+        if (!wasAccepted && d.Status == DecisionStatus.Accepted && d.SupersedesId is int prevId
+            && await db.Decisions.FirstOrDefaultAsync(x => x.Id == prevId) is { } prev)
+            MarkSuperseded(prev);
         await ApplyRefsAsync(d, dto.SourceMeetingId, dto.DeciderResourceId, dto.DeciderName);
         if (dto.WbsItemIds is not null || dto.IssueIds is not null || dto.DevInfoItemIds is not null)
             await ApplyLinksAsync(d, dto.WbsItemIds, dto.IssueIds, dto.DevInfoItemIds);
@@ -149,6 +348,13 @@ public class DecisionService(AppDbContext db)
     {
         var d = await db.Decisions.FindAsync(id);
         if (d is null) return false;
+        // 확정된 대체 결정을 지우면 '없던 일' — 이전 결정을 확정으로 되돌린다. (철회는 되돌리지 않는다: 무효가 됐을 뿐 이전 결정이 다시 유효해지진 않음)
+        if (d.Status == DecisionStatus.Accepted && d.SupersedesId is int prevId
+            && await db.Decisions.FirstOrDefaultAsync(x => x.Id == prevId) is { Status: DecisionStatus.Superseded } prev)
+        {
+            prev.Status = DecisionStatus.Accepted;
+            prev.UpdatedAt = DateTime.UtcNow;
+        }
         db.Decisions.Remove(d);
         await db.SaveChangesAsync();
         return true;
@@ -258,16 +464,16 @@ public class DecisionService(AppDbContext db)
         var ids = items.Select(x => x.Id).ToArray();
         var by = ids.Length == 0
             ? new Dictionary<int, int>()
-            : await db.Decisions.Where(x => x.SupersedesId != null && ids.Contains(x.SupersedesId.Value))
-                .Select(x => new { Prev = x.SupersedesId!.Value, x.Id })
-                .ToDictionaryAsync(x => x.Prev, x => x.Id);
+            : PickReplacements((await db.Decisions.Where(x => x.SupersedesId != null && ids.Contains(x.SupersedesId.Value))
+                .Select(x => new { Prev = x.SupersedesId!.Value, x.Id, x.Status }).ToListAsync())
+                .Select(x => (x.Prev, x.Id, x.Status)));
         return items.Select(d => new DecisionDto(
             d.Id, d.ProjectId, d.Title, d.Type, d.Status, d.DecidedDate,
             d.Content, d.Background, d.Alternatives, d.EvidenceLinks,
             d.SourceMeetingId, d.SourceMeeting?.Topic, d.SourceMeeting?.Date, d.SourceText,
             d.DeciderResourceId, d.DeciderName, d.Consulted,
             d.Impact, d.ReviewCondition, d.ReviewDate, d.WithdrawnReason,
-            d.SupersedesId, by.TryGetValue(d.Id, out var s) ? s : null, d.WbsVersionId,
+            d.SupersedesId, by.TryGetValue(d.Id, out var s) ? s : null, d.WbsVersionId, ChangeLogIdOf(d.CustomFieldsJson),
             d.WbsLinks.Where(l => l.WbsItem is not null).OrderBy(l => l.WbsItem.SortOrder)
                 .Select(l => new DecisionLinkRefDto(l.WbsItemId, l.WbsItem.Name, l.WbsItem.Status.ToString())).ToList(),
             d.IssueLinks.Where(l => l.Issue is not null).OrderBy(l => l.IssueId)

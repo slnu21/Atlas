@@ -17,11 +17,12 @@ internal static class SearchIndexer
     public const string TypeChangeLog = "ChangeLog";
     public const string TypeDevInfoItem = "DevInfoItem";
     public const string TypeWorkLog = "WorkLog";
+    public const string TypeDecision = "Decision";
 
     public static readonly string[] AllTypes =
     {
         TypeProject, TypeWbsItem, TypeIssue, TypeMeeting,
-        TypeChangeLog, TypeDevInfoItem, TypeWorkLog
+        TypeChangeLog, TypeDevInfoItem, TypeWorkLog, TypeDecision
     };
 
     public static IndexRow? ToRow(object entity, AppDbContext db) => entity switch
@@ -33,6 +34,7 @@ internal static class SearchIndexer
         ChangeLog c => FromChangeLog(c),
         DevInfoItem d => FromDevInfo(d),
         WorkLog wl => FromWorkLog(wl),
+        Decision d => FromDecision(d),
         _ => null
     };
 
@@ -45,6 +47,7 @@ internal static class SearchIndexer
         ChangeLog c => (TypeChangeLog, c.Id),
         DevInfoItem d => (TypeDevInfoItem, d.Id),
         WorkLog wl => (TypeWorkLog, wl.Id),
+        Decision d => (TypeDecision, d.Id),
         _ => null
     };
 
@@ -109,6 +112,12 @@ internal static class SearchIndexer
         Title: $"{wl.Date:yyyy-MM-dd} 업무일지",
         Body: Combine(wl.Done, wl.Plan, wl.Issues),
         UpdatedAt: wl.UpdatedAt);
+
+    private static IndexRow FromDecision(Decision d) => new(
+        TypeDecision, d.Id, d.ProjectId,
+        Title: d.Title,
+        Body: Combine(d.Content, d.Background, d.Alternatives, d.DeciderName, d.Consulted, d.ReviewCondition, d.WithdrawnReason),
+        UpdatedAt: d.UpdatedAt);
 
     private static string Combine(params string?[] parts) =>
         string.Join(" \n ", parts.Where(s => !string.IsNullOrWhiteSpace(s)));

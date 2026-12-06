@@ -50,7 +50,7 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
    atlas-cli wbs subtask add --wbs <wbsId> --title "..."     # 굵직한 세부 단계(선택) → done 하면 일지에 (세부) 줄
    atlas-cli issue update --id <issueId> --status Resolved   # 관련 이슈 있었다면
    ```
-   **어디에 남기나**: 한 일 = WBS 상태·서브태스크(→ 업무일지 자동) · 오래 참조할 설계 기록·접속 정보 = 업무정보(`devinfo create`) · **변경이력(`changelog`) = 프로젝트 방향 전환일 때만**(범위·목표·일정 기준·설계 방향이 바뀜 — 아래 「업무 연동」). 작업 완료마다 changelog 를 쓰지 않는다.
+   **어디에 남기나**: 한 일 = WBS 상태·서브태스크(→ 업무일지 자동) · 오래 참조할 설계 기록·접속 정보 = 업무정보(`devinfo create`) · **결정 기록(`decision`) = 무엇을 왜 정했을 때**(일정·범위·기술 방식 등 — 뒤집으면 `decision supersede`). 작업 완료마다 쓰지 않는다. 변경이력(`changelog`)은 예전 방식의 기록 — 새로 쓰지 않는다.
 5. **관리(사용자)**: `wbs list --open --brief`, `issue list --open --count`, `worklog week --project <pid>` 또는 Atlas GUI.
 
 ## 필터 / 출력 셰이핑 (모든 `list` 공통 — 전체 dump 금지)
@@ -91,9 +91,9 @@ wbs      list|get|create|update|move|delete|context|devinfo-links|issue-links|li
 wbs      link-dep|unlink-dep|deps|critical-path|reschedule|assign|assignments|baseline|backfill-assignments  # 의존성·CPM·자동일정·배정·기준선
 plan     context --project N                          # ⭐ 용량인지 계획 번들(작업+의존성+배정+자원+임계경로+진단) 1콜
 devinfo  list|get|create|update|delete|tags|wbs-links
-meeting  list|get|create|update|delete|promote        # promote: ActionItem → Issue/WBS 승격
-decision list|get|create|update|withdraw|link|unlink|delete  # 결정 기록 — 무엇을 왜 정했나 (cli-docs/decision.md)
-changelog list|get|create|update|delete
+meeting  list|get|create|update|delete|promote        # promote: ActionItem → Issue/WBS, 결정 사항(--index) → 결정 기록
+decision list|get|create|update|supersede|chain|withdraw|link|unlink|delete  # 결정 기록 — 무엇을 왜 정했나·대체 사슬 (cli-docs/decision.md)
+changelog list|get|create|update|delete|to-worklog  # 예전 기록. to-worklog = 작업 기록성 변경이력을 업무일지로
 worklog  week|upsert
 resource list|get|create|update|delete|assignments|capacity|utilization|availability  # capacity/utilization: 시간기반 용량·가동률
 template list|get|create|update|delete|apply|from-project
@@ -105,11 +105,11 @@ search   <query> [--project N] [--type ...] [--limit N]
 
 ## 업무 연동 & 커맨드
 
-Atlas를 **업무 시스템 오브 레코드**로 쓰면 개발 산출물이 데이터로 연결된다(정책: **`cli-docs/integration.md`**). 매핑: 일정→WBS(완료는 업무일지 자동) · 세부 단계→서브태스크 · repo/설계 기록/접속 정보→DevInfo(GitRepo/Markdown/Link) · **방향 전환→ChangeLog**(`--source-wbs`, 드묾) · 이슈→Issue · 대화·결정→Meeting. 한 작업 중심으로 링크되어 `wbs context --id W` 한 방 복원이 판정 기준.
+Atlas를 **업무 시스템 오브 레코드**로 쓰면 개발 산출물이 데이터로 연결된다(정책: **`cli-docs/integration.md`**). 매핑: 일정→WBS(완료는 업무일지 자동) · 세부 단계→서브태스크 · repo/설계 기록/접속 정보→DevInfo(GitRepo/Markdown/Link) · **결정→Decision**(`decision create --wbs`, 뒤집으면 `supersede`) · 이슈→Issue · 대화·결정→Meeting. 한 작업 중심으로 링크되어 `wbs context --id W` 한 방 복원이 판정 기준.
 
 `atlas-cli skill install`이 함께 설치하는 슬래시 커맨드(기존 설정 무침습, `atlas-` 프리픽스):
-- **`/atlas-log <완료 작업>`** — WBS Done(→업무일지) + 세부 단계 서브태스크 + repo/문서 DevInfo 등록·연결, 방향 전환이었다면 `changelog --source-wbs`(워크플로 무관).
-- **`/atlas-meeting [주제]`** — 대화·최종 결정을 회의록으로 기록 + ActionItem 승격.
+- **`/atlas-log <완료 작업>`** — WBS Done(→업무일지) + 세부 단계 서브태스크 + repo/문서 DevInfo 등록·연결, 작업 중 무엇을 정했다면 `decision create --wbs`(워크플로 무관).
+- **`/atlas-meeting [주제]`** — 대화·최종 결정을 회의록으로 기록 + 결정은 결정 기록으로(`meeting promote --to decision`), ActionItem 은 WBS/이슈로 승격.
 - **`/atlas-meeting-summary [id|주제]`** — 저장된 회의록을 읽어 요약·결정·액션아이템 자동 정리(앱 AI 요약 대체, get→요약→update).
 - **`/atlas-sync`** — 설치 버전 확인 후 스킬·커맨드 갱신, 신규 verb/도구 보고.
 

@@ -14,7 +14,7 @@ internal static class SearchCommands
         var queryArg = new Argument<string>("query", "검색어 (공백 = AND, 부분일치)");
         var projOpt = new Option<int?>("--project", "프로젝트 ID 로 한정 (없으면 전역)");
         var typeOpt = CliOptions.StringList("--type",
-            "타입 한정 (다중): Project|WbsItem|Issue|Meeting|ChangeLog|DevInfoItem|WorkLog");
+            "타입 한정 (다중): Project|WbsItem|Issue|Meeting|ChangeLog|DevInfoItem|WorkLog|Decision");
         var limitOpt = new Option<int>("--limit", () => 50, "최대 결과 수 (기본 50, 최대 200)");
 
         var c = new Command("search",

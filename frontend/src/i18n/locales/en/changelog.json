@@ -3,8 +3,14 @@
   "newBtn": "Add entry",
   "intent": "Older-style records. Record what was decided and why in Decisions instead. Finished work goes to the work log (task status and subtasks); design notes and access info go to Work info.",
   "searchPlaceholder": "Search content / author / doc links…",
-  "tab": { "changelog": "Change log", "git": "Git history" },
-  "chart": { "caption": "Changes per day (by impact)", "countAxis": "Count" },
+  "tab": {
+    "changelog": "Change log",
+    "git": "Git history"
+  },
+  "chart": {
+    "caption": "Changes per day (by impact)",
+    "countAxis": "Count"
+  },
   "filter": {
     "allImpact": "All impacts",
     "allSource": "All sources",
@@ -55,7 +61,9 @@
     "viewServer": "View server value",
     "serverFetched": "Fetched the server value. Edit again and save."
   },
-  "toast": { "created": "New change log entry added" },
+  "toast": {
+    "created": "New change log entry added"
+  },
   "git": {
     "unpushed": "unpushed",
     "aheadTitle": "Commits not yet pushed to remote",
@@ -74,5 +82,70 @@
     "noCommits": "No commits.",
     "noCommitsDesc": "This repository has no commits yet.",
     "loadMore": "Load more"
+  },
+  "triage": {
+    "mode": {
+      "list": "List",
+      "triage": "Tidy up"
+    },
+    "modeAria": "View",
+    "intro": "The guess is only a tag based on the text — nothing moves automatically. Pick rows to move to the work log (work records) or copy to a decision (direction changes).",
+    "all": "All",
+    "allSub": "every change log",
+    "workSub": "→ to work log",
+    "dirSub": "→ copy to decision",
+    "unkSub": "look and decide",
+    "kind": {
+      "work": "Looks like work",
+      "dir": "Looks like a direction change",
+      "unk": "Needs a look"
+    },
+    "reason": {
+      "prefix": "feat:/fix: prefix",
+      "source": "task/issue source",
+      "workWord": "done/added/fixed words",
+      "short": "short single line",
+      "impact": "high impact",
+      "dirWord": "pivot/stop/postpone words",
+      "none": "not enough to tell"
+    },
+    "thDate": "Date",
+    "thContent": "Content",
+    "thSource": "Source",
+    "thGuess": "Guess",
+    "thResult": "Result",
+    "selectAll": "Select all shown",
+    "selectAria": "Select change log #{{id}}",
+    "emptyFilter": "No change logs in this group.",
+    "copiedTo": "Copied to decision #{{id}}",
+    "copyOne": "Copy to decision",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "toWorkLog": "Move to work log",
+    "toDecision": "Copy to decision",
+    "copyOneHint": "Copy to decision works one at a time",
+    "clear": "Clear selection",
+    "moveTitle_one": "Move to work log · {{count}}",
+    "moveTitle_other": "Move to work log · {{count}}",
+    "moveBtn_one": "Move {{count}}",
+    "moveBtn_other": "Move {{count}}",
+    "previewHead": "Work log {{date}} · Done",
+    "emptyLines_one": "{{count}} record with nothing to move (headings only) will be skipped.",
+    "emptyLines_other": "{{count}} records with nothing to move (headings only) will be skipped.",
+    "deleteOriginals_one": "Delete the {{count}} moved change log",
+    "deleteOriginals_other": "Delete the {{count}} moved change logs",
+    "moveNote": "Prefixes like feat:/fix: are dropped and weekend records go to Friday's log. A “[Direction change]” line added at creation is replaced, and identical lines are skipped.",
+    "movedToast_one": "Moved {{count}} to the work log",
+    "movedToast_other": "Moved {{count}} to the work log",
+    "deleteTitle_one": "Delete {{count}} change log",
+    "deleteTitle_other": "Delete {{count}} change logs",
+    "deleteMessage_one": "Deletes the selected change log. This can't be undone.",
+    "deleteMessage_other": "Deletes the {{count}} selected change logs. This can't be undone.",
+    "deletedToast_one": "Deleted {{count}}",
+    "deletedToast_other": "Deleted {{count}}",
+    "copiedToast": "Created decision #{{id}} (the change log stays as is)",
+    "issueLabel": "issue: {{title}}",
+    "copyTitle": "Copy to decision",
+    "copyNotice": "Prefilled from the change log of {{date}}. The original change log is not changed."
   }
 }

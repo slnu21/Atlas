@@ -7,7 +7,8 @@ export type SearchEntityType =
   | 'Meeting'
   | 'ChangeLog'
   | 'DevInfoItem'
-  | 'WorkLog';
+  | 'WorkLog'
+  | 'Decision';
 
 export interface SearchHit {
   type: SearchEntityType;

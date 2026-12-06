@@ -16,7 +16,8 @@
     "Meeting": "Meeting",
     "ChangeLog": "Change",
     "DevInfoItem": "Work info",
-    "WorkLog": "Work log"
+    "WorkLog": "Work log",
+    "Decision": "Decision"
   },
   "group": {
     "navigate": "Go to",

@@ -31,6 +31,20 @@ public class DecisionsController(DecisionService svc) : ControllerBase
     public Task<IActionResult> Withdraw(int projectId, int id, [FromBody] WithdrawDecisionDto dto) => Guard(async () =>
         await svc.WithdrawAsync(id, dto.Reason) is { } updated ? Ok(updated) : NotFound());
 
+    // 새 결정으로 대체 — 본문은 새 결정. 새 결정이 확정이면 이전 결정({id})은 '대체됨'.
+    [HttpPost("{id:int}/supersede")]
+    public Task<IActionResult> Supersede(int projectId, int id, [FromBody] CreateDecisionDto dto) => Guard(async () =>
+        await svc.SupersedeAsync(id, dto with { ProjectId = projectId }) is { } created ? Ok(created) : NotFound());
+
+    [HttpGet("{id:int}/chain")]
+    public async Task<IActionResult> Chain(int projectId, int id) =>
+        await svc.GetChainAsync(id) is { } chain ? Ok(chain) : NotFound();
+
+    // 회의록 결정 사항 한 건 → 결정 기록.
+    [HttpPost("from-meeting/{meetingId:int}")]
+    public Task<IActionResult> PromoteFromMeeting(int projectId, int meetingId, [FromBody] PromoteMeetingDecisionDto dto) => Guard(async () =>
+        await svc.PromoteFromMeetingAsync(meetingId, dto) is { } created ? Ok(created) : NotFound());
+
     [HttpPost("{id:int}/links")]
     public Task<IActionResult> Link(int projectId, int id, [FromBody] DecisionLinkDto dto) => Guard(async () =>
         await svc.LinkAsync(id, dto.Kind, dto.TargetId) is { } updated ? Ok(updated) : NotFound());
