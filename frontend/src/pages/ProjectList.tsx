@@ -276,7 +276,7 @@ export function ProjectList() {
                     {p.category && <Badge size="sm" variant="neutral" className="shrink-0">{p.category}</Badge>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex gap-1">
+                    <div className="flex gap-1 max-w-0 opacity-0 overflow-hidden group-hover:max-w-24 group-hover:opacity-100 focus-within:max-w-24 focus-within:opacity-100 transition-all">
                       <button onClick={() => handleBackup(p)} title={t('projects:card.backup')} aria-label={t('projects:card.backup')} className="p-1 text-muted hover:text-primary rounded transition-colors">
                         <Download size={14} />
                       </button>

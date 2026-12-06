@@ -28,9 +28,9 @@
   "searchTitle": "검색 (Ctrl+K)",
   "sidebarExpand": "사이드바 펼치기",
   "sidebarCollapse": "사이드바 접기",
-  "railExpand": "통합 메뉴 펼치기",
-  "railCollapse": "통합 메뉴 접기",
   "widgetToggle": "위젯 토글",
   "widgetToggleTitle": "위젯 토글 (Ctrl+Alt+W)",
-  "widgetDesktopOnly": "데스크톱 앱에서만 사용할 수 있어요"
+  "widgetDesktopOnly": "데스크톱 앱에서만 사용할 수 있어요",
+  "more": "더 보기",
+  "moreHint": "회고·활동·리소스·템플릿"
 }

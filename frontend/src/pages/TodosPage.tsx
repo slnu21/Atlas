@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SquareCheck, Plus, X, Save, Circle, CheckCircle2, Repeat, ListChecks, Bug } from 'lucide-react';
 import { todosApi } from '../api/todos';
-import { Button, Card, Modal, Badge, EmptyState, FilterBar, FormField, Spinner, inputClass } from '../components/ui';
+import { Button, Modal, Badge, EmptyState, FilterBar, FormField, Spinner, inputClass } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { loadSettings } from '../store/settings';
 import { useProjectStore } from '../store/useProjectStore';
@@ -282,7 +282,7 @@ export function TodosPage() {
                 <span className={`text-xs font-semibold ${groupTone[g.key]}`}>{t(`todos:group.${g.key}`)}</span>
                 <span className="text-xs text-muted">{g.items.length}</span>
               </div>
-              <div className="space-y-2">
+              <div className="list-panel">
                 {g.items.map((item) => {
                   const meta = sourceMeta(item.sourceType);
                   const statusBadge = item.sourceType === 'wbs'
@@ -304,7 +304,7 @@ export function TodosPage() {
                     : formatDateShort(item.dueDate!);
                   const projectLabel = item.projectName ?? t('todos:personal');
                   return (
-                    <Card key={`${item.sourceType}-${item.id}`} padding="tight" variant="subtle" className="group hover:border-strong transition-colors">
+                    <div key={`${item.sourceType}-${item.id}`} className="list-row group">
                       <div className="flex items-center gap-2">
                         {/* 완료 체크박스 — 모든 소스 complete() (작업=Done · 이슈=Resolved · TODO=완료) */}
                         <button
@@ -363,7 +363,7 @@ export function TodosPage() {
                           )}
                         </div>
                       </div>
-                    </Card>
+                    </div>
                   );
                 })}
               </div>

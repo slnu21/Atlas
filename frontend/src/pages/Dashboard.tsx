@@ -121,20 +121,20 @@ export function Dashboard() {
 
         {/* KPI 행 (P4-1) — 일정형: D-day / 업무일지 채움 / 지연 / 임박. 상시형(#6-5): 이번 주 처리 / 8주 / 열린 일 / 임박 */}
         {isOngoing(p) ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-          <div className="border border-[color-mix(in_srgb,var(--info)_50%,transparent)] rounded-md p-3">
+        <div className="kpi-strip mt-4">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:ongoing.thisWeek')}</p>
-            <p className="text-2xl font-semibold mt-0.5 text-primary">{throughput?.thisWeek ?? '-'}</p>
+            <p className="kpi-value mt-0.5 text-primary">{throughput?.thisWeek ?? '-'}</p>
             <p className="text-xs text-muted">{throughput ? t('dashboard:ongoing.split', { tasks: throughput.thisWeekTasks, issues: throughput.thisWeekIssues }) : '\u00A0'}</p>
           </div>
-          <div className="border border-[color-mix(in_srgb,var(--info)_50%,transparent)] rounded-md p-3">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:ongoing.recent', { weeks: throughput?.weekly.length ?? 8 })}</p>
             <div className="mt-1">{throughput ? <ThroughputSpark weekly={throughput.weekly} height={30} /> : <div className="h-[30px]" />}</div>
             <p className="text-xs text-muted">{throughput ? t('dashboard:ongoing.average', { value: throughput.weeklyAverage }) : '\u00A0'}</p>
           </div>
-          <div className="border border-[color-mix(in_srgb,var(--info)_50%,transparent)] rounded-md p-3">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:ongoing.open')}</p>
-            <p className="text-2xl font-semibold mt-0.5 text-primary">{throughput?.open ?? '-'}</p>
+            <p className="kpi-value mt-0.5 text-primary">{throughput?.open ?? '-'}</p>
             <p className="text-xs text-muted">
               {throughput ? t('dashboard:ongoing.delta', { delta: signed(throughput.openDelta) }) : '\u00A0'}
               {throughput && throughput.agedOpen > 0 && (
@@ -142,34 +142,34 @@ export function Dashboard() {
               )}
             </p>
           </div>
-          <div className="border border-default rounded-md p-3">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.dueSoon')}</p>
-            <p className={`text-2xl font-semibold mt-0.5 ${dueSoonCount > 0 ? 'text-on-warning' : 'text-muted'}`}>{dueSoonCount}</p>
+            <p className={`kpi-value mt-0.5 ${dueSoonCount > 0 ? 'text-on-warning' : 'text-muted'}`}>{dueSoonCount}</p>
             <p className="text-xs text-muted">{t('dashboard:kpi.within7days')}</p>
           </div>
         </div>
         ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-          <div className="border border-default rounded-md p-3">
+        <div className="kpi-strip mt-4">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.dday')}</p>
-            <p className={`text-2xl font-semibold mt-0.5 ${daysLeftTone}`}>
+            <p className={`kpi-value mt-0.5 ${daysLeftTone}`}>
               {daysLeft === null ? '-' : `${daysLeft < 0 ? '+' : 'D-'}${Math.abs(daysLeft)}`}
             </p>
             <p className="text-xs text-muted">{daysLeft === null ? t('dashboard:kpi.noEndDate') : (daysLeft < 0 ? t('dashboard:kpi.over') : t('dashboard:kpi.left'))}</p>
           </div>
-          <div className="border border-default rounded-md p-3">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.thisWeekWorklog')}</p>
-            <p className="text-2xl font-semibold mt-0.5 text-primary">{workLogFilled}<span className="text-sm text-muted">/{workLogTotal}</span></p>
+            <p className="kpi-value mt-0.5 text-primary">{workLogFilled}<span className="text-sm text-muted">/{workLogTotal}</span></p>
             <p className="text-xs text-muted">{t('dashboard:kpi.filledDays')}</p>
           </div>
-          <div className="border border-default rounded-md p-3">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.overdueWbs')}</p>
-            <p className={`text-2xl font-semibold mt-0.5 ${overdueCount > 0 ? 'text-on-danger' : 'text-muted'}`}>{overdueCount}</p>
+            <p className={`kpi-value mt-0.5 ${overdueCount > 0 ? 'text-on-danger' : 'text-muted'}`}>{overdueCount}</p>
             <p className="text-xs text-muted">{t('dashboard:kpi.endDateExceeded')}</p>
           </div>
-          <div className="border border-default rounded-md p-3">
+          <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.dueSoon')}</p>
-            <p className={`text-2xl font-semibold mt-0.5 ${dueSoonCount > 0 ? 'text-on-warning' : 'text-muted'}`}>{dueSoonCount}</p>
+            <p className={`kpi-value mt-0.5 ${dueSoonCount > 0 ? 'text-on-warning' : 'text-muted'}`}>{dueSoonCount}</p>
             <p className="text-xs text-muted">{t('dashboard:kpi.within7days')}</p>
           </div>
         </div>

@@ -87,6 +87,7 @@ export interface AppSettings {
   // 통합 모니터링 '작업' 탭을 열 때 기본 보기 (URL 에 view 파라미터가 없을 때 적용).
   defaultTaskView: 'list' | 'calendar' | 'kanban';
   // 통합(전역) 메뉴 드로어 펼침 방식. 'click'=확장 버튼 클릭(기본), 'hover'=좌측 레일에 마우스 오버 시 펼침.
+  /** @deprecated 2단 사이드바의 통합 메뉴 펼치기 방식. 한 줄 통합 사이드바(v1.39)부터 쓰지 않음 — 저장된 값 호환용으로만 남긴다. */
   integratedMenuExpandMode: 'click' | 'hover';
   // WBS/일정 필터 기억 옵트인. ON 이면 프로젝트별 필터 선택을 저장(atlas:wbsFilters:<id>)해 다음 방문 시 복원.
   rememberWbsFilters: boolean;

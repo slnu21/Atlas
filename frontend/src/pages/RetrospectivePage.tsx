@@ -168,7 +168,7 @@ function SummaryTable({ projects, colorOf, t }: { projects: ProjectRetrospective
   return (
     <Card padding="normal">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="data-table inset w-full text-sm">
           <thead>
             <tr className="border-b border-default text-muted text-xs">
               <th className="text-left py-2 px-2 font-medium">{t('retrospective:table.project')}</th>

@@ -391,7 +391,7 @@ export function MonitoringPage() {
                     <span className="text-xs text-muted">{t('monitoring:countItems', { count: g.items.length })}</span>
                   </div>
                   <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px]">
+                  <table className="data-table w-full min-w-[640px]">
                     <thead>
                       <tr className="text-xs text-muted border-b border-default">
                         <th className="text-left py-2 px-4 font-medium">{t('monitoring:tasks.colName')}</th>

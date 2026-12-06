@@ -28,9 +28,9 @@
   "searchTitle": "Search (Ctrl+K)",
   "sidebarExpand": "Expand sidebar",
   "sidebarCollapse": "Collapse sidebar",
-  "railExpand": "Expand menu",
-  "railCollapse": "Collapse menu",
   "widgetToggle": "Toggle widget",
   "widgetToggleTitle": "Toggle widget (Ctrl+Alt+W)",
-  "widgetDesktopOnly": "Available only in the desktop app"
+  "widgetDesktopOnly": "Available only in the desktop app",
+  "more": "More",
+  "moreHint": "Retro, activity, resources, templates"
 }
