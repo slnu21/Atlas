@@ -5,6 +5,8 @@ namespace ProjectManager.Core.DTOs;
 public record PortfolioRowDto(
     string Category, int ProjectCount,
     int WbsTotal, int WbsDone, int WbsProgressPercent,
-    int OpenIssues, double DemandHours, int AtRisk);
+    int OpenIssues, double DemandHours, int AtRisk,
+    // 상시형(#6-5) — 진척(WbsTotal·Done·Percent)은 일정형만으로 계산. 상시형은 이번 주 처리·열린 일로 따로.
+    int OngoingCount = 0, int OngoingThisWeek = 0, int OngoingOpen = 0);
 
 public record PortfolioRollupDto(IReadOnlyList<PortfolioRowDto> Rows);

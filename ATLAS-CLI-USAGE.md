@@ -34,7 +34,7 @@
 ## 명령 한 줄 인덱스
 
 ```
-atlas-cli project  list|get|create|update|delete                      # cli-docs/project.md
+atlas-cli project  list|get|create|update|delete|throughput           # cli-docs/project.md (--kind 일정형/상시형)
 atlas-cli issue    list|get|create|update|delete                      # cli-docs/issue.md
 atlas-cli wbs      list|get|create|update|move|delete                 # cli-docs/wbs.md
 atlas-cli wbs      context --id W                                     # ⭐ 작업 종합 컨텍스트 한 방

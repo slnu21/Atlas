@@ -31,6 +31,27 @@ export interface Project {
   createdAt: string;
   updatedAt: string;
   completedDate?: string; // 실적 완료일 (Done 전환 시 자동, 수정 가능)
+  kind: ProjectKind; // 일정형/상시형 (#6-5)
+}
+
+// 프로젝트 유형 — Scheduled(일정형: 진척률·지연·D-day) | Ongoing(상시형: 주별 처리 건수·열린 일).
+export type ProjectKind = 'Scheduled' | 'Ongoing';
+
+// 상시형 지표. weekly 는 오래된 주 → 이번 주(마지막). weeklyAverage 는 이번 주 뺀 평균.
+// openDelta = 지금 열린 일 − 이번 주 시작 시점. agedOpen = 30일 넘게 열린 일. stalled = 열린 일 있는데 4주 처리 0.
+export interface ProjectThroughput {
+  projectId: number;
+  projectName: string;
+  thisWeek: number;
+  thisWeekTasks: number;
+  thisWeekIssues: number;
+  weekly: number[];
+  weeklyAverage: number;
+  open: number;
+  openDelta: number;
+  agedOpen: number;
+  stalled: boolean;
+  lastDone: string | null;
 }
 
 // 프로젝트를 완료로 바꿀 때 남은 미완 WBS 작업 처리 — Keep(그대로) | Complete(일괄 완료) | Suspend(일괄 중단).
@@ -545,6 +566,8 @@ export interface ProjectStatusItem {
   status: ProjectStatus;
   progressPercent: number;
   endDate?: string;
+  kind?: ProjectKind;
+  thisWeekDone?: number | null; // 상시형만
 }
 
 export interface MonitoringCharts {
@@ -624,6 +647,9 @@ export interface PortfolioRow {
   openIssues: number;
   demandHours: number;
   atRisk: number;
+  ongoingCount?: number;   // 상시형(#6-5) — 진척은 일정형만으로 계산
+  ongoingThisWeek?: number;
+  ongoingOpen?: number;
 }
 export interface PortfolioRollup {
   rows: PortfolioRow[];

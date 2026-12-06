@@ -123,6 +123,7 @@ public class ProjectService(
         {
             Name = dto.Name,
             Category = dto.Category ?? string.Empty,
+            Kind = dto.Kind,
             Description = dto.Description,
             Goal = dto.Goal,
             Status = dto.Status,
@@ -207,6 +208,7 @@ public class ProjectService(
     {
         project.Name = dto.Name;
         project.Category = dto.Category ?? string.Empty;
+        if (dto.Kind is ProjectKind kind) project.Kind = kind;
         project.Description = dto.Description;
         project.Goal = dto.Goal;
         project.Status = dto.Status;
@@ -306,7 +308,7 @@ public class ProjectService(
         p.Id, p.Name, p.Category, p.Description, p.Goal, p.Status,
         p.StartDate, p.EndDate, p.Budget,
         p.Participants, p.Deliverables, p.RelatedLinks,
-        p.FolderPath, p.GitRepoPath, p.CreatedAt, p.UpdatedAt, p.CompletedDate);
+        p.FolderPath, p.GitRepoPath, p.CreatedAt, p.UpdatedAt, p.CompletedDate, p.Kind);
 
     internal static WbsItemDto WbsToDto(WbsItem w) => new(
         w.Id, w.ProjectId, w.VersionId, w.ParentId,
@@ -664,6 +666,7 @@ public class ProjectService(
         {
             Name = newName,
             Category = src.Category ?? string.Empty,
+            Kind = src.Kind,
             Description = src.Description ?? string.Empty,
             Goal = src.Goal ?? string.Empty,
             Status = src.Status,

@@ -14,7 +14,7 @@ public record TodayWbsDto(
 
 public record MonitoringDto(IEnumerable<TodayWbsDto> Items);
 
-public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, IActivityLogRepository activityRepo)
+public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, IActivityLogRepository activityRepo, ThroughputService throughputSvc)
 {
     private static readonly string[] DayLabels = { "월", "화", "수", "목", "금" };
 
@@ -160,6 +160,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
             .OnlyTasks()
             .Where(w => !w.IsMilestone)
             .Join(db.Projects, w => w.ProjectId, p => p.Id, (w, p) => new { w, p })
+            .Where(x => x.p.Kind != ProjectKind.Ongoing) // 상시형(#6-5)은 진행률 없음
             .ToListAsync();
         var parentIds = await ParentIdsAsync();
         var wbsProgress = wbsRaw
@@ -188,13 +189,15 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
         // 활성(InProgress/Waiting) 먼저, 그 안에서 마감 임박 순. WBS 가 없는 프로젝트는 진행률 0.
         var progressById = wbsProgress.ToDictionary(p => p.ProjectId, p => p.ProgressPercent);
         var projectList = await db.Projects
-            .Select(p => new { p.Id, p.Name, p.Status, p.EndDate })
+            .Select(p => new { p.Id, p.Name, p.Status, p.EndDate, p.Kind })
             .ToListAsync();
+        var ongoingWeek = (await throughputSvc.GetAsync()).ToDictionary(t => t.ProjectId, t => t.ThisWeek);
         var projects = projectList
             .Select(p => new ProjectStatusItemDto(
                 p.Id, p.Name, p.Status,
                 progressById.TryGetValue(p.Id, out var pct) ? pct : 0.0,
-                p.EndDate))
+                p.EndDate, p.Kind,
+                ongoingWeek.TryGetValue(p.Id, out var wk) ? wk : null))
             .OrderBy(x => x.Status switch
             {
                 ProjectStatus.InProgress  => 0,
@@ -285,12 +288,24 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
 
         var projects = await db.Projects
             .Where(p => p.Status == ProjectStatus.InProgress || p.Status == ProjectStatus.Waiting || p.Status == ProjectStatus.Maintenance)
-            .Select(p => new { p.Id, p.Name, p.Status, p.CreatedAt })
+            .Select(p => new { p.Id, p.Name, p.Status, p.CreatedAt, p.Kind })
             .ToListAsync();
+        // 상시형(#6-5)은 활동 경과가 아니라 '열린 일이 있는데 4주 연속 처리 0'(Stalled)으로 판단.
+        var ongoing = (await throughputSvc.GetAsync()).ToDictionary(t => t.ProjectId);
 
         var result = new List<StaleProjectDto>();
         foreach (var p in projects)
         {
+            if (p.Kind == ProjectKind.Ongoing)
+            {
+                if (ongoing.TryGetValue(p.Id, out var t) && t.Stalled)
+                {
+                    var since = t.LastDone ?? p.CreatedAt.ToLocalTime().Date;
+                    result.Add(new StaleProjectDto(p.Id, p.Name, p.Status,
+                        t.LastDone.HasValue ? IsoDate(t.LastDone.Value) : null, (int)(DateTime.Today - since.Date).TotalDays));
+                }
+                continue;
+            }
             DateTime? last = lastByProject.TryGetValue(p.Id, out var l) ? l : null;
             var baseline = last ?? p.CreatedAt;
             var daysSince = (int)Math.Floor((now - baseline).TotalDays);
@@ -433,7 +448,8 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
     {
         var today = DateTime.Now.Date;
 
-        var projects = await db.Projects.Select(p => new { p.Id, p.Category }).ToListAsync();
+        var projects = await db.Projects.Select(p => new { p.Id, p.Category, p.Kind }).ToListAsync();
+        var ongoing = (await throughputSvc.GetAsync()).ToDictionary(t => t.ProjectId);
         var catByProject = projects.ToDictionary(
             p => p.Id, p => string.IsNullOrWhiteSpace(p.Category) ? "" : p.Category.Trim());
 
@@ -451,11 +467,14 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
             .Select(g =>
             {
                 var pids = g.Select(p => p.Id).ToHashSet();
+                // 진척은 일정형만(#6-5). 미결 이슈·수요·위험은 작업 단위라 유형과 무관하게 전부.
+                var scheduledIds = g.Where(p => p.Kind != ProjectKind.Ongoing).Select(p => p.Id).ToHashSet();
+                var og = g.Where(p => p.Kind == ProjectKind.Ongoing && ongoing.ContainsKey(p.Id)).Select(p => ongoing[p.Id]).ToList();
                 var cw = leaf.Where(w => pids.Contains(w.ProjectId)).ToList();
                 // 진행률 모수는 !IsMilestone — GetChartsAsync 의 프로젝트별 진행률과 같은 정의여야 한다.
                 // 여기만 마일스톤을 분모에 넣고 있어서 같은 프로젝트가 두 화면에서 다른 진행률로 보였다.
                 // (demand·atRisk 는 아래에서 자체 술어를 쓰므로 cw 전체를 그대로 둔다.)
-                var cwWork = cw.Where(w => !w.IsMilestone).ToList();
+                var cwWork = cw.Where(w => !w.IsMilestone && scheduledIds.Contains(w.ProjectId)).ToList();
                 var counted = cwWork.Where(w => w.Status != WbsStatus.Suspended).ToList(); // 중단(종료)은 진행률 분모에서 제외
                 var totalLeaf = counted.Count;
                 var done = counted.Count(w => w.Status == WbsStatus.Done);
@@ -470,7 +489,8 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
                 var atRisk =
                     cw.Count(w => w.Status != WbsStatus.Done && w.Status != WbsStatus.Suspended && !w.IsMilestone && w.EndDate.HasValue && w.EndDate.Value.Date < today)
                     + ci.Count(i => (i.Status == IssueStatus.Open || i.Status == IssueStatus.InProgress) && i.DueDate.HasValue && i.DueDate.Value.Date < today);
-                return new PortfolioRowDto(g.Key, g.Count(), totalLeaf, done, progress, openIssues, Math.Round(demand, 1), atRisk);
+                return new PortfolioRowDto(g.Key, g.Count(), totalLeaf, done, progress, openIssues, Math.Round(demand, 1), atRisk,
+                    og.Count, og.Sum(t => t.ThisWeek), og.Sum(t => t.Open));
             })
             .OrderByDescending(r => r.AtRisk)
             .ThenByDescending(r => r.ProjectCount)
@@ -706,15 +726,17 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
         }
 
         // --- D-2 Monte Carlo: 전체 미완 WBS 백로그 소진 예측 (주간 WBS 처리량 리샘플링) ---
+        // 상시형(#6-5)은 '끝'이 없으므로 소진 예측·예상완료에서 뺀다.
+        var ongoingIds = (await db.Projects.Where(p => p.Kind == ProjectKind.Ongoing).Select(p => p.Id).ToListAsync()).ToHashSet();
         var week0 = WorkLogService.StartOfWeek(today).AddDays(-(weeks - 1) * 7);
         var wkSample = new int[weeks];
-        foreach (var e in events.Where(e => e.Kind == "wbs"))
+        foreach (var e in events.Where(e => e.Kind == "wbs" && !ongoingIds.Contains(e.ProjectId)))
         {
             var idx = (int)((e.CompletedAt.ToLocalTime().Date - week0).TotalDays / 7);
             if (idx >= 0 && idx < weeks) wkSample[idx]++;
         }
         var completedTotal = wkSample.Sum();
-        var remaining = await db.WbsItems.OnlyTasks().OnlyOpen().CountAsync(w => !w.IsMilestone);
+        var remaining = await db.WbsItems.OnlyTasks().OnlyOpen().CountAsync(w => !w.IsMilestone && !ongoingIds.Contains(w.ProjectId));
 
         MonteCarloDto monteCarlo;
         if (completedTotal < 5 || remaining <= 0 || !wkSample.Any(s => s > 0))
@@ -745,6 +767,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
         // --- D-3 간이 예상완료 (프로젝트별 처리율 외삽) ---
         var activeProjects = await db.Projects
             .Where(p => p.Status == ProjectStatus.InProgress || p.Status == ProjectStatus.Waiting || p.Status == ProjectStatus.Maintenance)
+            .Where(p => p.Kind != ProjectKind.Ongoing)
             .Select(p => new { p.Id, p.Name, p.EndDate })
             .ToListAsync();
         var remainingByProject = (await db.WbsItems

@@ -37,7 +37,10 @@
     "gitValid": "유효한 git 저장소입니다. 변경 이력 → Git 이력 탭에서 확인하세요.",
     "gitHint": "변경 이력 → Git 이력 탭에서 이 저장소의 커밋 그래프를 봅니다.",
     "goal": "목표",
-    "description": "설명"
+    "description": "설명",
+    "kind": "유형",
+    "kindHint": "바꿔도 작업·이슈는 그대로이고, 보여 주는 지표만 달라집니다.",
+    "endDateOptional": "계획 종료일 (상시형은 선택)"
   },
   "delete": {
     "title": "프로젝트 삭제",
@@ -94,5 +97,15 @@
     "recent": "최근 본 항목",
     "recentEmpty": "최근 본 항목 없음",
     "more": "외 {{count}}건"
+  },
+  "kind": {
+    "Scheduled": "일정형",
+    "ScheduledDesc": "시작과 끝이 있는 일. 진척률·지연·D-day로 봅니다.",
+    "Ongoing": "상시형",
+    "OngoingDesc": "끝없이 들어오는 일(운영·요청·유지보수). 주별 처리 건수로 봅니다.",
+    "badge": "상시",
+    "thisWeek": "이번 주 처리 {{count}}",
+    "open": "열린 일 {{count}}",
+    "sparkLabel": "최근 주별 처리 건수: {{values}}"
   }
 }

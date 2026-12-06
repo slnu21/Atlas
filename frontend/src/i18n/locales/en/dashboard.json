@@ -47,5 +47,14 @@
     "activity": "No activity"
   },
   "assignee": "Assignee: {{name}}",
-  "emptyEntry": "_(empty)_"
+  "emptyEntry": "_(empty)_",
+  "ongoing": {
+    "thisWeek": "Done this week",
+    "split": "{{tasks}} tasks · {{issues}} issues",
+    "recent": "Last {{weeks}} weeks",
+    "average": "{{value}} per week on average",
+    "open": "Open items",
+    "delta": "{{delta}} this week",
+    "aged": "{{count}} open over 30 days"
+  }
 }

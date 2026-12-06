@@ -40,27 +40,27 @@ claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
 ```powershell
 claude mcp add --scope user atlas-ro -e ATLAS_MCP_READONLY=1 -- atlas-mcp
 ```
-`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **조회 도구 39개만** 노출된다 — 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
+`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **조회 도구 40개만** 노출된다 — 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
 
 ### 도구 표시 (MCP annotations)
 모든 도구에 MCP 표준 표시가 붙어 있어, 클라이언트가 확인 요청·자동 승인을 구분할 수 있다(전부 `openWorldHint: false` — 내 PC 의 데이터만 다룬다).
 
 | 표시 | 개수 | 도구 |
 |---|---|---|
-| `readOnlyHint: true` | 39 | list·get·context·search·links 조회·decision_chain·critical_path·capacity 등 |
+| `readOnlyHint: true` | 40 | list·get·context·search·links 조회·decision_chain·critical_path·capacity·project_throughput 등 |
 | `destructiveHint: false` | 35 | create·update·link·move·complete·withdraw·supersede·promote 등 (덮어쓰지 않는 쓰기) |
 | `destructiveHint: true` | 19 | 모든 `*_delete`(11) · `issue_unlink_wbs`·`wbs_unlink_dep`·`wbs_unlink_devinfo`·`decision_unlink` · `project_close_open_work`(일괄 완료/중단) · `wbs_reschedule`(일괄 일정 이동) · `worklog_upsert`(그날 일지 덮어쓰기) · `changelog_to_worklog`(옮긴 원본 삭제) |
 
 새 도구를 추가할 때는 `[McpServerTool(Name = ..., ReadOnly/Destructive = ..., OpenWorld = false)]` 를 반드시 붙인다 — 읽기 전용 모드가 이 표시로 거른다.
 
 ## 검증
-Claude Code 재시작 후 `/mcp` → `atlas` connected + **93 tools**.
+Claude Code 재시작 후 `/mcp` → `atlas` connected + **94 tools**.
 
-## 도구 목록 (93개 — CLI verb 와 대응)
+## 도구 목록 (94개 — CLI verb 와 대응)
 
 | 도구 군 | 개수 | 비고 |
 |---|---|---|
-| `atlas_project_*` (list/get/create/update/delete/open_work/close_open_work) | 7 | list 에 상태·기간·구분 필터 + 셰이핑. update 의 `openWork` — Done 전환 시 남은 미완 작업 처리(Keep/Complete/Suspend, 생략 시 오류). [`project.md`](./project.md) |
+| `atlas_project_*` (list/get/create/update/delete/open_work/close_open_work/throughput) | 8 | list 에 상태·기간·구분·유형(`kind`) 필터 + 셰이핑. create/update 의 `kind` = Scheduled(일정형)/Ongoing(상시형), `throughput` = 상시형 주별 처리 건수. update 의 `openWork` — Done 전환 시 남은 미완 작업 처리(Keep/Complete/Suspend, 생략 시 오류). [`project.md`](./project.md) |
 | `atlas_issue_*` | 5 | list 에 statuses/open/priorities/assignee/기한/overdue/keyword + 셰이핑 |
 | `atlas_wbs_*` (+ move, **context**) | 7 | list 필터·평면. **`atlas_wbs_context`** = 작업 종합 컨텍스트 한 방 |
 | `atlas_template_*` (+ apply/from_project) | 7 | nodesJson 트리 |

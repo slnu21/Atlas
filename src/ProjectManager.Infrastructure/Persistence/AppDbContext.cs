@@ -40,6 +40,7 @@ public class AppDbContext(
             e.HasKey(x => x.Id);
             e.Property(x => x.Name).IsRequired().HasMaxLength(200);
             e.Property(x => x.Category).HasMaxLength(32).HasDefaultValue("");
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ProjectKind.Scheduled);
             e.Property(x => x.GitRepoPath).HasMaxLength(500).HasDefaultValue("");
             e.Property(x => x.IssueCustomColumnsJson).HasColumnType("TEXT").HasDefaultValue("");
             // 기본 true — 기존 행도 true 로 채워져야 도입 전 동작(부모=그루핑 노드)이 그대로 유지된다.

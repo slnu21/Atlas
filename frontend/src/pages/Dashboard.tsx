@@ -12,7 +12,9 @@ import { attendeesToDisplay } from '../utils/meetingHelpers';
 import { Button, Card, Badge, Skeleton, EmptyState } from '../components/ui';
 import { wbsStatusBadge, impactBadge, issueStatusBadge, issuePriorityBadge } from '../utils/statusMaps';
 import { formatNumber } from '../i18n/format';
-import type { ProjectDashboard, ActivityLog } from '../types';
+import { ThroughputSpark } from '../components/ThroughputSpark';
+import { isOngoing, signed } from '../utils/projectKind';
+import type { ProjectDashboard, ActivityLog, ProjectThroughput } from '../types';
 
 export function Dashboard() {
   const { t } = useTranslation();
@@ -20,6 +22,7 @@ export function Dashboard() {
   const { projectId } = useParams<{ projectId: string }>();
   const [data, setData] = useState<ProjectDashboard | null>(null);
   const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [throughput, setThroughput] = useState<ProjectThroughput | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(() => {
@@ -27,8 +30,13 @@ export function Dashboard() {
     const pid = parseInt(projectId);
     setError(null);
     setData(null);
+    setThroughput(null);
     projectsApi.getDashboard(pid)
-      .then(setData)
+      .then((d) => {
+        setData(d);
+        // 상시형(#6-5)만 처리 건수를 따로 받는다.
+        if (isOngoing(d.project)) projectsApi.projectThroughput(pid).then(setThroughput).catch(() => {});
+      })
       .catch((e) => setError(e ?? new Error(t('dashboard:loadError'))));
     activityApi.getByProject(pid, 20)
       .then(setActivities)
@@ -93,6 +101,7 @@ export function Dashboard() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-2">
               <h1 className="h-page">{p.name}</h1>
+              {isOngoing(p) && <Badge size="sm" variant="info">{t('projects:kind.badge')}</Badge>}
               <ProjectStatusBadge status={p.status} />
             </div>
             {p.goal && <p className="text-sm text-secondary">{p.goal}</p>}
@@ -110,7 +119,36 @@ export function Dashboard() {
           </Button>
         </div>
 
-        {/* KPI 행 (P4-1) — D-day / 업무일지 채움 / 지연 / 임박 */}
+        {/* KPI 행 (P4-1) — 일정형: D-day / 업무일지 채움 / 지연 / 임박. 상시형(#6-5): 이번 주 처리 / 8주 / 열린 일 / 임박 */}
+        {isOngoing(p) ? (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+          <div className="border border-[color-mix(in_srgb,var(--info)_50%,transparent)] rounded-md p-3">
+            <p className="text-xs text-muted">{t('dashboard:ongoing.thisWeek')}</p>
+            <p className="text-2xl font-semibold mt-0.5 text-primary">{throughput?.thisWeek ?? '-'}</p>
+            <p className="text-xs text-muted">{throughput ? t('dashboard:ongoing.split', { tasks: throughput.thisWeekTasks, issues: throughput.thisWeekIssues }) : '\u00A0'}</p>
+          </div>
+          <div className="border border-[color-mix(in_srgb,var(--info)_50%,transparent)] rounded-md p-3">
+            <p className="text-xs text-muted">{t('dashboard:ongoing.recent', { weeks: throughput?.weekly.length ?? 8 })}</p>
+            <div className="mt-1">{throughput ? <ThroughputSpark weekly={throughput.weekly} height={30} /> : <div className="h-[30px]" />}</div>
+            <p className="text-xs text-muted">{throughput ? t('dashboard:ongoing.average', { value: throughput.weeklyAverage }) : '\u00A0'}</p>
+          </div>
+          <div className="border border-[color-mix(in_srgb,var(--info)_50%,transparent)] rounded-md p-3">
+            <p className="text-xs text-muted">{t('dashboard:ongoing.open')}</p>
+            <p className="text-2xl font-semibold mt-0.5 text-primary">{throughput?.open ?? '-'}</p>
+            <p className="text-xs text-muted">
+              {throughput ? t('dashboard:ongoing.delta', { delta: signed(throughput.openDelta) }) : '\u00A0'}
+              {throughput && throughput.agedOpen > 0 && (
+                <span className="text-on-warning"> · {t('dashboard:ongoing.aged', { count: throughput.agedOpen })}</span>
+              )}
+            </p>
+          </div>
+          <div className="border border-default rounded-md p-3">
+            <p className="text-xs text-muted">{t('dashboard:kpi.dueSoon')}</p>
+            <p className={`text-2xl font-semibold mt-0.5 ${dueSoonCount > 0 ? 'text-on-warning' : 'text-muted'}`}>{dueSoonCount}</p>
+            <p className="text-xs text-muted">{t('dashboard:kpi.within7days')}</p>
+          </div>
+        </div>
+        ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
           <div className="border border-default rounded-md p-3">
             <p className="text-xs text-muted">{t('dashboard:kpi.dday')}</p>
@@ -135,6 +173,7 @@ export function Dashboard() {
             <p className="text-xs text-muted">{t('dashboard:kpi.within7days')}</p>
           </div>
         </div>
+        )}
 
         {/* 보조 정보 (시작일/종료일/예산/참여 인원) — KPI 보다 시각 약화 */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3 text-xs">

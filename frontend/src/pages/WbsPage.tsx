@@ -1761,7 +1761,8 @@ export function WbsPage() {
               onClick={() => setUndatedOnly((v) => !v)}
               className={`px-2 py-0.5 rounded border transition-colors ${
                 undatedOnly ? 'bg-accent-soft border-accent text-accent'
-                  : undatedCount > 0 ? 'border-default text-on-warning hover:border-strong'
+                  // 상시형(#6-5)은 날짜 없는 일이 정상이라 경고색 없이 거르기만.
+                  : undatedCount > 0 && project?.kind !== 'Ongoing' ? 'border-default text-on-warning hover:border-strong'
                   : 'border-default text-secondary hover:border-strong'
               }`}
               title={t('wbs:page.undatedTitle')}
