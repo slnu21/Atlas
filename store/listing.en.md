@@ -34,6 +34,7 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - WBS + Gantt + Kanban — hierarchical task tree, milestones, status (Planned·Waiting·In progress·Done·Suspended)/priority, multi-assignee, Kanban board (group by status·assignee, drag to change status), linked work info & repos
 - Issue tracking — status (Open/In progress/Resolved/Closed) × priority, inline edits in the table
 - Meetings — internal/external, attendees, decisions, discussion, action items; auto Markdown export
+- Decision log — decision, background, rejected alternatives, supersede chains, promoted from meetings, linked to tasks and issues
 - Change log — impact level, daily chart, links to related docs and meetings
 - Work info — Markdown / file / link / Git repo types plus tagging (repo commit graph)
 - Project map — explore relationships (links, structure, time, people and status lenses; path between two records; minimap)
@@ -43,22 +44,20 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Menu favorites — pin frequently used project & integrated menus and specific monitoring tabs to the top of the sidebar
 - Worklog — weekly Done / Plan / Issues journal, Markdown export
 - Resources — people & equipment, autocomplete source for WBS assignees
+- Work calendar — built-in Korean public holidays plus .ics import, applied to scheduling and capacity
 - External automation & AI — query & update via atlas-cli / MCP, one-line Claude Code skill install (atlas-cli skill install)
 - Automatic backup — periodic zip of all data to a folder you choose, with retention
 - Korean / English UI toggle + dark/light + custom color theme
 - Local storage (SQLite + file folders), no account, no remote server
 
 ## What's new in this version
-- Rebuilt project map — explore relationships through five lenses (links, structure, time, people, status); switching lenses moves each record to its new place, and records show type/state icons, a progress ring, alert dots, and size by link count
-- Find the path between two records (Shift+click), step back through visited records (Backspace), and the map now fits around the side panel
-- Cleaner Gantt dependency lines — attached to the right side per dependency type, arrowheads no longer hidden
-- Export WBS to Excel — a table plus a Gantt drawn in date cells, in one .xlsx
-- Easier Markdown editing — list continuation, multi-line Tab indent, table cell navigation, Excel tables and URLs converted on paste
-- Progress weighted by task size (effort or business days); tasks without dates gathered under a "No dates" chip
-- When completing a project, complete, suspend, or keep the remaining open tasks in one step
-- Subtasks and to-dos are logged in the work log; change records are now for changes of direction
-- A single Atlas entry in the Start menu
-
+- Decision log — record what was decided and why (decision, background, rejected alternatives, when to revisit) and link it to tasks, issues, and work info
+- Supersede chains (replace a decision instead of editing it, with why it changed), promote meeting decisions into the log, and tidy up change records
+- Ongoing projects — open-ended work like operations shows weekly throughput, an 8-week trend, and stalls instead of progress
+- Work calendar — built-in Korean public holidays (including Lunar New Year, Chuseok, substitute holidays), .ics import, custom days and workdays; applied to progress, capacity, scheduling, and the Gantt chart
+- WBS kanban info cards (path, progress, due date, blockers, issues, assignees) plus a backlog column for undated tasks
+- Critical path is hidden (it often didn't match real schedules)
+- MCP read-only mode (ATLAS_MCP_READONLY=1)
 ## License (EULA)
 Under the provided End User License Agreement (EULA), this app may be used for **both personal and commercial (business) purposes**. The license is granted upon acquiring the app (currently free); the **usage scope stays the same** even if pricing or discounts apply later. It does not include source code, redistribution, or resale rights.
 Note: Register the full EULA (repo `EULA.md`) in Partner Center's "Custom license terms/EULA" field so it applies instead of the standard (personal, non-commercial) terms. Without it, this statement has no effect.
