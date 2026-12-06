@@ -3,6 +3,7 @@
 // e2e/gantt.html 이 이 파일을 불러오고, e2e/gantt.mjs 가 스크린샷을 찍는다.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import '../src/index.css';
 import '../src/i18n';
 import { GanttChart } from '../src/pages/wbs/GanttChart';
@@ -45,7 +46,6 @@ const dependencies = [
   dep(ms, release),
   dep(release, sf, 'StartToFinish'),
 ];
-const critical = new Set([design.id, review.id, build.id, qa.id, ms.id, release.id]);
 
 function Harness() {
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
@@ -61,7 +61,6 @@ function Harness() {
         filterAssignees={new Set()}
         unassignedOnly={false}
         lateOnly={false}
-        criticalIds={critical}
         dependencies={dependencies}
         collapsed={collapsed}
         setCollapsed={setCollapsed}
@@ -70,4 +69,5 @@ function Harness() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Harness />);
+// GanttChart 툴바에 설정 링크(<Link>)가 있어 라우터 안에서 띄운다.
+createRoot(document.getElementById('root')!).render(<MemoryRouter><Harness /></MemoryRouter>);

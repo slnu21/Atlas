@@ -680,24 +680,34 @@ export interface WbsDependency {
   lagDays: number;
 }
 
-export interface CriticalPathItem {
-  wbsItemId: number;
-  isCritical: boolean;
-  totalFloatDays: number | null;
-  earlyStart: string | null;
-  earlyFinish: string | null;
-  lateStart: string | null;
-  lateFinish: string | null;
-  indeterminate: boolean;
+// 근무 달력(5-3) — 앱 전체 하나. holidays: on(반영)|off(토·일만)|ask(업데이트 후 아직 안 정함, 계산은 off).
+export interface WorkCalendarSettings {
+  holidays: 'on' | 'off' | 'ask';
+  country: 'KR' | 'none';
+  minBuiltInYear: number;
+  maxBuiltInYear: number;
 }
-
-export interface CriticalPath {
-  projectStart: string | null;
-  projectFinish: string | null;
-  hasCycle: boolean;
-  criticalPath: number[];
-  items: CriticalPathItem[];
+export interface WorkCalendarDay {
+  id: number | null;
+  date: string;
+  name: string;
+  source: 'BuiltIn' | 'Manual' | 'Ics';
+  isWorkday: boolean; // 내장 공휴일을 근무일로 돌려놓음
 }
+export interface WorkCalendarYear {
+  year: number;
+  builtInAvailable: boolean;
+  days: WorkCalendarDay[];
+}
+export interface HolidayDate { date: string; name: string }
+export interface WorkCalendarImpact {
+  weightChangedTasks: number;
+  affectedResources: number;
+  exampleTask: string | null;
+  exampleBefore: number | null;
+  exampleAfter: number | null;
+}
+export interface ImportIcsResult { added: number; skipped: number; total: number }
 
 export interface RescheduleShift {
   wbsItemId: number;

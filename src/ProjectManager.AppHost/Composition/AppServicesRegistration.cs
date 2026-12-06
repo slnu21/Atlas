@@ -81,6 +81,7 @@ public static class AppServicesRegistration
         services.AddScoped<AttentionService>();
         services.AddScoped<RetrospectiveService>();
         services.AddScoped<ThroughputService>();
+        services.AddScoped<WorkCalendarService>();
         services.AddScoped<ActionItemPromotionService>();
         services.AddScoped<IssueWbsLinkService>();
         services.AddScoped<WbsDevInfoLinkService>();

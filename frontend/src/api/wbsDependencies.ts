@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { CriticalPath, RescheduleResult, WbsDependency, WbsDependencyType } from '../types';
+import type { RescheduleResult, WbsDependency, WbsDependencyType } from '../types';
 
 export const wbsDependenciesApi = {
   byProject: (projectId: number, versionId?: number) =>
@@ -11,8 +11,6 @@ export const wbsDependenciesApi = {
   delete: (predecessorId: number, successorId: number) =>
     api.delete(`/wbs-dependencies/by-pred/${predecessorId}/by-succ/${successorId}`),
   // 임계경로(CPM).
-  criticalPath: (projectId: number, versionId?: number, skipWeekends = true) =>
-    api.get<CriticalPath>(`/wbs-dependencies/critical-path/${projectId}?skipWeekends=${skipWeekends}${versionId != null ? `&versionId=${versionId}` : ''}`),
   // 자동 리스케줄 미리보기(저장 안 함).
   reschedulePreview: (projectId: number, fromWbsItemId: number, skipWeekends = true) =>
     api.get<RescheduleResult>(`/wbs-dependencies/reschedule-preview/${projectId}/from/${fromWbsItemId}?skipWeekends=${skipWeekends}`),

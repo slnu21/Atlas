@@ -13,7 +13,8 @@ public class WbsService(
     IMeetingRepository meetingRepo,
     WbsAssignmentService assignmentService,
     IActorAccessor actorAccessor,
-    IWorkLogScopeAccessor workLogScope)
+    IWorkLogScopeAccessor workLogScope,
+    WorkCalendarService calendarSvc)
 {
     // 부모가 방금 첫 자식을 얻었다 — 정책에 따라 Group 으로 자동 승격(WbsKindPolicy).
     // '첫 자식일 때만' 인 게 핵심: 사용자가 토스트에서 '작업으로 유지' 를 눌러 Task 로 되돌렸는데
@@ -32,7 +33,8 @@ public class WbsService(
     {
         var items = await repo.GetByProjectAsync(projectId, versionId);
         var roots = items.Where(x => x.ParentId == null);
-        return roots.Select(x => ToDto(x, items));
+        var cal = await calendarSvc.GetAsync(); // 진척 가중치의 영업일 수 — 공휴일 반영(5-3)
+        return roots.Select(x => ToDtoRollup(x, cal).Dto);
     }
 
     // 필터 조회 — 평면 DTO 리스트(Children 없음). 트리로 묶지 않는 이유: 필터가 부모-자식 경계를 가르면
@@ -306,9 +308,11 @@ public class WbsService(
 
     private static WbsItemDto ToDto(WbsItem item, IEnumerable<WbsItem> all) => ToDtoRollup(item).Dto;
 
-    private static (WbsItemDto Dto, Rollup Inclusive) ToDtoRollup(WbsItem item)
+    private static (WbsItemDto Dto, Rollup Inclusive) ToDtoRollup(WbsItem item) => ToDtoRollup(item, WorkCalendar.WeekendsOnly);
+
+    private static (WbsItemDto Dto, Rollup Inclusive) ToDtoRollup(WbsItem item, WorkCalendar cal)
     {
-        var kids = item.Children?.Select(ToDtoRollup).ToList();
+        var kids = item.Children?.Select(c => ToDtoRollup(c, cal)).ToList();
         var children = kids?.Select(k => k.Dto).ToList();
 
         // 자손(자기 제외) 집계 = 자식들의 inclusive 집계 합.
@@ -363,7 +367,7 @@ public class WbsService(
                 };
             if (!item.IsMilestone && item.Status != WbsStatus.Suspended)
             {
-                var w = WbsWeight.Of(item, hasChildren: kids is { Count: > 0 });
+                var w = WbsWeight.Of(item, hasChildren: kids is { Count: > 0 }, cal);
                 self = self with { WTotal = self.WTotal + w, WDone = self.WDone + (item.Status == WbsStatus.Done ? w : 0) };
             }
             self = self with { Estimate = AddEstimate(self.Estimate, item.EstimateHours) };

@@ -14,7 +14,7 @@ public record TodayWbsDto(
 
 public record MonitoringDto(IEnumerable<TodayWbsDto> Items);
 
-public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, IActivityLogRepository activityRepo, ThroughputService throughputSvc)
+public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, IActivityLogRepository activityRepo, ThroughputService throughputSvc, WorkCalendarService calendarSvc)
 {
     private static readonly string[] DayLabels = { "월", "화", "수", "목", "금" };
 
@@ -163,6 +163,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
             .Where(x => x.p.Kind != ProjectKind.Ongoing) // 상시형(#6-5)은 진행률 없음
             .ToListAsync();
         var parentIds = await ParentIdsAsync();
+        var cal = await calendarSvc.GetAsync();
         var wbsProgress = wbsRaw
             .GroupBy(x => new { x.p.Id, x.p.Name, x.p.Status })
             .Select(g =>
@@ -171,8 +172,8 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
                 var counted = g.Where(x => x.w.Status != WbsStatus.Suspended).ToList();
                 var total = counted.Count;
                 var done = counted.Count(x => x.w.Status == WbsStatus.Done);
-                var wTotal = counted.Sum(x => WbsWeight.Of(x.w, parentIds.Contains(x.w.Id)));
-                var wDone = counted.Where(x => x.w.Status == WbsStatus.Done).Sum(x => WbsWeight.Of(x.w, parentIds.Contains(x.w.Id)));
+                var wTotal = counted.Sum(x => WbsWeight.Of(x.w, parentIds.Contains(x.w.Id), cal));
+                var wDone = counted.Where(x => x.w.Status == WbsStatus.Done).Sum(x => WbsWeight.Of(x.w, parentIds.Contains(x.w.Id), cal));
                 // 일정 미정(백로그) — 미완인데 계획 시작·종료가 비어 일정 지표(지연·임박·CPM)에서 빠지는 작업 수(#6-3).
                 var undated = counted.Count(x => x.w.Status != WbsStatus.Done && (x.w.StartDate == null || x.w.EndDate == null));
                 return new WbsProgressDto(g.Key.Id, g.Key.Name, g.Key.Status, total, done,
@@ -450,6 +451,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
 
         var projects = await db.Projects.Select(p => new { p.Id, p.Category, p.Kind }).ToListAsync();
         var ongoing = (await throughputSvc.GetAsync()).ToDictionary(t => t.ProjectId);
+        var cal = await calendarSvc.GetAsync();
         var catByProject = projects.ToDictionary(
             p => p.Id, p => string.IsNullOrWhiteSpace(p.Category) ? "" : p.Category.Trim());
 
@@ -479,7 +481,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
                 var totalLeaf = counted.Count;
                 var done = counted.Count(w => w.Status == WbsStatus.Done);
                 // 진행률은 가중치(#6-2) — 프로젝트별 진행률(GetChartsAsync)과 같은 정의.
-                double Weight(int id, double? est, DateTime? s, DateTime? e) => WbsWeight.Of(est, s, e, parentIds.Contains(id));
+                double Weight(int id, double? est, DateTime? s, DateTime? e) => WbsWeight.Of(est, s, e, parentIds.Contains(id), cal);
                 var wTotal = counted.Sum(w => Weight(w.Id, w.EstimateHours, w.StartDate, w.EndDate));
                 var wDone = counted.Where(w => w.Status == WbsStatus.Done).Sum(w => Weight(w.Id, w.EstimateHours, w.StartDate, w.EndDate));
                 var progress = (int)Math.Round(WbsWeight.Percent(wDone, wTotal));

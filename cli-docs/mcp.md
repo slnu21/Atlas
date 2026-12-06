@@ -47,16 +47,16 @@ claude mcp add --scope user atlas-ro -e ATLAS_MCP_READONLY=1 -- atlas-mcp
 
 | 표시 | 개수 | 도구 |
 |---|---|---|
-| `readOnlyHint: true` | 40 | list·get·context·search·links 조회·decision_chain·critical_path·capacity·project_throughput 등 |
-| `destructiveHint: false` | 35 | create·update·link·move·complete·withdraw·supersede·promote 등 (덮어쓰지 않는 쓰기) |
+| `readOnlyHint: true` | 40 | list·get·context·search·links 조회·decision_chain·capacity·project_throughput·calendar_list 등 |
+| `destructiveHint: false` | 36 | create·update·link·move·complete·withdraw·supersede·promote 등 (덮어쓰지 않는 쓰기) |
 | `destructiveHint: true` | 19 | 모든 `*_delete`(11) · `issue_unlink_wbs`·`wbs_unlink_dep`·`wbs_unlink_devinfo`·`decision_unlink` · `project_close_open_work`(일괄 완료/중단) · `wbs_reschedule`(일괄 일정 이동) · `worklog_upsert`(그날 일지 덮어쓰기) · `changelog_to_worklog`(옮긴 원본 삭제) |
 
 새 도구를 추가할 때는 `[McpServerTool(Name = ..., ReadOnly/Destructive = ..., OpenWorld = false)]` 를 반드시 붙인다 — 읽기 전용 모드가 이 표시로 거른다.
 
 ## 검증
-Claude Code 재시작 후 `/mcp` → `atlas` connected + **94 tools**.
+Claude Code 재시작 후 `/mcp` → `atlas` connected + **95 tools**.
 
-## 도구 목록 (94개 — CLI verb 와 대응)
+## 도구 목록 (95개 — CLI verb 와 대응)
 
 | 도구 군 | 개수 | 비고 |
 |---|---|---|
@@ -70,8 +70,9 @@ Claude Code 재시작 후 `/mcp` → `atlas` connected + **94 tools**.
 | `atlas_worklog_*` (week/upsert) | 2 | |
 | `atlas_devinfo_*` (+ tags) | 6 | list 에 types/tags/updated*/keyword + 셰이핑 |
 | `atlas_resource_*` (+ assignments, **resolve**, **capacity/utilization**) | 9 | 전역. `resolve` = 이름으로 Person 찾기/생성. `capacity`/`utilization` = 시간기반 용량·가동률 |
-| `atlas_wbs_link_dep`/`unlink_dep`/`deps`/`critical_path`/`reschedule` | 5 | 의존성·임계경로(CPM)·자동 리스케줄(push-only, --from 생략 시 프로젝트 전체) |
-| **`atlas_plan_context`** | 1 | ⭐ 용량인지 계획 번들(작업+의존성+배정+자원+임계경로+진단) 1콜. `cli-docs/scheduling.md` |
+| `atlas_wbs_link_dep`/`unlink_dep`/`deps`/`reschedule` | 4 | 의존성·자동 리스케줄(push-only, --from 생략 시 프로젝트 전체, 영업일 길이 보존·공휴일 건너뜀) |
+| **`atlas_plan_context`** | 1 | ⭐ 용량인지 계획 번들(작업+의존성+배정+자원+진단, 상시형이면 처리 건수) 1콜. `cli-docs/scheduling.md` |
+| `atlas_calendar_list` / `atlas_calendar_update` | 2 | 근무 달력(공휴일) — 조회 / set·add·remove·workday·unworkday. 반영을 바꾸기 전에 사용자에게 물을 것. [`scheduling.md`](./scheduling.md) §6 |
 | `atlas_meeting_promote_action` | 1 | 회의록 ActionItem → Issue/WBS 승격 |
 | `atlas_meeting_promote_decision` | 1 | 회의록 결정 사항(index) → 결정 기록 (출처·결정일·협의자 자동) |
 | `atlas_todo_*` (list/get/create/update/complete/delete) + **`atlas_my_work`** | 7 | 독립 TODO(+반복) + 통합 '내 업무'(미완 WBS/이슈/TODO) |

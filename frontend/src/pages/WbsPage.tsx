@@ -1013,7 +1013,6 @@ export function WbsPage() {
   // 트리 접힘 상태 — 표·간트 뷰가 공유(접힌 부모 id 집합). 다중 접기/펼치기 컨트롤이 조작.
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
   // 임계경로(CPM) 작업 id 집합 — 간트 막대 적색 테두리 강조. 간트 뷰에서 지연 로드.
-  const [criticalIds, setCriticalIds] = useState<Set<number>>(new Set());
   // 의존성 — 간트 화살표용. 간트 뷰에서 지연 로드.
   const [dependencies, setDependencies] = useState<WbsDependency[]>([]);
   // 드래그로 날짜 변경 후 후행 리스케줄 미리보기(이동할 후행이 있을 때만 모달).
@@ -1260,11 +1259,8 @@ export function WbsPage() {
     changeLogsApi.getSourceCounts(pid).then((c) => setSourceCountByWbs(c.byWbsItemId)).catch(() => {});
   }, [pid, currentVersion]);
 
-  // 임계경로 + 의존성 로드 — 간트 강조·화살표용. 의존성·일정 변경 시 갱신.
+  // 의존성 로드 — 간트 화살표용. 의존성·일정 변경 시 갱신. (임계경로 강조는 5-3 에서 숨김)
   const loadCritical = useCallback(() => {
-    wbsDependenciesApi.criticalPath(pid, currentVersion)
-      .then((cp) => setCriticalIds(new Set(cp.items.filter((i) => i.isCritical).map((i) => i.wbsItemId))))
-      .catch(() => setCriticalIds(new Set()));
     wbsDependenciesApi.byProject(pid, currentVersion)
       .then(setDependencies)
       .catch(() => setDependencies([]));
@@ -1840,7 +1836,6 @@ export function WbsPage() {
             filterAssignees={filterAssignees}
             unassignedOnly={unassignedOnly}
             lateOnly={lateOnly}
-            criticalIds={criticalIds}
             dependencies={dependencies}
             onDateChanged={handleDateChanged}
             collapsed={collapsed}

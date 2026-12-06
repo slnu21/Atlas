@@ -27,11 +27,11 @@ public sealed class WbsWeightTests : IAsyncLifetime
     [Fact]
     public void Weight_is_estimate_then_business_days_then_one()
     {
-        Assert.Equal(2, WbsWeight.Of(16, new(2026, 11, 30), new(2026, 12, 31)));
-        Assert.Equal(5, WbsWeight.Of(null, new(2026, 11, 30), new(2026, 12, 4)));
-        Assert.Equal(1, WbsWeight.Of(null, new(2026, 12, 5), new(2026, 12, 6)));       // 주말만
+        Assert.Equal(2, WbsWeight.Of(16, new DateTime(2026, 11, 30), new DateTime(2026, 12, 31)));
+        Assert.Equal(5, WbsWeight.Of(null, new DateTime(2026, 11, 30), new DateTime(2026, 12, 4)));
+        Assert.Equal(1, WbsWeight.Of(null, new DateTime(2026, 12, 5), new DateTime(2026, 12, 6)));       // 주말만
         Assert.Equal(1, WbsWeight.Of(null, null, null));
-        Assert.Equal(1, WbsWeight.Of(null, new(2026, 11, 30), new(2026, 12, 31), hasChildren: true));
+        Assert.Equal(1, WbsWeight.Of(null, new DateTime(2026, 11, 30), new DateTime(2026, 12, 31), hasChildren: true));
     }
 
     [Fact]

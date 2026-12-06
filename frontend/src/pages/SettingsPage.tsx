@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
 import {
   Save, Settings as SettingsIcon, FolderOpen, Server, Plug, Keyboard, Sparkles,
-  Palette, Download, Upload, RotateCcw, AlertTriangle, Search as SearchIcon, FileText, Bell,
+  Palette, Download, Upload, RotateCcw, AlertTriangle, Search as SearchIcon, FileText, Bell, CalendarDays,
 } from 'lucide-react';
+import { WorkCalendarSection } from '../components/calendar/WorkCalendarSection';
 import { openShortcutsModal } from '../data/shortcuts';
 import { SetupWizard } from '../components/onboarding/SetupWizard';
 import { EULA_KO, EULA_EN } from '../data/eula';
@@ -72,11 +73,12 @@ const BRAND_ICON_PRESETS: { file: string; labelKey: string }[] = [
   { file: 'atlas-v2-cute-hills.png', labelKey: 'settings:brandPresets.cuteHills' },
 ];
 
-type SettingsTab = 'appearance' | 'behavior' | 'notifications' | 'system' | 'backup';
+type SettingsTab = 'appearance' | 'behavior' | 'calendar' | 'notifications' | 'system' | 'backup';
 // label 은 렌더 시점에 t('settings:tabs.'+id) 로 해석 (id 가 곧 i18n 키).
 const SETTINGS_TABS: { id: SettingsTab; icon: typeof Palette }[] = [
   { id: 'appearance', icon: Palette },
   { id: 'behavior', icon: Keyboard },
+  { id: 'calendar', icon: CalendarDays },
   { id: 'notifications', icon: Bell },
   { id: 'system', icon: Server },
   { id: 'backup', icon: Download },
@@ -94,7 +96,7 @@ export function SettingsPage() {
   const [connectionMode, setConnectionMode] = useState<ConnectionMode | null>(null);
   const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
     const saved = localStorage.getItem(SETTINGS_TAB_KEY);
-    return saved === 'behavior' || saved === 'notifications' || saved === 'system' || saved === 'backup' ? saved : 'appearance';
+    return saved === 'behavior' || saved === 'calendar' || saved === 'notifications' || saved === 'system' || saved === 'backup' ? saved : 'appearance';
   });
   const { projects } = useProjectStore();
   const addNotification = useNotificationStore((s) => s.add);
@@ -719,6 +721,8 @@ export function SettingsPage() {
         </FormField>
       </Section>
       </>)}
+
+      {activeTab === 'calendar' && <WorkCalendarSection />}
 
       {activeTab === 'notifications' && (<>
       <Section title={t('notifications:settings.title')}>
