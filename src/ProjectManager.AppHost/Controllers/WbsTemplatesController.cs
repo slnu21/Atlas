@@ -9,16 +9,17 @@ namespace ProjectManager.AppHost.Controllers;
 [Route("api/wbs-templates")]
 public class WbsTemplatesController(WbsTemplateService svc) : ControllerBase
 {
+    // lang: 빌트인 템플릿 표시 언어(en… = 영어, 그 외 = 한국어). 커스텀 템플릿은 저장된 그대로.
     [HttpGet]
-    public async Task<IActionResult> GetAll() => Ok(await svc.ListAsync());
+    public async Task<IActionResult> GetAll([FromQuery] string? lang = null) => Ok(await svc.ListAsync(lang));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id) =>
         await svc.GetAsync(id, null) is { } dto ? Ok(dto) : NotFound();
 
     [HttpGet("builtin/{key}")]
-    public async Task<IActionResult> GetBuiltin(string key) =>
-        await svc.GetAsync(null, key) is { } dto ? Ok(dto) : NotFound();
+    public async Task<IActionResult> GetBuiltin(string key, [FromQuery] string? lang = null) =>
+        await svc.GetAsync(null, key, lang) is { } dto ? Ok(dto) : NotFound();
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateWbsTemplateDto dto)

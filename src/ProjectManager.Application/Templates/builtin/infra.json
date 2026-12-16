@@ -1,47 +1,140 @@
 {
   "name": "인프라/시스템 도입",
+  "nameEn": "Infrastructure / system rollout",
   "description": "요건정의부터 운영이관까지 인프라/시스템 도입 일정.",
+  "descriptionEn": "Infrastructure/system rollout from requirements to operations handover.",
   "category": "구축",
+  "categoryEn": "Build-out",
   "nodes": [
     {
       "name": "요건정의",
+      "nameEn": "Requirements",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "현행 인프라 분석", "assignee": "PM" },
-        { "name": "도입 요건 정의", "assignee": "PM", "importance": 3 }
+        {
+          "name": "현행 인프라 분석",
+          "nameEn": "Analyze current infrastructure",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 0,
+          "durationDays": 7
+        },
+        {
+          "name": "도입 요건 정의",
+          "nameEn": "Define rollout requirements",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 5,
+          "durationDays": 7,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "아키텍처 설계",
+      "nameEn": "Architecture design",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "구성도 설계", "assignee": "개발" },
-        { "name": "용량/네트워크 설계", "assignee": "개발" }
+        {
+          "name": "구성도 설계",
+          "nameEn": "Topology design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 12,
+          "durationDays": 7
+        },
+        {
+          "name": "용량/네트워크 설계",
+          "nameEn": "Capacity / network design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 15,
+          "durationDays": 7
+        }
       ]
     },
     {
       "name": "구매/설치",
+      "nameEn": "Procurement / installation",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "장비/라이선스 구매", "assignee": "PM" },
-        { "name": "설치/랙킹", "assignee": "운영" }
+        {
+          "name": "장비/라이선스 구매",
+          "nameEn": "Buy hardware / licenses",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 22,
+          "durationDays": 14
+        },
+        {
+          "name": "설치/랙킹",
+          "nameEn": "Install / rack",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 36,
+          "durationDays": 5
+        }
       ]
     },
     {
       "name": "구성/마이그레이션",
+      "nameEn": "Configuration / migration",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "환경 구성", "assignee": "운영", "importance": 3 },
-        { "name": "데이터 마이그레이션", "assignee": "운영" },
-        { "name": "전환 완료", "assignee": "운영", "isMilestone": true }
+        {
+          "name": "환경 구성",
+          "nameEn": "Configure environments",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 41,
+          "durationDays": 10,
+          "importance": 3
+        },
+        {
+          "name": "데이터 마이그레이션",
+          "nameEn": "Data migration",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 48,
+          "durationDays": 7
+        },
+        {
+          "name": "전환 완료",
+          "nameEn": "Cutover done",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 55,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "안정화/운영이관",
+      "nameEn": "Stabilization / handover",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "안정화 모니터링", "assignee": "운영" },
-        { "name": "운영 이관", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "안정화 모니터링",
+          "nameEn": "Stabilization monitoring",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 55,
+          "durationDays": 14
+        },
+        {
+          "name": "운영 이관",
+          "nameEn": "Hand over to operations",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 69,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     }
   ]

@@ -47,9 +47,11 @@ public record UpdateWbsTemplateDto(
 
 // 템플릿을 프로젝트 WBS 로 인스턴스화. TemplateId(커스텀) 또는 BuiltinKey(빌트인) 중 하나.
 // AnchorDate null 이면 서버가 프로젝트 StartDate ?? Today 사용. SkipWeekends=true 면 토·일 건너뜀.
+// Language: 빌트인 템플릿의 작업명·담당자 언어("en…" 이면 영어, 그 외·null 이면 한국어). 커스텀 템플릿엔 영향 없음.
 public record ApplyTemplateDto(
     int? TemplateId, string? BuiltinKey,
-    DateTime? AnchorDate, int? VersionId, bool SkipWeekends);
+    DateTime? AnchorDate, int? VersionId, bool SkipWeekends,
+    string? Language = null);
 
 public record ApplyTemplateResultDto(int CreatedCount);
 

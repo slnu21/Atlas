@@ -1,46 +1,132 @@
 {
   "name": "제품 출시",
+  "nameEn": "Product launch",
   "description": "시장조사부터 마케팅·런칭까지 제품 출시(GTM) 일정.",
+  "descriptionEn": "Product launch (go-to-market) from market research to marketing and launch.",
   "category": "기획",
+  "categoryEn": "Planning",
   "nodes": [
     {
       "name": "시장조사",
+      "nameEn": "Market research",
       "assignee": "기획",
+      "assigneeEn": "Planning",
       "children": [
-        { "name": "시장/경쟁 분석", "assignee": "기획" },
-        { "name": "타겟 정의", "assignee": "기획" }
+        {
+          "name": "시장/경쟁 분석",
+          "nameEn": "Market / competitor analysis",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 0,
+          "durationDays": 14
+        },
+        {
+          "name": "타겟 정의",
+          "nameEn": "Define the target",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 10,
+          "durationDays": 7
+        }
       ]
     },
     {
       "name": "기획",
+      "nameEn": "Planning",
       "assignee": "기획",
+      "assigneeEn": "Planning",
       "children": [
-        { "name": "제품 컨셉/사양", "assignee": "기획", "importance": 3 },
-        { "name": "출시 계획 확정", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "제품 컨셉/사양",
+          "nameEn": "Product concept / spec",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 17,
+          "durationDays": 14,
+          "importance": 3
+        },
+        {
+          "name": "출시 계획 확정",
+          "nameEn": "Launch plan approved",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 31,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "제작",
+      "nameEn": "Production",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "제품 제작/개발", "assignee": "개발", "importance": 3 },
-        { "name": "패키징/콘텐츠", "assignee": "디자인" }
+        {
+          "name": "제품 제작/개발",
+          "nameEn": "Build the product",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 31,
+          "durationDays": 35,
+          "importance": 3
+        },
+        {
+          "name": "패키징/콘텐츠",
+          "nameEn": "Packaging / content",
+          "assignee": "디자인",
+          "assigneeEn": "Design",
+          "offsetStartDays": 52,
+          "durationDays": 14
+        }
       ]
     },
     {
       "name": "검수",
+      "nameEn": "Acceptance",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "품질 검수", "assignee": "QA" },
-        { "name": "보완", "assignee": "개발" }
+        {
+          "name": "품질 검수",
+          "nameEn": "Quality check",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 66,
+          "durationDays": 7
+        },
+        {
+          "name": "보완",
+          "nameEn": "Fix-ups",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 70,
+          "durationDays": 7
+        }
       ]
     },
     {
       "name": "마케팅/런칭",
+      "nameEn": "Marketing / launch",
       "assignee": "기획",
+      "assigneeEn": "Planning",
       "children": [
-        { "name": "마케팅 집행", "assignee": "기획" },
-        { "name": "출시(런칭)", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "마케팅 집행",
+          "nameEn": "Run marketing",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 70,
+          "durationDays": 20
+        },
+        {
+          "name": "출시(런칭)",
+          "nameEn": "Launch",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 90,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     }
   ]

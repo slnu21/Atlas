@@ -1,48 +1,147 @@
 {
   "name": "데이터/AI 모델 개발",
+  "nameEn": "Data/AI model development",
   "description": "데이터 수집부터 서빙·배포까지 데이터/AI 모델 개발 일정.",
+  "descriptionEn": "Data/AI model development from data collection to serving and deployment.",
   "category": "데이터/AI",
+  "categoryEn": "Data/AI",
   "nodes": [
     {
       "name": "데이터 수집",
+      "nameEn": "Data collection",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "데이터 소스 확보", "assignee": "개발" },
-        { "name": "수집 파이프라인", "assignee": "개발" }
+        {
+          "name": "데이터 소스 확보",
+          "nameEn": "Secure data sources",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 0,
+          "durationDays": 7
+        },
+        {
+          "name": "수집 파이프라인",
+          "nameEn": "Ingestion pipeline",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 5,
+          "durationDays": 10
+        }
       ]
     },
     {
       "name": "전처리/EDA",
+      "nameEn": "Preprocessing / EDA",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "데이터 정제", "assignee": "개발" },
-        { "name": "탐색적 분석(EDA)", "assignee": "개발" },
-        { "name": "피처 정의", "assignee": "개발" }
+        {
+          "name": "데이터 정제",
+          "nameEn": "Data cleaning",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 14,
+          "durationDays": 7
+        },
+        {
+          "name": "탐색적 분석(EDA)",
+          "nameEn": "Exploratory analysis (EDA)",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 17,
+          "durationDays": 7
+        },
+        {
+          "name": "피처 정의",
+          "nameEn": "Define features",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 22,
+          "durationDays": 5
+        }
       ]
     },
     {
       "name": "모델 학습",
+      "nameEn": "Model training",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "베이스라인 학습", "assignee": "개발", "importance": 3 },
-        { "name": "실험 반복", "assignee": "개발" }
+        {
+          "name": "베이스라인 학습",
+          "nameEn": "Train a baseline",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 27,
+          "durationDays": 7,
+          "importance": 3
+        },
+        {
+          "name": "실험 반복",
+          "nameEn": "Iterate on experiments",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 32,
+          "durationDays": 14
+        }
       ]
     },
     {
       "name": "평가/튜닝",
+      "nameEn": "Evaluation / tuning",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "성능 평가", "assignee": "개발" },
-        { "name": "하이퍼파라미터 튜닝", "assignee": "개발" },
-        { "name": "모델 확정", "assignee": "개발", "isMilestone": true, "importance": 3 }
+        {
+          "name": "성능 평가",
+          "nameEn": "Evaluate performance",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 46,
+          "durationDays": 5
+        },
+        {
+          "name": "하이퍼파라미터 튜닝",
+          "nameEn": "Hyperparameter tuning",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 49,
+          "durationDays": 7
+        },
+        {
+          "name": "모델 확정",
+          "nameEn": "Model frozen",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 56,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "서빙/배포",
+      "nameEn": "Serving / deployment",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "서빙 API 구성", "assignee": "운영" },
-        { "name": "운영 배포/모니터링", "assignee": "운영" }
+        {
+          "name": "서빙 API 구성",
+          "nameEn": "Build the serving API",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 56,
+          "durationDays": 7
+        },
+        {
+          "name": "운영 배포/모니터링",
+          "nameEn": "Deploy and monitor",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 63,
+          "durationDays": 7
+        }
       ]
     }
   ]

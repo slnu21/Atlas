@@ -1,49 +1,155 @@
 {
   "name": "애자일 스프린트",
+  "nameEn": "Agile sprint",
   "description": "백로그 정리부터 회고까지 한 스프린트 사이클 기준 일정.",
+  "descriptionEn": "One sprint cycle, from backlog grooming to the retrospective.",
   "category": "개발",
+  "categoryEn": "Development",
   "nodes": [
     {
       "name": "백로그 정리",
+      "nameEn": "Backlog grooming",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "사용자 스토리 작성", "assignee": "PM" },
-        { "name": "우선순위/추정", "assignee": "PM" }
+        {
+          "name": "사용자 스토리 작성",
+          "nameEn": "Write user stories",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 0,
+          "durationDays": 2
+        },
+        {
+          "name": "우선순위/추정",
+          "nameEn": "Prioritize / estimate",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 1,
+          "durationDays": 2
+        }
       ]
     },
     {
       "name": "스프린트 계획",
+      "nameEn": "Sprint planning",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "스프린트 목표 설정", "assignee": "PM", "importance": 3 },
-        { "name": "작업 분배", "assignee": "개발" },
-        { "name": "스프린트 시작", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "스프린트 목표 설정",
+          "nameEn": "Set sprint goal",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 3,
+          "durationDays": 1,
+          "importance": 3
+        },
+        {
+          "name": "작업 분배",
+          "nameEn": "Assign work",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 3,
+          "durationDays": 1
+        },
+        {
+          "name": "스프린트 시작",
+          "nameEn": "Sprint start",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 4,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "개발",
+      "nameEn": "Development",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "기능 구현", "assignee": "개발", "importance": 3 },
-        { "name": "코드 리뷰", "assignee": "개발" },
-        { "name": "데일리 스탠드업", "assignee": "개발" }
+        {
+          "name": "기능 구현",
+          "nameEn": "Implement features",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 4,
+          "durationDays": 8,
+          "importance": 3
+        },
+        {
+          "name": "코드 리뷰",
+          "nameEn": "Code review",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 6,
+          "durationDays": 7
+        },
+        {
+          "name": "데일리 스탠드업",
+          "nameEn": "Daily stand-ups",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 4,
+          "durationDays": 10
+        }
       ]
     },
     {
       "name": "리뷰/QA",
+      "nameEn": "Review / QA",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "스프린트 리뷰(데모)", "assignee": "PM" },
-        { "name": "QA/버그 수정", "assignee": "QA" },
-        { "name": "스프린트 종료", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "스프린트 리뷰(데모)",
+          "nameEn": "Sprint review (demo)",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 13,
+          "durationDays": 1
+        },
+        {
+          "name": "QA/버그 수정",
+          "nameEn": "QA / bug fixes",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 11,
+          "durationDays": 3
+        },
+        {
+          "name": "스프린트 종료",
+          "nameEn": "Sprint end",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 14,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "회고",
+      "nameEn": "Retrospective",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "회고 진행", "assignee": "PM" },
-        { "name": "개선안 정리", "assignee": "PM" }
+        {
+          "name": "회고 진행",
+          "nameEn": "Run the retrospective",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 14,
+          "durationDays": 1
+        },
+        {
+          "name": "개선안 정리",
+          "nameEn": "Capture improvements",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 15,
+          "durationDays": 1
+        }
       ]
     }
   ]

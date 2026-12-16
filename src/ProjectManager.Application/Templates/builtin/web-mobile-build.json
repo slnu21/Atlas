@@ -1,50 +1,158 @@
 {
   "name": "웹/모바일 신규 서비스 구축",
+  "nameEn": "New web/mobile service",
   "description": "기획·디자인부터 오픈까지 신규 웹/모바일 서비스 구축 일정.",
+  "descriptionEn": "Building a new web/mobile service from planning and design to launch.",
   "category": "개발",
+  "categoryEn": "Development",
   "nodes": [
     {
       "name": "기획/와이어프레임",
+      "nameEn": "Planning / wireframes",
       "assignee": "기획",
+      "assigneeEn": "Planning",
       "importance": 3,
       "children": [
-        { "name": "서비스 기획", "assignee": "기획" },
-        { "name": "정보구조/와이어프레임", "assignee": "기획" },
-        { "name": "기획 확정", "assignee": "기획", "isMilestone": true, "importance": 3 }
+        {
+          "name": "서비스 기획",
+          "nameEn": "Service planning",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 0,
+          "durationDays": 10
+        },
+        {
+          "name": "정보구조/와이어프레임",
+          "nameEn": "Information architecture / wireframes",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 7,
+          "durationDays": 10
+        },
+        {
+          "name": "기획 확정",
+          "nameEn": "Planning signed off",
+          "assignee": "기획",
+          "assigneeEn": "Planning",
+          "offsetStartDays": 17,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "UI 디자인",
+      "nameEn": "UI design",
       "assignee": "디자인",
+      "assigneeEn": "Design",
       "children": [
-        { "name": "디자인 시스템", "assignee": "디자인" },
-        { "name": "화면 디자인", "assignee": "디자인" },
-        { "name": "디자인 확정", "assignee": "디자인", "isMilestone": true }
+        {
+          "name": "디자인 시스템",
+          "nameEn": "Design system",
+          "assignee": "디자인",
+          "assigneeEn": "Design",
+          "offsetStartDays": 18,
+          "durationDays": 10
+        },
+        {
+          "name": "화면 디자인",
+          "nameEn": "Screen design",
+          "assignee": "디자인",
+          "assigneeEn": "Design",
+          "offsetStartDays": 22,
+          "durationDays": 14
+        },
+        {
+          "name": "디자인 확정",
+          "nameEn": "Design signed off",
+          "assignee": "디자인",
+          "assigneeEn": "Design",
+          "offsetStartDays": 36,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "프론트/백엔드 개발",
+      "nameEn": "Frontend / backend development",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "API/백엔드 개발", "assignee": "개발", "importance": 3 },
-        { "name": "프론트엔드 개발", "assignee": "개발", "importance": 3 },
-        { "name": "기능 연동", "assignee": "개발" }
+        {
+          "name": "API/백엔드 개발",
+          "nameEn": "API / backend",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 37,
+          "durationDays": 28,
+          "importance": 3
+        },
+        {
+          "name": "프론트엔드 개발",
+          "nameEn": "Frontend",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 40,
+          "durationDays": 28,
+          "importance": 3
+        },
+        {
+          "name": "기능 연동",
+          "nameEn": "Integrate features",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 60,
+          "durationDays": 10
+        }
       ]
     },
     {
       "name": "통합 테스트",
+      "nameEn": "Integration testing",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "통합/회귀 테스트", "assignee": "QA" },
-        { "name": "버그 수정", "assignee": "개발" }
+        {
+          "name": "통합/회귀 테스트",
+          "nameEn": "Integration / regression testing",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 70,
+          "durationDays": 10
+        },
+        {
+          "name": "버그 수정",
+          "nameEn": "Bug fixes",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 72,
+          "durationDays": 10
+        }
       ]
     },
     {
       "name": "오픈",
+      "nameEn": "Launch",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "배포 준비", "assignee": "운영" },
-        { "name": "서비스 오픈", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "배포 준비",
+          "nameEn": "Release prep",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 82,
+          "durationDays": 4
+        },
+        {
+          "name": "서비스 오픈",
+          "nameEn": "Service launch",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 86,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     }
   ]

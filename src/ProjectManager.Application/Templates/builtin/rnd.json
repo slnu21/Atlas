@@ -1,46 +1,132 @@
 {
   "name": "연구과제(R&D)",
+  "nameEn": "Research project (R&D)",
   "description": "착수·계획부터 최종보고·평가까지 연구개발 과제 일정.",
+  "descriptionEn": "An R&D project from kickoff and planning to the final report and evaluation.",
   "category": "연구",
+  "categoryEn": "Research",
   "nodes": [
     {
       "name": "착수/계획",
+      "nameEn": "Kickoff / plan",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "연구 계획서 작성", "assignee": "PM", "importance": 3 },
-        { "name": "착수 보고", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "연구 계획서 작성",
+          "nameEn": "Write the research plan",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 0,
+          "durationDays": 14,
+          "importance": 3
+        },
+        {
+          "name": "착수 보고",
+          "nameEn": "Kickoff report",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 14,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "선행연구",
+      "nameEn": "Prior research",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "문헌/사례 조사", "assignee": "개발" },
-        { "name": "기술 검토", "assignee": "개발" }
+        {
+          "name": "문헌/사례 조사",
+          "nameEn": "Literature / case review",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 15,
+          "durationDays": 14
+        },
+        {
+          "name": "기술 검토",
+          "nameEn": "Technical review",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 22,
+          "durationDays": 14
+        }
       ]
     },
     {
       "name": "시제품 개발",
+      "nameEn": "Prototype",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "프로토타입 설계", "assignee": "개발" },
-        { "name": "프로토타입 구현", "assignee": "개발", "importance": 3 }
+        {
+          "name": "프로토타입 설계",
+          "nameEn": "Prototype design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 36,
+          "durationDays": 14
+        },
+        {
+          "name": "프로토타입 구현",
+          "nameEn": "Build the prototype",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 46,
+          "durationDays": 35,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "성능검증",
+      "nameEn": "Validation",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "검증 실험", "assignee": "QA" },
-        { "name": "결과 분석", "assignee": "개발" }
+        {
+          "name": "검증 실험",
+          "nameEn": "Validation experiments",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 81,
+          "durationDays": 14
+        },
+        {
+          "name": "결과 분석",
+          "nameEn": "Analyze results",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 90,
+          "durationDays": 10
+        }
       ]
     },
     {
       "name": "최종보고/평가",
+      "nameEn": "Final report / evaluation",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "최종 보고서 작성", "assignee": "PM" },
-        { "name": "최종 평가", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "최종 보고서 작성",
+          "nameEn": "Write the final report",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 100,
+          "durationDays": 14
+        },
+        {
+          "name": "최종 평가",
+          "nameEn": "Final evaluation",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 115,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     }
   ]

@@ -1,46 +1,130 @@
 {
   "name": "유지보수/하자보수 운영",
+  "nameEn": "Maintenance & warranty support",
   "description": "접수·분류부터 완료보고까지 유지보수 처리 사이클 일정.",
+  "descriptionEn": "A maintenance cycle from intake and triage to the completion report.",
   "category": "운영",
+  "categoryEn": "Operations",
   "nodes": [
     {
       "name": "접수/분류",
+      "nameEn": "Intake / triage",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "요청 접수", "assignee": "운영" },
-        { "name": "유형/우선순위 분류", "assignee": "운영" }
+        {
+          "name": "요청 접수",
+          "nameEn": "Receive request",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 0,
+          "durationDays": 1
+        },
+        {
+          "name": "유형/우선순위 분류",
+          "nameEn": "Classify type / priority",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 0,
+          "durationDays": 1
+        }
       ]
     },
     {
       "name": "원인분석",
+      "nameEn": "Root-cause analysis",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "재현/로그 분석", "assignee": "개발" },
-        { "name": "원인 확정", "assignee": "개발", "isMilestone": true }
+        {
+          "name": "재현/로그 분석",
+          "nameEn": "Reproduce / read logs",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 1,
+          "durationDays": 2
+        },
+        {
+          "name": "원인 확정",
+          "nameEn": "Root cause confirmed",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 3,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "수정/패치",
+      "nameEn": "Fix / patch",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "코드 수정", "assignee": "개발", "importance": 3 },
-        { "name": "패치 작성", "assignee": "개발" }
+        {
+          "name": "코드 수정",
+          "nameEn": "Fix the code",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 3,
+          "durationDays": 2,
+          "importance": 3
+        },
+        {
+          "name": "패치 작성",
+          "nameEn": "Build the patch",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 4,
+          "durationDays": 1
+        }
       ]
     },
     {
       "name": "회귀 테스트",
+      "nameEn": "Regression testing",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "회귀 테스트", "assignee": "QA" },
-        { "name": "영향도 확인", "assignee": "QA" }
+        {
+          "name": "회귀 테스트",
+          "nameEn": "Regression testing",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 5,
+          "durationDays": 2
+        },
+        {
+          "name": "영향도 확인",
+          "nameEn": "Check impact",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 5,
+          "durationDays": 2
+        }
       ]
     },
     {
       "name": "배포/완료보고",
+      "nameEn": "Release / report",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "운영 반영", "assignee": "운영" },
-        { "name": "완료 보고", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "운영 반영",
+          "nameEn": "Release to production",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 7,
+          "durationDays": 1
+        },
+        {
+          "name": "완료 보고",
+          "nameEn": "Completion report",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 8,
+          "isMilestone": true
+        }
       ]
     }
   ]
