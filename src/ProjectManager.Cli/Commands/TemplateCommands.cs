@@ -35,13 +35,17 @@ internal static class TemplateCommands
         return cmd;
     }
 
+    // 빌트인 템플릿 언어 — en 이면 영어 작업명·담당자, 생략·그 외는 한국어. 커스텀 템플릿엔 영향 없음.
+    private static Option<string?> LangOption() => new("--lang", "빌트인 템플릿 언어: ko(기본) | en");
+
     private static Command BuildList(IServiceProvider services)
     {
-        var c = new Command("list", "템플릿 목록 (빌트인 + 커스텀) → JSON 배열. 노드 트리 제외, nodeCount 만.");
+        var langOpt = LangOption();
+        var c = new Command("list", "템플릿 목록 (빌트인 + 커스텀) → JSON 배열. 노드 트리 제외, nodeCount 만.") { langOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var svc = services.GetRequiredService<WbsTemplateService>();
-            CliJson.WriteSuccess(await svc.ListAsync());
+            CliJson.WriteSuccess(await svc.ListAsync(ctx.ParseResult.GetValueForOption(langOpt)));
         }));
         return c;
     }
@@ -50,7 +54,8 @@ internal static class TemplateCommands
     {
         var idOpt = new Option<int?>("--id", "커스텀 템플릿 ID");
         var builtinOpt = new Option<string?>("--builtin", "빌트인 템플릿 key (list 의 builtinKey)");
-        var c = new Command("get", "단일 템플릿 상세 (노드 트리 포함). --id 또는 --builtin 중 하나.") { idOpt, builtinOpt };
+        var langOpt = LangOption();
+        var c = new Command("get", "단일 템플릿 상세 (노드 트리 포함). --id 또는 --builtin 중 하나.") { idOpt, builtinOpt, langOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -59,7 +64,7 @@ internal static class TemplateCommands
             if (id is null && string.IsNullOrEmpty(key))
             { ctx.ExitCode = CliJson.WriteError("bad_request", "--id 또는 --builtin 을 지정하세요"); return; }
             var svc = services.GetRequiredService<WbsTemplateService>();
-            var dto = await svc.GetAsync(id, key);
+            var dto = await svc.GetAsync(id, key, pr.GetValueForOption(langOpt));
             if (dto is null) { ctx.ExitCode = CliJson.WriteError("not_found", "템플릿 없음"); return; }
             CliJson.WriteSuccess(dto);
         }));
@@ -144,8 +149,9 @@ internal static class TemplateCommands
         var anchorOpt = new Option<DateTime?>("--anchor", "기준 시작일 YYYY-MM-DD (미지정 시 프로젝트 시작일 ?? 오늘)");
         var versionOpt = new Option<int?>("--version", "WBS 버전 ID (선택)");
         var skipWkOpt = new Option<bool>("--skip-weekends", "주말(토·일) 건너뛰고 영업일로 날짜 계산");
+        var langOpt = LangOption();
         var c = new Command("apply", "템플릿을 프로젝트 WBS 로 인스턴스화 (기존 WBS 뒤에 추가). --id 또는 --builtin.")
-        { projOpt, idOpt, builtinOpt, anchorOpt, versionOpt, skipWkOpt };
+        { projOpt, idOpt, builtinOpt, anchorOpt, versionOpt, skipWkOpt, langOpt };
         c.SetHandler(ctx => HandlerHelpers.RunAsync(ctx, async () =>
         {
             var pr = ctx.ParseResult;
@@ -158,7 +164,8 @@ internal static class TemplateCommands
                 BuiltinKey: key,
                 AnchorDate: pr.GetValueForOption(anchorOpt),
                 VersionId: pr.GetValueForOption(versionOpt),
-                SkipWeekends: pr.GetValueForOption(skipWkOpt));
+                SkipWeekends: pr.GetValueForOption(skipWkOpt),
+                Language: pr.GetValueForOption(langOpt));
             var svc = services.GetRequiredService<WbsTemplateService>();
             var result = await svc.ApplyAsync(pr.GetValueForOption(projOpt), dto);
             if (result is null) { ctx.ExitCode = CliJson.WriteError("not_found", "프로젝트 없음"); return; }

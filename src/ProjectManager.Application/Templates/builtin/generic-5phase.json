@@ -1,46 +1,131 @@
 {
   "name": "일반 프로젝트 5단계",
+  "nameEn": "General project, 5 phases",
   "description": "착수·계획·실행·점검·종료의 범용 프로젝트 5단계 일정.",
+  "descriptionEn": "A general five-phase project: initiate, plan, execute, review, close.",
   "category": "일반",
+  "categoryEn": "General",
   "nodes": [
     {
       "name": "착수",
+      "nameEn": "Initiate",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "목표/범위 정의", "assignee": "PM", "importance": 3 },
-        { "name": "킥오프", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "목표/범위 정의",
+          "nameEn": "Define goals / scope",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 0,
+          "durationDays": 5,
+          "importance": 3
+        },
+        {
+          "name": "킥오프",
+          "nameEn": "Kickoff",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 5,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "계획",
+      "nameEn": "Plan",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "일정/자원 계획", "assignee": "PM" },
-        { "name": "리스크 식별", "assignee": "PM" }
+        {
+          "name": "일정/자원 계획",
+          "nameEn": "Schedule / resource plan",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 6,
+          "durationDays": 5
+        },
+        {
+          "name": "리스크 식별",
+          "nameEn": "Identify risks",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 8,
+          "durationDays": 3
+        }
       ]
     },
     {
       "name": "실행",
+      "nameEn": "Execute",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "주요 작업 수행", "assignee": "개발", "importance": 3 },
-        { "name": "산출물 작성", "assignee": "개발" }
+        {
+          "name": "주요 작업 수행",
+          "nameEn": "Do the main work",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 11,
+          "durationDays": 30,
+          "importance": 3
+        },
+        {
+          "name": "산출물 작성",
+          "nameEn": "Produce deliverables",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 30,
+          "durationDays": 12
+        }
       ]
     },
     {
       "name": "점검/검수",
+      "nameEn": "Review / acceptance",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "품질 점검", "assignee": "QA" },
-        { "name": "검수", "assignee": "PM", "isMilestone": true }
+        {
+          "name": "품질 점검",
+          "nameEn": "Quality review",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 42,
+          "durationDays": 7
+        },
+        {
+          "name": "검수",
+          "nameEn": "Acceptance",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 49,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "종료",
+      "nameEn": "Close",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "결과 보고", "assignee": "PM" },
-        { "name": "회고/마무리", "assignee": "PM" }
+        {
+          "name": "결과 보고",
+          "nameEn": "Report results",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 50,
+          "durationDays": 3
+        },
+        {
+          "name": "회고/마무리",
+          "nameEn": "Retrospective / wrap-up",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 52,
+          "durationDays": 2
+        }
       ]
     }
   ]

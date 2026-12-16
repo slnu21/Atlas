@@ -1,54 +1,157 @@
 {
   "name": "SI/SE 구축 사업",
+  "nameEn": "SI/SE system build",
   "description": "제안·착수부터 인수·검수까지 SI/시스템 구축 사업 표준 일정.",
+  "descriptionEn": "A standard SI/system build from proposal and kickoff to acceptance.",
   "category": "구축",
+  "categoryEn": "Build-out",
   "nodes": [
     {
       "name": "제안/착수",
+      "nameEn": "Proposal / kickoff",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "착수계 작성", "assignee": "PM" },
-        { "name": "킥오프", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "착수계 작성",
+          "nameEn": "Kickoff documents",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 0,
+          "durationDays": 5
+        },
+        {
+          "name": "킥오프",
+          "nameEn": "Kickoff",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 5,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "분석",
+      "nameEn": "Analysis",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "현행 분석", "assignee": "PM" },
-        { "name": "요구사항 정의", "assignee": "PM", "importance": 3 }
+        {
+          "name": "현행 분석",
+          "nameEn": "Analyze the current system",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 6,
+          "durationDays": 14
+        },
+        {
+          "name": "요구사항 정의",
+          "nameEn": "Define requirements",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 13,
+          "durationDays": 21,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "설계",
+      "nameEn": "Design",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "아키텍처/응용 설계", "assignee": "개발" },
-        { "name": "DB/인터페이스 설계", "assignee": "개발" }
+        {
+          "name": "아키텍처/응용 설계",
+          "nameEn": "Architecture / application design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 34,
+          "durationDays": 21
+        },
+        {
+          "name": "DB/인터페이스 설계",
+          "nameEn": "DB / interface design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 40,
+          "durationDays": 21
+        }
       ]
     },
     {
       "name": "구현",
+      "nameEn": "Implementation",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "프로그램 개발", "assignee": "개발", "importance": 3 },
-        { "name": "단위 테스트", "assignee": "개발" }
+        {
+          "name": "프로그램 개발",
+          "nameEn": "Develop programs",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 61,
+          "durationDays": 45,
+          "importance": 3
+        },
+        {
+          "name": "단위 테스트",
+          "nameEn": "Unit testing",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 80,
+          "durationDays": 30
+        }
       ]
     },
     {
       "name": "통합시험",
+      "nameEn": "Integration testing",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "통합 시험", "assignee": "QA" },
-        { "name": "사용자 시험(UAT)", "assignee": "QA" }
+        {
+          "name": "통합 시험",
+          "nameEn": "Integration test",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 110,
+          "durationDays": 14
+        },
+        {
+          "name": "사용자 시험(UAT)",
+          "nameEn": "User acceptance test (UAT)",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 124,
+          "durationDays": 10
+        }
       ]
     },
     {
       "name": "인수/검수",
+      "nameEn": "Handover / acceptance",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "children": [
-        { "name": "산출물 정리", "assignee": "PM" },
-        { "name": "검수 완료", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "산출물 정리",
+          "nameEn": "Organize deliverables",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 130,
+          "durationDays": 10
+        },
+        {
+          "name": "검수 완료",
+          "nameEn": "Accepted",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 140,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     }
   ]

@@ -19,14 +19,14 @@ public static class WbsTemplateTools
 
     [McpServerTool(Name = "atlas_template_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("WBS/일정 템플릿 목록 (빌트인 + 커스텀). 노드 트리 제외, nodeCount 만. 빌트인은 builtinKey, 커스텀은 id 로 식별.")]
-    public static async Task<string> List(WbsTemplateService svc) =>
-        McpJson.Serialize(await svc.ListAsync());
+    public static async Task<string> List(WbsTemplateService svc, [Description("빌트인 템플릿 언어: ko(기본) | en — en 이면 영어 작업명·담당자")] string? lang = null) =>
+        McpJson.Serialize(await svc.ListAsync(lang));
 
     [McpServerTool(Name = "atlas_template_get", ReadOnly = true, Idempotent = true, OpenWorld = false),
      Description("단일 템플릿 상세 (노드 트리 포함). id(커스텀) 또는 builtinKey(빌트인) 중 하나 지정.")]
-    public static async Task<string> Get(WbsTemplateService svc, int? id = null, string? builtinKey = null)
+    public static async Task<string> Get(WbsTemplateService svc, int? id = null, string? builtinKey = null, [Description("빌트인 템플릿 언어: ko(기본) | en — en 이면 영어 작업명·담당자")] string? lang = null)
     {
-        var dto = await svc.GetAsync(id, builtinKey)
+        var dto = await svc.GetAsync(id, builtinKey, lang)
             ?? throw new InvalidOperationException("템플릿 없음 (id 또는 builtinKey 확인)");
         return McpJson.Serialize(dto);
     }
@@ -80,14 +80,16 @@ public static class WbsTemplateTools
         WbsTemplateService svc,
         [Description("적용 대상 프로젝트 ID")] int projectId,
         int? templateId = null, string? builtinKey = null,
-        DateTime? anchorDate = null, int? versionId = null, bool skipWeekends = false)
+        DateTime? anchorDate = null, int? versionId = null, bool skipWeekends = false,
+        [Description("빌트인 템플릿 언어: ko(기본) | en — en 이면 영어 작업명·담당자")] string? lang = null)
     {
         var result = await svc.ApplyAsync(projectId, new ApplyTemplateDto(
             TemplateId: templateId,
             BuiltinKey: builtinKey,
             AnchorDate: anchorDate,
             VersionId: versionId,
-            SkipWeekends: skipWeekends))
+            SkipWeekends: skipWeekends,
+            Language: lang))
             ?? throw new InvalidOperationException($"Project {projectId} 없음");
         return McpJson.Serialize(result);
     }

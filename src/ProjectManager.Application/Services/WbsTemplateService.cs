@@ -27,23 +27,25 @@ public class WbsTemplateService(
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    // 목록 — 빌트인(이름순) 먼저, 커스텀(이름순) 뒤. 노드 트리는 제외하고 개수만.
-    public async Task<IEnumerable<WbsTemplateSummaryDto>> ListAsync()
+    // 목록 — 빌트인(이름순) 먼저, 커스텀(이름순) 뒤. 노드 트리는 제외하고 개수만. lang = 빌트인 표시 언어.
+    public async Task<IEnumerable<WbsTemplateSummaryDto>> ListAsync(string? lang = null)
     {
         var customs = await repo.GetAllAsync();
-        var builtinSummaries = builtins.All().Select(t => new WbsTemplateSummaryDto(
-            null, t.Key, true, t.Name, t.Description, t.Category, CountNodes(t.Nodes), null, null));
+        var builtinSummaries = builtins.All().Select(b => b.Localized(lang))
+            .OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(t => new WbsTemplateSummaryDto(
+                null, t.Key, true, t.Name, t.Description, t.Category, CountNodes(t.Nodes), null, null));
         var customSummaries = customs.Select(t => new WbsTemplateSummaryDto(
             t.Id, null, false, t.Name, t.Description, t.Category,
             CountNodes(Deserialize(t.NodesJson)), t.CreatedAt, t.UpdatedAt));
         return builtinSummaries.Concat(customSummaries);
     }
 
-    public async Task<WbsTemplateDto?> GetAsync(int? id, string? builtinKey)
+    public async Task<WbsTemplateDto?> GetAsync(int? id, string? builtinKey, string? lang = null)
     {
         if (!string.IsNullOrEmpty(builtinKey))
         {
-            var b = builtins.ByKey(builtinKey);
+            var b = builtins.ByKey(builtinKey)?.Localized(lang);
             return b is null ? null : new WbsTemplateDto(
                 null, b.Key, true, b.Name, b.Description, b.Category, b.Nodes, null, null);
         }
@@ -93,7 +95,7 @@ public class WbsTemplateService(
         var project = await projectRepo.GetByIdAsync(projectId);
         if (project is null) return null;
 
-        var nodes = await ResolveNodesAsync(dto.TemplateId, dto.BuiltinKey);
+        var nodes = await ResolveNodesAsync(dto.TemplateId, dto.BuiltinKey, dto.Language);
         var anchor = (dto.AnchorDate ?? project.StartDate ?? DateTime.Today).Date;
 
         // 기존 WBS 뒤에 append — 새 루트들의 SortOrder 를 기존 루트 max+1 부터 시작.
@@ -203,13 +205,13 @@ public class WbsTemplateService(
         return ToDto(await repo.CreateAsync(t));
     }
 
-    private async Task<IReadOnlyList<WbsTemplateNodeDto>> ResolveNodesAsync(int? templateId, string? builtinKey)
+    private async Task<IReadOnlyList<WbsTemplateNodeDto>> ResolveNodesAsync(int? templateId, string? builtinKey, string? lang)
     {
         if (!string.IsNullOrEmpty(builtinKey))
         {
             var b = builtins.ByKey(builtinKey)
                 ?? throw new WbsTemplateException("선택한 빌트인 템플릿을 찾을 수 없습니다.");
-            return b.Nodes;
+            return b.Localized(lang).Nodes;
         }
         if (templateId is int tid)
         {

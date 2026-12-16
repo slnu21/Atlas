@@ -1,52 +1,175 @@
 {
   "name": "소프트웨어 워터폴",
+  "nameEn": "Software waterfall",
   "description": "요구분석부터 배포까지 단계별로 진행하는 전통적 워터폴 개발 일정.",
+  "descriptionEn": "Traditional waterfall development, phase by phase from requirements to release.",
   "category": "개발",
+  "categoryEn": "Development",
   "nodes": [
     {
       "name": "요구사항 분석",
+      "nameEn": "Requirements analysis",
       "assignee": "PM",
+      "assigneeEn": "PM",
       "importance": 3,
       "children": [
-        { "name": "요구사항 수집", "assignee": "PM" },
-        { "name": "요구사항 명세서 작성", "assignee": "PM" },
-        { "name": "요구사항 확정", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "요구사항 수집",
+          "nameEn": "Gather requirements",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 0,
+          "durationDays": 10
+        },
+        {
+          "name": "요구사항 명세서 작성",
+          "nameEn": "Write the requirements spec",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 7,
+          "durationDays": 10
+        },
+        {
+          "name": "요구사항 확정",
+          "nameEn": "Requirements signed off",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 17,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     },
     {
       "name": "설계",
+      "nameEn": "Design",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "아키텍처 설계", "assignee": "개발", "importance": 3 },
-        { "name": "DB/화면 설계", "assignee": "개발" },
-        { "name": "설계 검토 완료", "assignee": "개발", "isMilestone": true }
+        {
+          "name": "아키텍처 설계",
+          "nameEn": "Architecture design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 18,
+          "durationDays": 10,
+          "importance": 3
+        },
+        {
+          "name": "DB/화면 설계",
+          "nameEn": "DB / screen design",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 24,
+          "durationDays": 10
+        },
+        {
+          "name": "설계 검토 완료",
+          "nameEn": "Design review done",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 34,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "개발",
+      "nameEn": "Development",
       "assignee": "개발",
+      "assigneeEn": "Dev",
       "children": [
-        { "name": "공통/기반 모듈 개발", "assignee": "개발" },
-        { "name": "기능 개발", "assignee": "개발", "importance": 3 },
-        { "name": "단위 테스트", "assignee": "개발" }
+        {
+          "name": "공통/기반 모듈 개발",
+          "nameEn": "Common / core modules",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 35,
+          "durationDays": 14
+        },
+        {
+          "name": "기능 개발",
+          "nameEn": "Feature development",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 42,
+          "durationDays": 30,
+          "importance": 3
+        },
+        {
+          "name": "단위 테스트",
+          "nameEn": "Unit testing",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 55,
+          "durationDays": 20
+        }
       ]
     },
     {
       "name": "테스트",
+      "nameEn": "Testing",
       "assignee": "QA",
+      "assigneeEn": "QA",
       "children": [
-        { "name": "통합 테스트", "assignee": "QA" },
-        { "name": "결함 수정", "assignee": "개발" },
-        { "name": "테스트 완료", "assignee": "QA", "isMilestone": true }
+        {
+          "name": "통합 테스트",
+          "nameEn": "Integration testing",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 75,
+          "durationDays": 14
+        },
+        {
+          "name": "결함 수정",
+          "nameEn": "Fix defects",
+          "assignee": "개발",
+          "assigneeEn": "Dev",
+          "offsetStartDays": 80,
+          "durationDays": 14
+        },
+        {
+          "name": "테스트 완료",
+          "nameEn": "Testing done",
+          "assignee": "QA",
+          "assigneeEn": "QA",
+          "offsetStartDays": 94,
+          "isMilestone": true
+        }
       ]
     },
     {
       "name": "배포/안정화",
+      "nameEn": "Release / stabilization",
       "assignee": "운영",
+      "assigneeEn": "Ops",
       "children": [
-        { "name": "운영 배포", "assignee": "운영", "importance": 3 },
-        { "name": "안정화/모니터링", "assignee": "운영" },
-        { "name": "오픈", "assignee": "PM", "isMilestone": true, "importance": 3 }
+        {
+          "name": "운영 배포",
+          "nameEn": "Production release",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 95,
+          "durationDays": 3,
+          "importance": 3
+        },
+        {
+          "name": "안정화/모니터링",
+          "nameEn": "Stabilize / monitor",
+          "assignee": "운영",
+          "assigneeEn": "Ops",
+          "offsetStartDays": 98,
+          "durationDays": 10
+        },
+        {
+          "name": "오픈",
+          "nameEn": "Launch",
+          "assignee": "PM",
+          "assigneeEn": "PM",
+          "offsetStartDays": 108,
+          "isMilestone": true,
+          "importance": 3
+        }
       ]
     }
   ]
