@@ -33,8 +33,12 @@ public class ProjectsController(ProjectService svc) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateProjectDto dto)
     {
-        var created = await svc.CreateAsync(dto);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        try
+        {
+            var created = await svc.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); } // 빈 이름 등
     }
 
     [HttpPut("{id:int}")]
@@ -44,6 +48,7 @@ public class ProjectsController(ProjectService svc) : ControllerBase
         {
             return await svc.UpdateAsync(id, dto) is { } updated ? Ok(updated) : NotFound();
         }
+        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         catch (ProjectOpenWorkException ex)
         {
             // 미완 작업이 남은 채 완료 전환 — 클라이언트가 처리 방법(openWork)을 골라 다시 보낸다.

@@ -117,11 +117,20 @@ public class ProjectService(
             recentIssues, thisWeek, riskSignals);
     }
 
+    /// <summary>프로젝트 이름은 필수 — 앞뒤 공백을 걷어 낸 값. 비면 ArgumentException(컨트롤러가 400).</summary>
+    internal static string RequireName(string? name)
+    {
+        var trimmed = (name ?? string.Empty).Trim();
+        // paramName 을 붙이면 Message 에 " (Parameter 'name')" 이 붙어 화면 토스트로 그대로 나간다.
+        if (trimmed.Length == 0) throw new ArgumentException("프로젝트 이름을 입력하세요.");
+        return trimmed;
+    }
+
     public async Task<ProjectDto> CreateAsync(CreateProjectDto dto)
     {
         var project = new Project
         {
-            Name = dto.Name,
+            Name = RequireName(dto.Name),
             Category = dto.Category ?? string.Empty,
             Kind = dto.Kind,
             Description = dto.Description,
@@ -186,6 +195,7 @@ public class ProjectService(
     {
         var project = await projectRepo.GetByIdAsync(id);
         if (project is null) return null;
+        RequireName(dto.Name); // 완료 전환의 작업 정리보다 먼저 — 빈 이름이면 아무것도 바꾸지 않는다
         var wasDone = project.Status == ProjectStatus.Done;
 
         if (!wasDone && dto.Status == ProjectStatus.Done)
@@ -206,7 +216,7 @@ public class ProjectService(
 
     private async Task<ProjectDto> ApplyUpdateAsync(Project project, UpdateProjectDto dto, bool wasDone)
     {
-        project.Name = dto.Name;
+        project.Name = RequireName(dto.Name);
         project.Category = dto.Category ?? string.Empty;
         if (dto.Kind is ProjectKind kind) project.Kind = kind;
         project.Description = dto.Description;

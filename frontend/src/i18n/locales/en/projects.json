@@ -20,6 +20,7 @@
     "category": "Category",
     "categoryNone": "(none)",
     "name": "Project name",
+    "nameRequired": "Enter a project name.",
     "status": "Status",
     "startDate": "Planned start",
     "endDate": "Planned end",

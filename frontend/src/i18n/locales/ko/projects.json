@@ -20,6 +20,7 @@
     "category": "프로젝트 구분",
     "categoryNone": "(미지정)",
     "name": "프로젝트명",
+    "nameRequired": "프로젝트명을 입력하세요.",
     "status": "상태",
     "startDate": "계획 시작일",
     "endDate": "계획 종료일",
