@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Save, LayoutTemplate } from 'lucide-react';
 import { Button, Modal, FormField, inputClass } from '../../components/ui';
@@ -49,6 +49,11 @@ export function ProjectForm({
   };
   const [form, setForm] = useState(initialForm);
   const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  // 첫 포커스는 필수 칸인 프로젝트명. Modal 기본(첫 입력=구분 콤보)이면 콤보가 포커스로 목록을 열어
+  // 프로젝트명 칸을 덮고, 그 자리를 누르면 구분이 선택돼 버렸다.
+  const nameRef = useRef<HTMLInputElement>(null);
+  const nameMissing = form.name.trim() === '';
+  const [nameTouched, setNameTouched] = useState(false);
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -64,7 +69,14 @@ export function ProjectForm({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- 폼 문자열 budget/date 를 변환한 payload, onSave 타입과 구조 동일
   } as any);
 
-  const handleSave = () => onSave(buildPayload());
+  // 이름이 비면 저장 경로 둘 다 막는다(서버도 400 으로 거부하지만 여기서 먼저). 버튼을 비활성화하지 않고
+  // 누르면 안내를 띄우고 이름 칸으로 보낸다 — 비활성 버튼은 왜 막혔는지 알려 주지 못한다.
+  const guard = (save: () => void) => () => {
+    if (nameMissing) { setNameTouched(true); nameRef.current?.focus(); return; }
+    save();
+  };
+  const handleSave = guard(() => onSave(buildPayload()));
+  const nameRequiredMsg = t('projects:form.nameRequired');
 
   return (
     <Modal
@@ -74,17 +86,26 @@ export function ProjectForm({
       size="xl"
       fixedHeight
       dirty={dirty}
+      initialFocusRef={nameRef}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel} leadingIcon={<X size={16} />}>
             {t('common:cancel')}
           </Button>
           {onSaveWithTemplate && (
-            <Button variant="secondary" onClick={() => onSaveWithTemplate(buildPayload())} leadingIcon={<LayoutTemplate size={16} />}>
+            <Button
+              variant="secondary"
+              onClick={guard(() => onSaveWithTemplate(buildPayload()))}
+              leadingIcon={<LayoutTemplate size={16} />}
+            >
               {t('projects:form.startFromTemplate')}
             </Button>
           )}
-          <Button variant="primary" onClick={handleSave} leadingIcon={<Save size={16} />}>
+          <Button
+            variant="primary"
+            onClick={handleSave}
+            leadingIcon={<Save size={16} />}
+          >
             {t('common:save')}
           </Button>
         </>
@@ -103,8 +124,15 @@ export function ProjectForm({
                 className={inputClass}
               />
             </FormField>
-            <FormField label={t('projects:form.name')} required>
-              <input value={form.name} onChange={(e) => set('name', e.target.value)} className={inputClass} />
+            <FormField label={t('projects:form.name')} required error={nameTouched && nameMissing ? nameRequiredMsg : undefined}>
+              <input
+                ref={nameRef}
+                value={form.name}
+                onChange={(e) => set('name', e.target.value)}
+                aria-required="true"
+                aria-invalid={nameTouched && nameMissing}
+                className={inputClass}
+              />
             </FormField>
             <FormField label={t('projects:form.kind')} hint={t('projects:form.kindHint')}>
               <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
