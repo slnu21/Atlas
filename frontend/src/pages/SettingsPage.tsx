@@ -8,6 +8,7 @@ import {
   Palette, Download, Upload, RotateCcw, AlertTriangle, Search as SearchIcon, FileText, Bell, CalendarDays,
 } from 'lucide-react';
 import { WorkCalendarSection } from '../components/calendar/WorkCalendarSection';
+import { WorkLogLabelsField } from '../components/settings/WorkLogLabelsField';
 import { openShortcutsModal } from '../data/shortcuts';
 import { SetupWizard } from '../components/onboarding/SetupWizard';
 import { EULA_KO, EULA_EN } from '../data/eula';
@@ -665,6 +666,7 @@ export function SettingsPage() {
             <option value="finalState">{t('settings:worklog.weeklyFinalState')}</option>
           </select>
         </FormField>
+        <WorkLogLabelsField />
       </Section>
 
       <Section title={t('settings:behavior.shortcuts')}>

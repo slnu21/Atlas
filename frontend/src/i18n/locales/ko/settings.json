@@ -22,7 +22,46 @@
     "weeklyMode": "주간 통합 방식",
     "weeklyModeHint": "통합 모니터링 ‘일지’ 탭의 주간 일지 표시 방식. ‘주간 최종 상태’는 요일 구분 없이 작업별 최종 상태로 합칩니다.",
     "weeklyByDay": "요일별",
-    "weeklyFinalState": "주간 최종 상태"
+    "weeklyFinalState": "주간 최종 상태",
+    "labels": {
+      "title": "자동 기록 문구",
+      "hint": "작업·이슈 상태가 바뀔 때 업무일지에 자동으로 적히는 줄의 문구입니다. 예: - [완료] (작업) 이름 - 담당자, 날짜",
+      "preset": "문구 프리셋",
+      "presets": { "ko": "한국어", "en": "English", "custom": "직접 입력" },
+      "markers": "상태 표시 — 줄 맨 앞 [ ]",
+      "kinds": "종류 — ( ) 안",
+      "field": {
+        "started": "시작",
+        "inProgress": "진행 중",
+        "waiting": "대기",
+        "completed": "완료",
+        "newIssue": "신규 이슈",
+        "directionChange": "방향 전환",
+        "task": "작업",
+        "issue": "이슈",
+        "subtask": "세부 단계",
+        "todo": "할 일"
+      },
+      "preview": "미리보기",
+      "issuesField": "이슈 칸:",
+      "note": "바꿔도 이미 적힌 줄은 그대로입니다. 같은 날 [시작]→[완료] 바꿔 쓰기는 지금 문구·한국어·English 로 적힌 줄을 알아봅니다. 서버에 저장되어 CLI·MCP 로 바꾼 상태도 이 문구로 적힙니다.",
+      "revert": "되돌리기",
+      "saved": "자동 기록 문구를 저장했습니다.",
+      "error": {
+        "empty": "비어 있는 칸이 있습니다.",
+        "brackets": "문구에 [ ] ( ) 와 줄바꿈은 넣을 수 없습니다.",
+        "tooLong": "문구는 {{max}}자까지입니다."
+      },
+      "sample": {
+        "parent": "개발",
+        "task": "로그인 화면",
+        "subtask": "소셜 로그인 버튼",
+        "task2": "책 검색",
+        "issue": "검색이 느림",
+        "who": "서준",
+        "who2": "민지"
+      }
+    }
   },
   "page": {
     "title": "설정",

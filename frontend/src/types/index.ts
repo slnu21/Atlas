@@ -680,6 +680,25 @@ export interface WbsDependency {
   lagDays: number;
 }
 
+// 업무일지 자동 기록 문구 — "- [완료] (작업) 이름 - 담당자, 날짜" 의 [ ] 안·( ) 안. 서버 설정(앱 전체 하나).
+export interface WorkLogLabels {
+  started: string;
+  inProgress: string;
+  waiting: string;
+  completed: string;
+  newIssue: string;
+  directionChange: string;
+  task: string;
+  issue: string;
+  subtask: string;
+  todo: string;
+}
+export interface WorkLogLabelsSettings {
+  labels: WorkLogLabels;
+  /** 한 번도 저장하지 않음(기본 한국어 문구로 동작 중) */
+  isDefault: boolean;
+}
+
 // 근무 달력(5-3) — 앱 전체 하나. holidays: on(반영)|off(토·일만)|ask(업데이트 후 아직 안 정함, 계산은 off).
 export interface WorkCalendarSettings {
   holidays: 'on' | 'off' | 'ask';

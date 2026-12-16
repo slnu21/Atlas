@@ -76,6 +76,7 @@ public static class AppServicesRegistration
         services.AddScoped<CapacityService>();
         services.AddScoped<IssueService>();
         services.AddScoped<WorkLogService>();
+        services.AddScoped<WorkLogLabelService>(); // 업무일지 자동 기록 문구(AppSetting)
         services.AddScoped<ActivityLogService>();
         services.AddScoped<MonitoringService>();
         services.AddScoped<AttentionService>();

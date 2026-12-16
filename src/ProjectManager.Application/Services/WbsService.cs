@@ -93,7 +93,7 @@ public class WbsService(
             };
             var ancestors = await BuildAncestorNamesAsync(created);
             await workLogService.UpsertDoneHierarchicalAsync(created.ProjectId, DateTime.Today,
-                ancestors, "작업", created.Name, created.Assignee, marker);
+                ancestors, WorkLogKind.Task, created.Name, created.Assignee, marker);
         }
         return ToDto(created, []);
     }
@@ -184,13 +184,13 @@ public class WbsService(
             {
                 var ancestors = await BuildAncestorNamesAsync(updated);
                 await workLogService.UpsertDoneHierarchicalAsync(updated.ProjectId, DateTime.Today,
-                    ancestors, "작업", updated.Name, updated.Assignee, WorkLogMerge.DoneMarker.Started);
+                    ancestors, WorkLogKind.Task, updated.Name, updated.Assignee, WorkLogMerge.DoneMarker.Started);
             }
             else if (!wasDone && updated.Status == WbsStatus.Done)
             {
                 var ancestors = await BuildAncestorNamesAsync(updated);
                 await workLogService.UpsertDoneHierarchicalAsync(updated.ProjectId, DateTime.Today,
-                    ancestors, "작업", updated.Name, updated.Assignee, WorkLogMerge.DoneMarker.Completed);
+                    ancestors, WorkLogKind.Task, updated.Name, updated.Assignee, WorkLogMerge.DoneMarker.Completed);
             }
         }
         // C-1 양방향 sync (B 방향) — Name 변경 시 회의록 ActionItem.content 도 갱신.
@@ -244,7 +244,7 @@ public class WbsService(
             if (marker is null) continue;                       // 진행·대기만 대상
             if (!WorkLogScopeGate.ShouldAutoLog(workLogScope, actorAccessor, item.Assignee)) continue;
             await workLogService.UpsertDoneHierarchicalAsync(projectId, date,
-                BuildAncestorNames(item, byId), "작업", item.Name, item.Assignee, marker.Value);
+                BuildAncestorNames(item, byId), WorkLogKind.Task, item.Name, item.Assignee, marker.Value);
             count++;
         }
         return count;

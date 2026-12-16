@@ -40,7 +40,7 @@ public class TodoService(
         var assignee = t.AssigneeResource?.Name;
         if (!WorkLogScopeGate.ShouldAutoLog(workLogScope, actorAccessor, assignee)) return;
         await workLogService.UpsertDoneHierarchicalAsync(pid, t.CompletedDate ?? DateTime.Today, [],
-            WorkLogMerge.TodoKind, t.Title, assignee, WorkLogMerge.DoneMarker.Completed);
+            WorkLogKind.Todo, t.Title, assignee, WorkLogMerge.DoneMarker.Completed);
     }
 
     public async Task<TodoItemDto> CreateAsync(CreateTodoItemDto dto)

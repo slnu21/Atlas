@@ -994,9 +994,11 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
         // 주간 최종 상태(F7) — 요일 구분 없이 프로젝트별 5일치를 작업 기준 최종 상태 한 블록으로 합친다.
         if (finalState)
         {
+            // 문구를 주 중간에 바꿨어도 같은 작업이 한 줄로 접히도록 현재 문구 사전(모든 표기를 알아봄)으로.
+            var vocab = await new WorkLogLabelService(db).GetVocabularyAsync();
             grouped = grouped.Select(p =>
             {
-                var done = WorkLogMerge.FoldFinalState(p.Days.Select(d => d.Done).ToList());
+                var done = WorkLogMerge.FoldFinalState(p.Days.Select(d => d.Done).ToList(), vocab);
                 var issues = WorkLogMerge.FoldFlatLines(p.Days.Select(d => d.Issues));
                 var day = new WeeklyWorkLogDayDto(0, "주간 최종", IsoDate(start), done, string.Empty, issues);
                 return new WeeklyWorkLogProjectDto(p.ProjectId, p.ProjectName, new[] { day });
