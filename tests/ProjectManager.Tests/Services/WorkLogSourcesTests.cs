@@ -29,7 +29,7 @@ public sealed class WorkLogSourcesTests : IAsyncLifetime
             db.WbsItems.Add(t);
             await db.SaveChangesAsync();
             await sp.GetRequiredService<WorkLogService>().UpsertDoneHierarchicalAsync(_pid, DateTime.Today, ["설계"],
-                WorkLogMerge.TaskKind, "화면 설계", "홍길동", WorkLogMerge.DoneMarker.Started);
+                WorkLogKind.Task, "화면 설계", "홍길동", WorkLogMerge.DoneMarker.Started);
             return t.Id;
         });
     }
@@ -66,7 +66,7 @@ public sealed class WorkLogSourcesTests : IAsyncLifetime
         // 작업 자체가 [완료]로 바뀌어도 세부 줄은 바로 아래
         await _h.Svc<WorkLogService, int>(async s =>
         {
-            await s.UpsertDoneHierarchicalAsync(_pid, DateTime.Today, ["설계"], WorkLogMerge.TaskKind, "화면 설계", "홍길동", WorkLogMerge.DoneMarker.Completed);
+            await s.UpsertDoneHierarchicalAsync(_pid, DateTime.Today, ["설계"], WorkLogKind.Task, "화면 설계", "홍길동", WorkLogMerge.DoneMarker.Completed);
             return 0;
         });
         var t3 = (await DoneTextAsync()).Split('\n');

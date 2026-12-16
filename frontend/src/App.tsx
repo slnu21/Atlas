@@ -35,6 +35,8 @@ import i18n from './i18n';
 import { getMachineAccount } from './utils/hostBridge';
 import { systemApi, EXPECTED_API_VERSION } from './api/system';
 import { resourcesApi } from './api/resources';
+import { ensureWorkLogLabelsForLanguage } from './api/worklogLabels';
+import { WORKLOG_PRESETS } from './utils/worklogLabels';
 
 // '나' 신원 보정 — defaultAuthor 는 있는데 myResourceId 가 비면 한 번 resolve 해 저장.
 // 효과: 새 클라이언트도 '내 업무' 기본 보기가 본인 것으로 필터되고, 개인 TODO 가 본인에게 귀속된다.
@@ -117,6 +119,9 @@ function MainShell() {
     }).catch(() => {
       toast.error(i18n.t('toast.backendUnreachable'), { duration: 8000 });
     });
+
+    // 업무일지 자동 기록 문구 — 한 번도 정한 적 없고 UI 가 영어면 English 문구로 시작(조용히, 1회).
+    void ensureWorkLogLabelsForLanguage(s.language, WORKLOG_PRESETS);
 
     // 새 버전 안내는 이제 알림 소스(updateSource)가 담당한다 — 종 패널에도 남고 '릴리즈 노트 보기'
     // 액션을 실을 수 있다. 예전의 시작 시 맨몸 토스트(놓치면 끝)는 제거했다.

@@ -57,7 +57,7 @@ public class IssueService(
         // 신규 이슈는 등록 당일 업무일지의 '이슈' 필드에 자동 추가. (범위='자신만'이면 내 담당 이슈만)
         if (ShouldAutoLog(reloaded.AssigneeResource?.Name))
             await workLogService.AppendIssuesAsync(reloaded.ProjectId, DateTime.Today,
-                WorkLogService.FormatIssueLine(reloaded.Title, reloaded.AssigneeResource?.Name));
+                await workLogService.NewIssueLineAsync(reloaded.Title));
         return ToDto(reloaded);
     }
 
@@ -92,10 +92,10 @@ public class IssueService(
         {
             if (!wasInProgress && updated.Status == IssueStatus.InProgress)
                 await workLogService.UpsertDoneHierarchicalAsync(updated.ProjectId, DateTime.Today,
-                    [], "이슈", reloaded.Title, reloaded.AssigneeResource?.Name, WorkLogMerge.DoneMarker.Started);
+                    [], WorkLogKind.Issue, reloaded.Title, reloaded.AssigneeResource?.Name, WorkLogMerge.DoneMarker.Started);
             else if (!wasCompleted && IsCompleted(updated.Status))
                 await workLogService.UpsertDoneHierarchicalAsync(updated.ProjectId, DateTime.Today,
-                    [], "이슈", reloaded.Title, reloaded.AssigneeResource?.Name, WorkLogMerge.DoneMarker.Completed);
+                    [], WorkLogKind.Issue, reloaded.Title, reloaded.AssigneeResource?.Name, WorkLogMerge.DoneMarker.Completed);
         }
         // C-1 양방향 sync (B 방향) — Title 변경 시 회의록 ActionItem.content 도 갱신.
         if (titleChanged)
@@ -128,7 +128,7 @@ public class IssueService(
         {
             if (!ShouldAutoLog(issue.AssigneeResource?.Name)) continue;
             await workLogService.UpsertDoneHierarchicalAsync(projectId, date,
-                [], "이슈", issue.Title, issue.AssigneeResource?.Name, WorkLogMerge.DoneMarker.InProgress);
+                [], WorkLogKind.Issue, issue.Title, issue.AssigneeResource?.Name, WorkLogMerge.DoneMarker.InProgress);
             count++;
         }
         return count;

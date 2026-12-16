@@ -53,7 +53,7 @@ public class WbsSubtaskService(
             var all = (await wbsRepo.GetByProjectAsync(parent.ProjectId, null)).ToDictionary(x => x.Id);
             var chain = WbsService.BuildAncestorNames(parent, all).Append(parent.Name).ToList();
             await workLogService.UpsertDoneHierarchicalAsync(parent.ProjectId, DateTime.Today, chain,
-                WorkLogMerge.SubtaskKind, saved.Title, parent.Assignee, WorkLogMerge.DoneMarker.Completed);
+                WorkLogKind.Subtask, saved.Title, parent.Assignee, WorkLogMerge.DoneMarker.Completed);
         }
         return ToDto(saved);
     }

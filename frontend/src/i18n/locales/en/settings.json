@@ -22,7 +22,46 @@
     "weeklyMode": "Weekly aggregation",
     "weeklyModeHint": "How the weekly log renders on the integrated monitoring ‘Logs’ tab. ‘Weekly final state’ merges all days into a final state per task.",
     "weeklyByDay": "By day",
-    "weeklyFinalState": "Weekly final state"
+    "weeklyFinalState": "Weekly final state",
+    "labels": {
+      "title": "Auto-log wording",
+      "hint": "The words in the lines written to the work log when a task or issue changes status. e.g. - [Done] (Task) Name - Assignee, date",
+      "preset": "Wording preset",
+      "presets": { "ko": "한국어", "en": "English", "custom": "Custom" },
+      "markers": "Status — the [ ] at the start",
+      "kinds": "Kind — inside ( )",
+      "field": {
+        "started": "Started",
+        "inProgress": "In progress",
+        "waiting": "Waiting",
+        "completed": "Done",
+        "newIssue": "New issue",
+        "directionChange": "Direction change",
+        "task": "Task",
+        "issue": "Issue",
+        "subtask": "Subtask",
+        "todo": "To-do"
+      },
+      "preview": "Preview",
+      "issuesField": "Issues field:",
+      "note": "Lines already written stay as they are. Same-day [Started]→[Done] rewrites still recognize lines written in the current wording, Korean or English. Saved on the server, so status changes made through the CLI or MCP use it too.",
+      "revert": "Revert",
+      "saved": "Auto-log wording saved.",
+      "error": {
+        "empty": "Some fields are empty.",
+        "brackets": "Wording can't contain [ ] ( ) or line breaks.",
+        "tooLong": "Wording is limited to {{max}} characters."
+      },
+      "sample": {
+        "parent": "Build",
+        "task": "Sign-in screen",
+        "subtask": "Social sign-in button",
+        "task2": "Book search",
+        "issue": "Search is slow",
+        "who": "Jun",
+        "who2": "Mina"
+      }
+    }
   },
   "page": {
     "title": "Settings",

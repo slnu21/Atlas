@@ -62,17 +62,19 @@ public class ChangeLogService(IChangeLogRepository repo, WorkLogService workLogS
         var moved = new List<int>();
         var skipped = new List<int>();
         var dates = new SortedSet<DateTime>();
+        var vocab = await workLogService.VocabularyAsync();
         foreach (var id in dto.Ids.Distinct())
         {
             var log = await repo.GetByIdAsync(id);
             if (log is null || log.ProjectId != projectId) { skipped.Add(id); continue; }
             var label = log.SourceWbsItem?.Name is { Length: > 0 } w ? w
-                : log.SourceIssue?.Title is { Length: > 0 } i ? $"이슈: {i}" : null;
+                : log.SourceIssue?.Title is { Length: > 0 } i ? $"{vocab.Labels.Issue}: {i}" : null;
             var line = WorkLogLine(log.Content, label);
             if (line.Length == 0) { skipped.Add(id); continue; }
             var summary = SummaryLine(log.Content);
-            var oldLine = summary.Length > 0 ? $"- [방향 전환] {summary}" : null;
-            dates.Add(await workLogService.ReplaceOrAppendDoneAsync(projectId, log.Date.Date, oldLine, line));
+            // 등록 때 남긴 "[방향 전환] …" 줄 — 그 뒤 문구를 바꿨어도 알아보도록 모든 표기를 넘긴다.
+            string[] oldLines = summary.Length > 0 ? vocab.DirectionLines(summary).ToArray() : [];
+            dates.Add(await workLogService.ReplaceOrAppendAnyDoneAsync(projectId, log.Date.Date, oldLines, line));
             if (dto.DeleteOriginals) await repo.DeleteAsync(id);
             moved.Add(id);
         }
@@ -111,7 +113,7 @@ public class ChangeLogService(IChangeLogRepository repo, WorkLogService workLogS
         var created = await repo.CreateAsync(log);
         var summary = SummaryLine(created.Content);
         if (summary.Length > 0)
-            await workLogService.AppendDoneAsync(created.ProjectId, created.Date, $"- [방향 전환] {summary}");
+            await workLogService.AppendDoneAsync(created.ProjectId, created.Date, (await workLogService.VocabularyAsync()).DirectionLine(summary));
         // navigation 채워서 응답 — DTO 의 title/name 이 자연스럽게 보이도록.
         return ToDto(await repo.GetByIdAsync(created.Id) ?? created);
     }
