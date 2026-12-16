@@ -19,6 +19,8 @@ export function CategoryBreakdownCard({ data, loading }: { data: CategoryCount[]
   const ch = getChartColors(theme);
   const palette = effectiveLightDark(theme) === 'light' ? PALETTE_LIGHT : PALETTE_DARK;
   const total = data.reduce((n, c) => n + c.count, 0);
+  // 빈 카테고리는 서버가 '' 로 내린다 — 라벨은 여기서 i18n (PortfolioCard 와 같은 키).
+  const label = (c: CategoryCount) => c.category || t('monitoring:portfolio.uncategorized');
 
   return (
     <Card padding="normal">
@@ -36,7 +38,7 @@ export function CategoryBreakdownCard({ data, loading }: { data: CategoryCount[]
         ) : (
           <div className="grid grid-cols-[140px_1fr] gap-3 items-center h-full">
             <div className="relative">
-              <ReactECharts option={buildOption(data, palette, ch, t)} style={{ height: 150 }} />
+              <ReactECharts option={buildOption(data, palette, ch, t, label)} style={{ height: 150 }} />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-2xl font-bold text-primary leading-none">{total}</span>
                 <span className="text-[10px] text-muted mt-0.5">{t('monitoring:centerUnit')}</span>
@@ -46,7 +48,7 @@ export function CategoryBreakdownCard({ data, loading }: { data: CategoryCount[]
               {data.map((c, i) => (
                 <li key={c.category} className="flex items-center gap-2 text-sm">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: palette[i % palette.length] }} />
-                  <span className="text-secondary truncate flex-1 min-w-0">{c.category}</span>
+                  <span className="text-secondary truncate flex-1 min-w-0">{label(c)}</span>
                   <span className="text-xs text-muted tabular-nums shrink-0">{c.count}</span>
                 </li>
               ))}
@@ -58,7 +60,7 @@ export function CategoryBreakdownCard({ data, loading }: { data: CategoryCount[]
   );
 }
 
-function buildOption(data: CategoryCount[], palette: string[], ch: ReturnType<typeof getChartColors>, t: TFunction) {
+function buildOption(data: CategoryCount[], palette: string[], ch: ReturnType<typeof getChartColors>, t: TFunction, label: (c: CategoryCount) => string) {
   return {
     backgroundColor: 'transparent',
     tooltip: {
@@ -73,7 +75,7 @@ function buildOption(data: CategoryCount[], palette: string[], ch: ReturnType<ty
       center: ['50%', '50%'],
       avoidLabelOverlap: true,
       label: { show: false },
-      data: data.map((c, i) => ({ name: c.category, value: c.count, itemStyle: { color: palette[i % palette.length] } })),
+      data: data.map((c, i) => ({ name: label(c), value: c.count, itemStyle: { color: palette[i % palette.length] } })),
     }],
   };
 }

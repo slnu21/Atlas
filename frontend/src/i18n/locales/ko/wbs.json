@@ -123,9 +123,9 @@
     "captured": "기준선 캡처 완료 ({{count}}개 작업)"
   },
   "related": {
-    "title": "관련 Issue ({{count}})",
+    "title": "관련 이슈 ({{count}})",
     "addLink": "연결 추가",
-    "noLinks": "연결된 Issue 없음",
+    "noLinks": "연결된 이슈 없음",
     "changeType": "관계 타입 변경",
     "relationType": "관계 타입",
     "unlinkTitle": "연결 해제",
@@ -210,8 +210,8 @@
     "reorderTitle": "드래그하여 순서 변경",
     "collapseAria": "{{name}} 접기",
     "expandAria": "{{name}} 펼치기",
-    "relatedIssuesTitle": "관련 Issue 보기",
-    "relatedIssuesAria": "관련 Issue {{count}}건 보기",
+    "relatedIssuesTitle": "관련 이슈 보기",
+    "relatedIssuesAria": "관련 이슈 {{count}}건 보기",
     "sourceChangelogTitle": "이 작업이 출처인 변경이력 보기",
     "sourceChangelogAria": "출처 변경이력 {{count}}건 보기",
     "computedStartTitle": "자식 작업에서 계산된 시작일",

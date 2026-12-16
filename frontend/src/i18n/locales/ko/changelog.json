@@ -16,7 +16,7 @@
     "allSource": "출처 전체",
     "withSource": "출처 있음",
     "noSource": "출처 없음",
-    "sourceIssueBadge": "Issue #{{id}} 출처",
+    "sourceIssueBadge": "이슈 #{{id}} 출처",
     "sourceWbsBadge": "WBS #{{id}} 출처",
     "clearSourceAria": "출처 필터 해제"
   },
@@ -44,7 +44,7 @@
     "date": "날짜",
     "impact": "영향도",
     "relatedDocs": "관련 문서 링크 (한 줄에 하나)",
-    "sourceIssue": "출처 Issue",
+    "sourceIssue": "출처 이슈",
     "sourceWbs": "출처 WBS 작업",
     "none": "(없음)",
     "clearSource": "출처 해제",

@@ -5,7 +5,7 @@
   "searchPlaceholder": "제목·태그·본문 검색…",
   "tagsLabel": "태그:",
   "resetTags": "초기화",
-  "tagManage": "태그 관리",
+  "tagManageBtn": "태그 관리",
   "tagSortAria": "태그 정렬",
   "sortAlpha": "가나다",
   "sortFreq": "빈도",
