@@ -628,7 +628,7 @@ export function DevInfoPage() {
             leadingIcon={<TagIcon size={12} />}
             className="ml-auto"
           >
-            {t('devinfo:tagManage')}
+            {t('devinfo:tagManageBtn')}
           </Button>
           <div
             role="group"

@@ -295,7 +295,7 @@
     "emptyDefault": "완료/활동 기록이 쌓이면 표시됩니다",
     "legendIssue": "이슈",
     "throughputTitle": "주간 처리량",
-    "throughputSub": "완료(WBS Done · Issue 해결)",
+    "throughputSub": "완료(WBS Done · 이슈 해결)",
     "throughputDesc": "매주 끝낸 작업·이슈 수입니다. 막대가 높을수록 그 주에 많이 완료했다는 뜻 — 꾸준한 산출 속도를 봅니다.",
     "issueFlowTitle": "이슈 순증감",
     "issueFlowSub": "누적 발생 vs 해결",

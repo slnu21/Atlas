@@ -124,7 +124,7 @@
   },
   "related": {
     "title": "Related issues ({{count}})",
-    "addLink": "Add link",
+    "addLink": "Link issue",
     "noLinks": "No linked issues",
     "changeType": "Change relation type",
     "relationType": "Relation type",
@@ -135,7 +135,7 @@
   },
   "relatedInfo": {
     "title": "Related info ({{count}})",
-    "addLink": "Add link",
+    "addLink": "Link info",
     "noLinks": "No linked work info",
     "unlinkTitle": "Remove link",
     "unlinkMessage": "Remove the link to '{{title}}'?",

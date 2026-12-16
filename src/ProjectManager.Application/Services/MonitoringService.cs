@@ -432,12 +432,13 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
     }
 
     // === Phase 1: 카테고리별 프로젝트 분포 (개요 도넛) ===
-    // Category 는 자유 문자열 — 공백/대소문자 정규화 후 합산, 빈 값은 "미분류".
+    // Category 는 자유 문자열 — 공백/대소문자 정규화 후 합산. 빈 값은 빈 문자열로 내리고
+    // 라벨('미분류'/'Uncategorized')은 프론트가 i18n 으로 붙인다(PortfolioDtos 와 같은 규약).
     public async Task<IReadOnlyList<CategoryCountDto>> GetCategoryBreakdownAsync()
     {
         var raw = await db.Projects.Select(p => p.Category).ToListAsync();
         return raw
-            .GroupBy(c => string.IsNullOrWhiteSpace(c) ? "미분류" : c.Trim(), StringComparer.CurrentCultureIgnoreCase)
+            .GroupBy(c => string.IsNullOrWhiteSpace(c) ? string.Empty : c.Trim(), StringComparer.CurrentCultureIgnoreCase)
             .Select(g => new CategoryCountDto(g.Key, g.Count()))
             .OrderByDescending(x => x.Count)
             .ThenBy(x => x.Category, StringComparer.CurrentCulture)
