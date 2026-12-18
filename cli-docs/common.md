@@ -5,7 +5,7 @@
 ## 설치 / 호출
 
 - **Store 설치본**: `atlas-cli ...` (App Execution Alias, PATH).
-- **포터블 zip**: `.\publish\Atlas-Cli.exe ...` 또는 절대경로.
+- **인스톨러·포터블 zip**: Atlas 설정 › 시스템 › Claude Code 연동 › '명령어 등록'(앱 폴더를 사용자 PATH 에 추가)을 누르면 새로 연 터미널부터 `atlas-cli ...`. 등록 전에는 `.\publish\Atlas-Cli.exe ...` 또는 절대경로.
 - 데이터 폴더 자동 발견: `%LOCALAPPDATA%\Atlas\config.json` 의 `dataFolder` (Atlas.exe 가 쓰는 그 DB). GUI 와 동시 실행 안전(SQLite WAL).
 
 ## 한글 입출력 (PowerShell — 필수)

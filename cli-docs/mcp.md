@@ -1,13 +1,21 @@
-# MCP 서버 (Atlas-Mcp.exe)
+# 연결 방법 — 스킬 + CLI (권장) · MCP (차선)
 
-Claude Code 가 네이티브 도구 콜로 Atlas 데이터에 접근. 셸/escape 함정 없이 자연어 → 도구 자동 선택. 등록 1회 후엔 한국어로 요청만 하면 됨. 데이터·비즈니스 룰·필터는 CLI 와 동일(같은 서비스 그래프).
+> **가장 쉬운 길: Atlas 설정 › 시스템 › Claude Code 연동.** 아래 명령을 버튼 하나씩으로 한다(스킬 설치·CLI 명령어 등록·MCP 등록과 각각의 해제, Claude Desktop 설정 복사).
 
-## Claude Code 스킬·커맨드 (권장 — 사용법 자동 주입)
+## 1. 권장 — 스킬 + CLI (Claude Code)
+
+Claude Code 는 셸을 쓸 수 있으므로 **스킬(언제·어떤 순서로) + `atlas-cli`(실제 조회·갱신)** 가 기본이다. MCP 와 달리 도구 목록을 대화마다 싣지 않아 토큰을 덜 쓰고(MCP 도구 설명만 약 2만 토큰), 같은 기능을 모두 쓸 수 있다.
 
 ```powershell
 atlas-cli skill install        # 스킬을 ~/.claude/skills/atlas, 커맨드를 ~/.claude/commands/atlas-*.md 로 복사 (--force 로 갱신)
 ```
-이러면 **어느 프로젝트에서 Claude Code 를 켜든** "atlas-cli 로 …" 요청에 스킬이 자동 적용(워크플로우·필터/셰이핑 규약·`wbs context` 우선·명령 인덱스)되고, 슬래시 커맨드 `/atlas-log`·`/atlas-meeting`·`/atlas-sync` 가 추가된다. **기존 CLAUDE.md·settings·다른 커맨드는 불변**(atlas-*.md 만 파일 단위 덮어쓰기)이라 이미 쓰던 하네스와 충돌 없이 통합·커스텀 가능. MCP 가 "도구"를 준다면 스킬은 "언제·어떤 순서로"(오리엔테이션)를 준다 — 둘 다 두면 최상. 스킬·커맨드는 Store/포터블/인스톨러에 동봉되며, MSIX 인스톨러 자체는 `~/.claude` 에 못 쓰므로(샌드박스) 위 명령으로 한 번 배치한다.
+이러면 **어느 프로젝트에서 Claude Code 를 켜든** "atlas-cli 로 …" 요청에 스킬이 자동 적용(워크플로우·필터/셰이핑 규약·`wbs context` 우선·명령 인덱스)되고, 슬래시 커맨드 `/atlas-log`·`/atlas-meeting`·`/atlas-sync` 가 추가된다. **기존 CLAUDE.md·settings·다른 커맨드는 불변**(atlas-*.md 만 파일 단위 덮어쓰기)이라 이미 쓰던 하네스와 충돌 없이 통합·커스텀 가능. 스킬·커맨드는 Store/포터블/인스톨러에 동봉되며, MSIX 인스톨러 자체는 `~/.claude` 에 못 쓰므로(샌드박스) 위 명령이나 설정 화면 버튼으로 한 번 배치한다. `CLAUDE_CONFIG_DIR` 을 쓰면 그 폴더에 설치된다.
+
+**`atlas-cli` 명령 준비**: Store 설치본은 별칭으로 이미 PATH 에 있다. 인스톨러·포터블은 설정 화면의 **'명령어 등록'**(앱 폴더를 사용자 PATH 에 추가, 새로 연 터미널부터 반영)을 누르거나 `Atlas-Cli.exe` 절대경로로 부른다.
+
+## 2. 차선 — MCP 서버 (Atlas-Mcp.exe)
+
+셸을 쓸 수 없는 클라이언트(Claude Desktop 등)를 위한 진입로. 네이티브 도구 콜로 자연어 → 도구 자동 선택. 데이터·비즈니스 룰·필터는 CLI 와 동일(같은 서비스 그래프). Claude Code 에 등록해도 동작하지만, 도구 설명이 대화마다 실리므로 Claude Code 에서는 1번을 먼저 쓴다.
 
 ## 등록
 
@@ -25,6 +33,9 @@ claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
 { "mcpServers": { "atlas": { "command": "atlas-mcp" } } }
 ```
 (포터블은 `"command"` 에 `Atlas-Mcp.exe` 절대경로.)
+
+### 방법 C — Claude Desktop
+Claude Desktop › 설정 › 개발자 › 설정 편집으로 연 `claude_desktop_config.json` 의 `mcpServers` 에 위와 같은 항목을 넣고 다시 시작한다. Atlas 설정 화면의 'Claude Desktop' 복사 버튼이 이 PC 에 맞는 경로로 만들어 준다.
 
 > Store 설치본에서 `atlas-mcp` 는 **`Atlas-Cli.exe` 로 해석된다** — 한 exe 가 불린 이름으로
 > CLI/MCP 를 가른다(그래야 시작 메뉴에 앱이 하나만 뜬다). 등록 명령·도구 목록은 그대로다.
@@ -98,11 +109,12 @@ MCP 는 구조화 인자라 CLI 의 PowerShell escape 함정이 없다.
 
 | 시나리오 | 권장 | 이유 |
 |---|---|---|
+| **Claude Code 세션 (단건·대량 모두)** | **스킬 + CLI** | 도구 목록을 대화마다 싣지 않는다. 스킬이 순서·규약을 준다 |
 | 대량 일괄 입력/조회 (N≥10) | **CLI** | 스크립트 한 번 = N 호출. MCP 는 호출마다 인자/응답 토큰 누적 |
-| 단건·즉석 ("이슈 하나 만들어") | **MCP** | 자연어 → 도구 자동, friction 없음 |
-| 타깃 조회 ("진행 중 업무 중 오늘 기간 내") | **둘 다** | 필터·셰이핑이 양쪽 동일. 토큰 더 줄이려면 `count`/`brief`/`fields` |
+| 타깃 조회 ("진행 중 업무 중 오늘 기간 내") | **CLI** | 필터·셰이핑은 양쪽 동일. 토큰 더 줄이려면 `--count`/`--brief`/`--fields` |
 | CI/CD·cron·셸 자동화 | **CLI** | exit code + stdout JSON |
-| escape 함정 회피 / 타입 안전 | **MCP** | 구조화 인자, enum 시그니처 |
+| 한글 본문·긴 인자 | **CLI + 파일** | `--*-file <임시파일>` 로 넘기면 escape 함정이 없다([`common.md`](./common.md)) |
+| 셸이 없는 클라이언트 (Claude Desktop 등) | **MCP** | 셸이 없으면 MCP 가 유일한 통로 |
 
 ## 주의
 - **stdio 순수성**: stdout 오염 금지(로깅 ClearProviders). PR 시 `Console.WriteLine` 추가 금지.
@@ -111,6 +123,6 @@ MCP 는 구조화 인자라 CLI 의 PowerShell escape 함정이 없다.
 
 ## 다른 머신에서 인식시키기
 
-1. **MCP 등록**: `claude mcp add --scope user atlas atlas-mcp` (Store) — 1회.
-2. **user-level CLAUDE.md** (`~/.claude/CLAUDE.md`) 한 줄: CLI 존재·`ATLAS-CLI-USAGE.md` 위치·PowerShell UTF-8 안내 + "대량은 CLI, 단건은 MCP".
-3. (선택) `~/.claude/settings.json` 의 `permissions.allow` 에 `"Bash(*\\Atlas-Cli.exe *)"` — CLI 실행 prompt 회피. MCP 만 쓰면 불필요.
+1. **스킬 + CLI**: Atlas 설정 › 시스템 › Claude Code 연동에서 스킬 '설치'와(Store 가 아니면) '명령어 등록' — 또는 `atlas-cli skill install`. 1회.
+2. (선택) `~/.claude/settings.json` 의 `permissions.allow` 에 `"Bash(atlas-cli *)"` — CLI 실행 prompt 회피(스킬의 `allowed-tools` 가 이미 같은 범위를 연다).
+3. (차선) 셸 없는 클라이언트도 쓸 거면 MCP 등록: 설정 화면 '등록' 또는 `claude mcp add --scope user atlas atlas-mcp` (Store).

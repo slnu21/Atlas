@@ -2,8 +2,10 @@
 
 > 외부 프로세스(특히 다른 Claude Code 세션)에서 Atlas 데이터를 자동으로 넣고 빼기 위한 두 진입로. 자연어 → Claude Code → (CLI exe 또는 MCP 도구 콜) → SQLite. 백엔드 포트가 닫혀 있어도 작동(같은 DB 파일을 직접 연다).
 >
-> - **CLI (`Atlas-Cli.exe`)** — 셸 진입. PowerShell/Bash, CI/CD, 대량 일괄.
-> - **MCP (`Atlas-Mcp.exe`)** — Claude Code 네이티브 도구 콜. 단건·즉석.
+> - **CLI (`Atlas-Cli.exe`) + Claude Code 스킬 — 권장.** 셸 진입. Claude Code 의 기본 진입로(단건·대량 모두), PowerShell/Bash, CI/CD.
+> - **MCP (`Atlas-Mcp.exe`) — 차선.** 셸이 없는 클라이언트(Claude Desktop 등)용 네이티브 도구 콜. 도구 설명이 대화마다 실린다.
+>
+> 설치는 **Atlas 설정 › 시스템 › Claude Code 연동** 에서 버튼으로 한다(스킬 설치 · CLI 명령어 등록 · MCP 등록).
 >
 > 두 진입로는 같은 `AppServicesRegistration` 서비스 그래프를 공유 — 비즈니스 룰·ActivityLog·필터까지 동일.
 
@@ -29,7 +31,7 @@
 | **자원 용량·일정 지능·계획 컨텍스트** — 용량/가동률·의존성·자동 리스케줄·근무 달력(공휴일)·기준선·plan context·회의록 승격 | [`cli-docs/scheduling.md`](./cli-docs/scheduling.md) |
 | WBS/일정 템플릿 | [`cli-docs/template.md`](./cli-docs/template.md) |
 | **전체 텍스트 검색**(엔티티 횡단) | [`cli-docs/search.md`](./cli-docs/search.md) |
-| **MCP** 등록·도구 목록·CLI vs MCP·다른 머신 세팅 | [`cli-docs/mcp.md`](./cli-docs/mcp.md) |
+| **연결 방법** — 스킬+CLI(권장)·MCP(차선) 등록, MCP 도구 목록, CLI vs MCP, 다른 머신 세팅 | [`cli-docs/mcp.md`](./cli-docs/mcp.md) |
 
 ## 명령 한 줄 인덱스
 
@@ -62,9 +64,9 @@ atlas-cli search   <query> [--project N] [--type ...] [--limit N]     # cli-docs
 ## 어디에 있나 / 설치
 
 - **Microsoft Store 설치본**: CLI/MCP 가 App Execution Alias 로 PATH 노출 — `atlas-cli ...` / `atlas-mcp`.
-- **포터블 zip**: `publish/Atlas-Cli.exe`.
+- **인스톨러·포터블 zip**: 앱 폴더의 `Atlas-Cli.exe`. 설정 › 시스템 › Claude Code 연동 › '명령어 등록' 을 누르면 `atlas-cli` 로 부를 수 있다.
 - 빌드: `publish.ps1` 또는 `publish.ps1 -Msix`.
 
 설치·인코딩·MCP 등록 등 세팅은 [`cli-docs/common.md`](./cli-docs/common.md)(CLI) / [`cli-docs/mcp.md`](./cli-docs/mcp.md)(MCP).
 
-> **Claude Code 스킬·커맨드**: `atlas-cli skill install` 한 번이면 이 가이드가 `~/.claude/skills/atlas` 에, 슬래시 커맨드(`/atlas-log`·`/atlas-meeting`·`/atlas-sync`)가 `~/.claude/commands/atlas-*.md` 에 설치돼 어느 프로젝트에서든 자동 적용. **기존 CLAUDE.md·settings·다른 커맨드는 건드리지 않음**(atlas-*.md 만 덮어쓰기). 업무 연동 정책은 [`cli-docs/integration.md`](./cli-docs/integration.md), 설치·MCP는 [`cli-docs/mcp.md`](./cli-docs/mcp.md).
+> **Claude Code 스킬·커맨드**: 설정 화면의 스킬 '설치' 또는 `atlas-cli skill install` 한 번이면 이 가이드가 `~/.claude/skills/atlas` 에, 슬래시 커맨드(`/atlas-log`·`/atlas-meeting`·`/atlas-sync`)가 `~/.claude/commands/atlas-*.md` 에 설치돼 어느 프로젝트에서든 자동 적용. **기존 CLAUDE.md·settings·다른 커맨드는 건드리지 않음**(atlas-*.md 만 덮어쓰기). 업무 연동 정책은 [`cli-docs/integration.md`](./cli-docs/integration.md), 설치·MCP는 [`cli-docs/mcp.md`](./cli-docs/mcp.md).

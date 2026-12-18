@@ -59,18 +59,20 @@ Atlas 는 한 사람이 여러 프로젝트의 일정·이슈·회의·변경 �
 
 ## 외부 자동화 (Claude Code 등)
 
-Atlas 는 두 가지 외부 진입로를 제공합니다 — `Atlas-Cli.exe` (CLI) 와 `Atlas-Mcp.exe` (MCP 서버). **Microsoft Store 설치본에 함께 들어 있으며, App Execution Alias 로 터미널 어디서나 `atlas-cli`·`atlas-mcp` 명령으로 호출됩니다.** GitHub 릴리스의 포터블 `Atlas-*.zip`(`publish/` 폴더)에도 단일 파일로 동봉됩니다(비스토어용).
+Atlas 는 두 가지 외부 진입로를 제공합니다 — `Atlas-Cli.exe` (CLI, Claude Code 스킬과 함께 권장) 와 `Atlas-Mcp.exe` (MCP 서버, 차선). **Microsoft Store 설치본에 함께 들어 있으며, App Execution Alias 로 터미널 어디서나 `atlas-cli`·`atlas-mcp` 명령으로 호출됩니다.** GitHub 릴리스의 포터블 `Atlas-*.zip`(`publish/` 폴더)에도 단일 파일로 동봉됩니다(비스토어용).
 
-- **CLI (`Atlas-Cli.exe`)** — PowerShell/Bash 셸에서 verb 호출. JSON 출력 → `ConvertFrom-Json` 파이프. CI/CD·사람이 직접 호출·스크립트 친화.
-- **MCP 서버 (`Atlas-Mcp.exe`)** — Claude Code 가 stdio MCP 표준으로 직접 호출. 자연어 한 줄 → 도구 자동 선택 → DB 반영. 등록은 한 번:
-  ```powershell
-  # Microsoft Store 설치본: App Execution Alias (버전이 올라가도 안정 — 절대경로 불필요)
-  claude mcp add --scope user atlas atlas-mcp
-  # 포터블 zip: exe 절대경로
-  claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
-  ```
+**설치는 앱의 설정 › 시스템 › Claude Code 연동에서 버튼으로 합니다** — 스킬 설치, CLI 명령어 등록, MCP 등록과 각각의 해제, Claude Desktop 설정 복사.
 
-- **Claude Code 스킬·커맨드** — `atlas-cli skill install` 한 번이면 사용 가이드가 `~/.claude/skills/atlas` 에, 슬래시 커맨드(`/atlas-log`·`/atlas-meeting`·`/atlas-sync`)가 `~/.claude/commands/` 에 설치되어, **어느 프로젝트에서 Claude Code 를 켜든** 자동 적용됩니다(작업 컨텍스트 수집·상태 갱신·회의록 기록 포함). **이미 쓰던 Claude Code 설정(CLAUDE.md·settings·다른 커맨드)은 건드리지 않아** 기존 하네스와 충돌 없이 통합·커스텀할 수 있습니다. 스킬·커맨드는 Store·포터블·인스톨러 배포에 함께 동봉됩니다.
+1. **권장 — Claude Code 스킬 + CLI.** Claude Code 는 셸을 쓸 수 있으므로 이 조합이 기본입니다. MCP 와 달리 도구 목록을 대화마다 싣지 않아 토큰을 덜 씁니다.
+   - **스킬·커맨드** — 사용 가이드가 `~/.claude/skills/atlas` 에, 슬래시 커맨드(`/atlas-log`·`/atlas-meeting`·`/atlas-sync`)가 `~/.claude/commands/` 에 설치되어, **어느 프로젝트에서 Claude Code 를 켜든** 자동 적용됩니다(작업 컨텍스트 수집·상태 갱신·회의록 기록 포함). **이미 쓰던 Claude Code 설정(CLAUDE.md·settings·다른 커맨드)은 건드리지 않아** 기존 하네스와 충돌 없이 통합·커스텀할 수 있습니다. 명령으로는 `atlas-cli skill install`.
+   - **CLI (`Atlas-Cli.exe`)** — PowerShell/Bash 셸에서 verb 호출. JSON 출력 → `ConvertFrom-Json` 파이프. 스크립트·CI/CD 에도 그대로 씁니다. Store 설치본은 `atlas-cli` 가 이미 PATH 에 있고, 인스톨러·포터블은 설정의 '명령어 등록'으로 앱 폴더를 사용자 PATH 에 추가합니다.
+2. **차선 — MCP 서버 (`Atlas-Mcp.exe`).** 셸을 쓸 수 없는 클라이언트(Claude Desktop 등)용 stdio MCP 서버입니다. 자연어 한 줄 → 도구 자동 선택 → DB 반영. 등록은 설정 화면에서, 또는 한 번:
+   ```powershell
+   # Microsoft Store 설치본: App Execution Alias (버전이 올라가도 안정 — 절대경로 불필요)
+   claude mcp add --scope user atlas atlas-mcp
+   # 포터블 zip: exe 절대경로
+   claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
+   ```
 
 둘 다 GUI 와 같은 데이터 폴더를 자동 발견 (`%LOCALAPPDATA%\Atlas\config.json`), SQLite WAL 모드로 Atlas.exe 가 켜진 상태에서도 동시 안전. 활동 로그에 actor (`claude-code` / `claude-code-mcp`) 로 기록되어 GUI 활동 페이지에서 사람 작업과 분리 추적. Store 설치본의 alias 는 GUI 와 같은 패키지로 실행돼 데이터 뷰가 항상 일치합니다.
 
@@ -189,18 +191,20 @@ To let a team share the same data, run `Atlas-Server.exe` on one machine and hav
 
 ### External automation (Claude Code etc.)
 
-Atlas provides two external entry points — `Atlas-Cli.exe` (CLI) and `Atlas-Mcp.exe` (MCP server). **They ship inside the Microsoft Store install and are exposed everywhere on your terminal PATH as the `atlas-cli` / `atlas-mcp` commands via App Execution Aliases.** They are also bundled as single-file executables in the portable `Atlas-*.zip` GitHub release (the `publish/` folder) for non-Store use.
+Atlas provides two external entry points — `Atlas-Cli.exe` (CLI, recommended together with the Claude Code skill) and `Atlas-Mcp.exe` (MCP server, the alternative). **They ship inside the Microsoft Store install and are exposed everywhere on your terminal PATH as the `atlas-cli` / `atlas-mcp` commands via App Execution Aliases.** They are also bundled as single-file executables in the portable `Atlas-*.zip` GitHub release (the `publish/` folder) for non-Store use.
 
-- **CLI (`Atlas-Cli.exe`)** — verb-based shell entry for PowerShell / Bash. JSON stdout, pipe-friendly. Good for scripts, CI/CD, and direct use by humans.
-- **MCP server (`Atlas-Mcp.exe`)** — stdio Model Context Protocol server consumed natively by Claude Code. One natural-language sentence → tool auto-selected → DB updated. Register once:
-  ```powershell
-  # Microsoft Store install: App Execution Alias (stable across version bumps — no absolute path)
-  claude mcp add --scope user atlas atlas-mcp
-  # Portable zip: absolute exe path
-  claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
-  ```
+**Set it up with buttons in the app under Settings › System › Claude Code integration** — install the skill, register the CLI command, register MCP (and undo each), or copy the Claude Desktop config.
 
-- **Claude Code skill & commands** — run `atlas-cli skill install` once and the usage guide is installed to `~/.claude/skills/atlas` and slash commands (`/atlas-log`, `/atlas-meeting`, `/atlas-sync`) to `~/.claude/commands/`, so **whichever project you open Claude Code in** they apply automatically (gather-context, update-status, meeting-log workflow). **Your existing Claude Code setup (CLAUDE.md, settings, other commands) is left untouched**, so it composes with any harness you already use. The skill and commands are bundled in the Store, portable, and installer distributions.
+1. **Recommended — the Claude Code skill + CLI.** Claude Code can use a shell, so this pair is the default. Unlike MCP, no tool list is loaded into every conversation, so it uses fewer tokens.
+   - **Skill & commands** — the usage guide goes to `~/.claude/skills/atlas` and slash commands (`/atlas-log`, `/atlas-meeting`, `/atlas-sync`) to `~/.claude/commands/`, so **whichever project you open Claude Code in** they apply automatically (gather-context, update-status, meeting-log workflow). **Your existing Claude Code setup (CLAUDE.md, settings, other commands) is left untouched**, so it composes with any harness you already use. From a terminal: `atlas-cli skill install`.
+   - **CLI (`Atlas-Cli.exe`)** — verb-based shell entry for PowerShell / Bash. JSON stdout, pipe-friendly; also good for scripts and CI/CD. The Store install already puts `atlas-cli` on PATH; for the installer and portable builds, "Register command" in Settings adds the app folder to your user PATH.
+2. **Alternative — the MCP server (`Atlas-Mcp.exe`).** A stdio Model Context Protocol server for clients that can't use a shell, such as Claude Desktop. One natural-language sentence → tool auto-selected → DB updated. Register it from Settings, or once:
+   ```powershell
+   # Microsoft Store install: App Execution Alias (stable across version bumps — no absolute path)
+   claude mcp add --scope user atlas atlas-mcp
+   # Portable zip: absolute exe path
+   claude mcp add --scope user atlas "C:\...\publish\Atlas-Mcp.exe"
+   ```
 
 Both auto-discover the same data folder as the GUI (`%LOCALAPPDATA%\Atlas\config.json`); SQLite WAL keeps writes safe while `Atlas.exe` is open. Each entry point stamps the activity log with its own actor (`claude-code` / `claude-code-mcp`) so external automation is filterable from human edits. On a Store install the aliases run under the same package identity as the GUI, so their data view always matches.
 
