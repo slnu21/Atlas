@@ -52,15 +52,28 @@ public static class McpEntry
             // Atlas-Cli.exe 로 들어온 경로에서는 진입 어셈블리가 Cli 라 도구가 조용히 0개가 된다.
             .WithToolsFromAssembly(typeof(McpEntry).Assembly);
 
+        // 도구 묶음 — 기본은 핵심 25개만. ATLAS_MCP_TOOLSETS=all|묶음,... 로 더 켠다(McpToolsets).
+        // 클라이언트가 도구 설명 전체를 대화마다 싣기 때문에 기본 노출을 줄인다. 모르는 묶음 이름은 stderr 로 알린다(stdout 은 프로토콜).
+        var allowed = McpToolsets.Resolve(Environment.GetEnvironmentVariable(McpToolsets.EnvVar), out var unknownSets);
+        if (unknownSets.Count > 0)
+            Console.Error.WriteLine(
+                $"[atlas-mcp] 알 수 없는 도구 묶음: {string.Join(", ", unknownSets)} — 사용 가능: core, {string.Join(", ", McpToolsets.Optional.Keys)}, all");
+
         // 읽기 전용 모드 — ATLAS_MCP_READONLY=1|true 면 ReadOnly 표시가 없는 도구(추가·수정·삭제)를 목록에서 뺀다.
         // 조회만 맡길 에이전트용. 도구마다 McpServerTool(ReadOnly/Destructive/...) 표시가 근거라, 새 도구에도 반드시 표시를 붙인다.
-        if (McpReadOnlyMode.IsEnabled(Environment.GetEnvironmentVariable(McpReadOnlyMode.EnvVar)))
+        var readOnly = McpReadOnlyMode.IsEnabled(Environment.GetEnvironmentVariable(McpReadOnlyMode.EnvVar));
+
+        if (allowed is not null || readOnly)
         {
             builder.Services.PostConfigure<McpServerOptions>(o =>
             {
                 if (o.ToolCollection is not { } tools) return;
                 foreach (var tool in tools.ToArray())
-                    if (tool.ProtocolTool.Annotations?.ReadOnlyHint != true) tools.Remove(tool);
+                {
+                    var outOfSet = allowed is not null && !allowed.Contains(tool.ProtocolTool.Name);
+                    var writes = readOnly && tool.ProtocolTool.Annotations?.ReadOnlyHint != true;
+                    if (outOfSet || writes) tools.Remove(tool);
+                }
             });
         }
 

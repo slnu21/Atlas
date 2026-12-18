@@ -15,7 +15,7 @@ atlas-cli skill install        # 스킬을 ~/.claude/skills/atlas, 커맨드를 
 
 ## 2. 차선 — MCP 서버 (Atlas-Mcp.exe)
 
-셸을 쓸 수 없는 클라이언트(Claude Desktop 등)를 위한 진입로. 네이티브 도구 콜로 자연어 → 도구 자동 선택. 데이터·비즈니스 룰·필터는 CLI 와 동일(같은 서비스 그래프). Claude Code 에 등록해도 동작하지만, 도구 설명이 대화마다 실리므로 Claude Code 에서는 1번을 먼저 쓴다.
+셸을 쓸 수 없는 클라이언트(Claude Desktop 등)를 위한 진입로. 네이티브 도구 콜로 자연어 → 도구 자동 선택. 데이터·비즈니스 룰·필터는 CLI 와 동일(같은 서비스 그래프). Claude Code 에 등록해도 동작하지만, 도구 설명이 대화마다 실리므로 Claude Code 에서는 1번을 먼저 쓴다. 기본 노출은 핵심 25개 — 더 필요하면 아래 '도구 묶음'.
 
 ## 등록
 
@@ -47,11 +47,38 @@ Claude Desktop › 설정 › 개발자 › 설정 편집으로 연 `claude_desk
 ```
 기본 `claude-code-mcp` — 활동 페이지에서 CLI(`claude-code`)와 분리 추적.
 
+### 도구 묶음 (기본 = 핵심 25개)
+클라이언트는 노출된 도구의 설명을 대화마다 싣는다(전체 95개 ≈ 76KB). 그래서 **기본은 핵심 25개(≈ 33KB)만** 노출하고, 나머지는 `ATLAS_MCP_TOOLSETS` 로 켠다.
+```powershell
+claude mcp add --scope user atlas -e ATLAS_MCP_TOOLSETS=schedule,templates -- atlas-mcp   # 핵심 + 일정·템플릿
+claude mcp add --scope user atlas -e ATLAS_MCP_TOOLSETS=all -- atlas-mcp                  # 예전처럼 95개 전부
+```
+쉼표·공백으로 여러 묶음. 모르는 이름은 무시하고 stderr 에 알린다. Claude Desktop 은 설정 JSON 의 `"env": { "ATLAS_MCP_TOOLSETS": "all" }`.
+
+| 묶음 | 개수 | 도구 (`atlas_` 생략) |
+|---|---|---|
+| **core** (항상) | 25 | search · project_list/get · wbs_list/get/**context** · my_work · wbs_create/update · wbs_subtask_add/update · issue_list/get/create/update · decision_list/create/supersede · devinfo_list/create · wbs_link_devinfo · meeting_list/get/create · todo_create |
+| `projects` | 5 | project_create/update/open_work/close_open_work/throughput |
+| `wbs` | 2 | wbs_move · wbs_subtask_list |
+| `issues` | 5 | issue_categories · issue_link_wbs/unlink_wbs · issue_wbs_links · wbs_issue_links |
+| `decisions` | 6 | decision_get/update/chain/withdraw/link/unlink |
+| `workinfo` | 6 | devinfo_get/update/tags · devinfo_wbs_links · wbs_devinfo_links · wbs_unlink_devinfo |
+| `meetings` | 3 | meeting_update · meeting_promote_action/promote_decision |
+| `todos` | 4 | todo_list/get/update/complete |
+| `resources` | 6 | resource_list/get/create/update/resolve/assignments |
+| `schedule` | 9 | plan_context · wbs_deps/link_dep/unlink_dep/reschedule · calendar_list/update · resource_capacity/utilization |
+| `templates` | 6 | template_list/get/create/update/apply/from_project |
+| `records` | 7 | changelog_list/get/create/update/to_worklog · worklog_week/upsert |
+| `delete` | 11 | 모든 `*_delete` — 기본에서 빠져 있다 |
+| `all` | 95 | 전부 |
+
+새 도구는 `src/ProjectManager.Mcp/McpToolsets.cs` 의 어느 한 묶음에 넣는다(빠지면 테스트가 실패).
+
 ### 읽기 전용 모드 (선택)
 ```powershell
 claude mcp add --scope user atlas-ro -e ATLAS_MCP_READONLY=1 -- atlas-mcp
 ```
-`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **조회 도구 40개만** 노출된다 — 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
+`ATLAS_MCP_READONLY=1`(또는 `true`/`yes`/`on`)이면 **노출된 묶음 안에서 조회 도구만** 남는다 — 기본(핵심)이면 13개, `ATLAS_MCP_TOOLSETS=all` 과 함께면 40개. 추가·수정·삭제 도구는 목록에서 빠지고 호출도 안 된다. 조회만 맡길 에이전트·세션용. 일반 등록(`atlas`)과 나란히 둬도 된다.
 
 ### 도구 표시 (MCP annotations)
 모든 도구에 MCP 표준 표시가 붙어 있어, 클라이언트가 확인 요청·자동 승인을 구분할 수 있다(전부 `openWorldHint: false` — 내 PC 의 데이터만 다룬다).
@@ -62,12 +89,12 @@ claude mcp add --scope user atlas-ro -e ATLAS_MCP_READONLY=1 -- atlas-mcp
 | `destructiveHint: false` | 36 | create·update·link·move·complete·withdraw·supersede·promote 등 (덮어쓰지 않는 쓰기) |
 | `destructiveHint: true` | 19 | 모든 `*_delete`(11) · `issue_unlink_wbs`·`wbs_unlink_dep`·`wbs_unlink_devinfo`·`decision_unlink` · `project_close_open_work`(일괄 완료/중단) · `wbs_reschedule`(일괄 일정 이동) · `worklog_upsert`(그날 일지 덮어쓰기) · `changelog_to_worklog`(옮긴 원본 삭제) |
 
-새 도구를 추가할 때는 `[McpServerTool(Name = ..., ReadOnly/Destructive = ..., OpenWorld = false)]` 를 반드시 붙인다 — 읽기 전용 모드가 이 표시로 거른다.
+새 도구를 추가할 때는 `[McpServerTool(Name = ..., ReadOnly/Destructive = ..., OpenWorld = false)]` 를 반드시 붙인다 — 읽기 전용 모드가 이 표시로 거른다. 그리고 `McpToolsets` 의 묶음 하나에 이름을 넣는다.
 
 ## 검증
-Claude Code 재시작 후 `/mcp` → `atlas` connected + **95 tools**.
+Claude Code 재시작 후 `/mcp` → `atlas` connected + **25 tools**(기본 핵심 묶음. `ATLAS_MCP_TOOLSETS=all` 이면 95).
 
-## 도구 목록 (95개 — CLI verb 와 대응)
+## 도구 목록 (전체 95개 — CLI verb 와 대응. 기본 노출은 위 core 25개)
 
 | 도구 군 | 개수 | 비고 |
 |---|---|---|
