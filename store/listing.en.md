@@ -51,10 +51,11 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Local storage (SQLite + file folders), no account, no remote server
 
 ## What's new in this version
-- A new look — a single sidebar (every item labeled, extras under "More"), calm neutral dark and clean white light themes
-- A denser layout (13px body text) and tables that share one spacing rule (cell inputs appear on hover)
-- Summary strips on the dashboard and in monitoring, My work in one panel, a red side bar for items needing attention
-- Tidier kanban columns and Gantt "Today" marker, and page titles in the same place on every screen
+- Choose the wording of automatic work log lines in Settings (Korean/English presets, your own words, live preview); earlier entries still merge
+- Built-in schedule templates now have dates (Gantt right away) and English versions
+- Explanations moved behind a ? icon (warnings stay visible)
+- New projects start with the name field, and a name is required
+- Fixes for English UI labels and the Work info tag button
 ## License (EULA)
 Under the provided End User License Agreement (EULA), this app may be used for **both personal and commercial (business) purposes**. The license is granted upon acquiring the app (currently free); the **usage scope stays the same** even if pricing or discounts apply later. It does not include source code, redistribution, or resale rights.
 Note: Register the full EULA (repo `EULA.md`) in Partner Center's "Custom license terms/EULA" field so it applies instead of the standard (personal, non-commercial) terms. Without it, this statement has no effect.
