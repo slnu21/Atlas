@@ -76,7 +76,7 @@ Atlas 는 두 가지 외부 진입로를 제공합니다 — `Atlas-Cli.exe` (CL
 
 둘 다 GUI 와 같은 데이터 폴더를 자동 발견 (`%LOCALAPPDATA%\Atlas\config.json`), SQLite WAL 모드로 Atlas.exe 가 켜진 상태에서도 동시 안전. 활동 로그에 actor (`claude-code` / `claude-code-mcp`) 로 기록되어 GUI 활동 페이지에서 사람 작업과 분리 추적. Store 설치본의 alias 는 GUI 와 같은 패키지로 실행돼 데이터 뷰가 항상 일치합니다.
 
-MCP 도구에는 조회·쓰기·되돌리기 어려운 작업(삭제·일괄 변경)을 구분하는 표준 표시(annotations)가 붙어 있고, 조회만 맡기려면 `ATLAS_MCP_READONLY=1` 로 등록하면 조회 도구만 노출됩니다 → [`cli-docs/mcp.md`](./cli-docs/mcp.md).
+MCP 서버는 도구 설명이 대화마다 실리는 부담을 줄이려고 **기본으로 핵심 도구 25개만** 노출합니다(전체 95개). 일정·템플릿·삭제 등은 `ATLAS_MCP_TOOLSETS=schedule,templates` 처럼 묶음 이름으로, 전부는 `ATLAS_MCP_TOOLSETS=all` 로 켭니다. 도구에는 조회·쓰기·되돌리기 어려운 작업(삭제·일괄 변경)을 구분하는 표준 표시(annotations)가 붙어 있고, 조회만 맡기려면 `ATLAS_MCP_READONLY=1` 로 등록하면 조회 도구만 노출됩니다 → [`cli-docs/mcp.md`](./cli-docs/mcp.md).
 
 도구 (project · issue · wbs(+context) · todo(+my-work) · template · meeting · changelog · worklog · devinfo · resource(+용량/가동률) · 일정(의존성·리스케줄·근무 달력·plan) · 연결 · search) · 전엔티티 필터/셰이핑 · 에이전틱 워크플로우 · CLI vs MCP 선택 매트릭스는 [`ATLAS-CLI-USAGE.md`](./ATLAS-CLI-USAGE.md)(라우터) + `cli-docs/`.
 
@@ -208,7 +208,7 @@ Atlas provides two external entry points — `Atlas-Cli.exe` (CLI, recommended t
 
 Both auto-discover the same data folder as the GUI (`%LOCALAPPDATA%\Atlas\config.json`); SQLite WAL keeps writes safe while `Atlas.exe` is open. Each entry point stamps the activity log with its own actor (`claude-code` / `claude-code-mcp`) so external automation is filterable from human edits. On a Store install the aliases run under the same package identity as the GUI, so their data view always matches.
 
-Every MCP tool carries standard annotations that separate reads, writes, and hard-to-undo actions (deletes, bulk changes); register with `ATLAS_MCP_READONLY=1` to expose only the read tools → [`cli-docs/mcp.md`](./cli-docs/mcp.md).
+To keep the per-conversation cost of tool descriptions down, the MCP server **exposes only 25 core tools by default** (95 in total). Turn on more by toolset name, e.g. `ATLAS_MCP_TOOLSETS=schedule,templates`, or everything with `ATLAS_MCP_TOOLSETS=all`. Every MCP tool carries standard annotations that separate reads, writes, and hard-to-undo actions (deletes, bulk changes); register with `ATLAS_MCP_READONLY=1` to expose only the read tools → [`cli-docs/mcp.md`](./cli-docs/mcp.md).
 
 Tools (project · issue · wbs(+context) · todo(+my-work) · template · meeting · changelog · worklog · devinfo · resource(+capacity/utilization) · scheduling(deps·reschedule·work calendar·plan) · links · search), per-entity filters/shaping, an agentic workflow guide, and a CLI-vs-MCP decision matrix are in [`ATLAS-CLI-USAGE.md`](./ATLAS-CLI-USAGE.md) (router) + `cli-docs/`.
 

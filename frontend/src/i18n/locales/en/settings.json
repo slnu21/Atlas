@@ -295,7 +295,7 @@
     "alternative": "Alternative",
     "mcpHelp": "For programs that can't use a shell, such as Claude Desktop. Once connected, the Atlas tool list is loaded into every conversation, so in Claude Code use the skill + CLI above first.",
     "mcpCodeLabel": "Register in Claude Code",
-    "mcpCodeHelp": "Registers with claude mcp add --scope user. It works whichever folder you start Claude Code in, from the next time you start it.",
+    "mcpCodeHelp": "Registers with claude mcp add --scope user. It works whichever folder you start Claude Code in, from the next time you start it. Only the 25 core tools are exposed by default; turn on more with the ATLAS_MCP_TOOLSETS environment variable (e.g. all).",
     "mcpRegistered": "Registered",
     "mcpNotRegistered": "Not registered",
     "mcpUnknown": "Unknown",
