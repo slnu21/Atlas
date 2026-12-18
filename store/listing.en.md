@@ -51,6 +51,8 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Local storage (SQLite + file folders), no account, no remote server
 
 ## What's new in this version
+- Settings › System › Claude Code integration: install or remove the skill + CLI (recommended) and MCP in a click, copy the Claude Desktop config
+- MCP now exposes 25 core tools by default (ATLAS_MCP_TOOLSETS=all for every tool)
 - Choose the wording of automatic work log lines in Settings (Korean/English presets, your own words, live preview); earlier entries still merge
 - Built-in schedule templates now have dates (Gantt right away) and English versions
 - Explanations moved behind a ? icon (warnings stay visible)
