@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CheckSquare, Scale } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, FormField, Modal, inputClass } from '../ui';
+import { Button, FormField, InfoTip, Modal, inputClass } from '../ui';
 import { DecisionForm } from '../../pages/decisions/DecisionForm';
 import { useDecisionRefs } from '../../pages/decisions/useDecisionRefs';
 import { decisionsApi } from '../../api/decisions';
@@ -163,7 +163,7 @@ export function MeetingDecisionList({ meeting, projectId, decisions }: Props) {
           title={t('decisions:promote.bulkTitle', { count: bulk.length })}
           footer={
             <>
-              <span className="mr-auto text-xs text-muted">{t('decisions:promote.bulkHint')}</span>
+              <span className="mr-auto"><InfoTip content={t('decisions:promote.bulkHint')} /></span>
               <Button variant="secondary" onClick={() => setBulk(null)}>{t('common:cancel')}</Button>
               <Button variant="primary" onClick={runBulk} disabled={busy || bulk.some((r) => !r.title.trim())}>{t('decisions:promote.bulkBtn', { count: bulk.length })}</Button>
             </>

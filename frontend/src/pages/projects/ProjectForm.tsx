@@ -143,7 +143,7 @@ export function ProjectForm({
                     role="radio"
                     aria-checked={form.kind === k}
                     onClick={() => set('kind', k)}
-                    className={`text-left rounded-lg border px-3 py-2 transition-colors ${form.kind === k
+                    className={`flex flex-col items-start justify-start text-left rounded-lg border px-3 py-2 transition-colors ${form.kind === k
                       ? 'border-accent bg-accent-soft'
                       : 'border-default hover:bg-surface-2'}`}
                   >
@@ -168,7 +168,7 @@ export function ProjectForm({
                 <input type="date" value={form.endDate} onChange={(e) => set('endDate', e.target.value)} className={inputClass} />
               </FormField>
             </div>
-            <FormField label={t('projects:form.completedDate')} hint={t('projects:form.completedHint')}>
+            <FormField label={t('projects:form.completedDate')} help={t('projects:form.completedHint')}>
               <input type="date" value={form.completedDate} onChange={(e) => set('completedDate', e.target.value)} className={inputClass} />
             </FormField>
             <FormField label={t('projects:form.budget')}>

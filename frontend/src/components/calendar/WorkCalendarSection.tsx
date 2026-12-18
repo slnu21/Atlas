@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { ChevronLeft, ChevronRight, Plus, Upload, X } from 'lucide-react';
 import { calendarApi } from '../../api/calendar';
 import { useWorkCalendarStore } from '../../store/useWorkCalendarStore';
-import { Badge, Button, Card, FormField, inputClass } from '../ui';
+import { Badge, Button, Card, FormField, InfoTip, inputClass } from '../ui';
 import { weekdayShort } from '../../utils/calendarFormat';
 import type { WorkCalendarDay, WorkCalendarYear } from '../../types';
 
@@ -69,8 +69,7 @@ export function WorkCalendarSection() {
 
   return (
     <Card padding="spacious">
-      <h2 className="h-card mb-1">{t('calendar:title')}</h2>
-      <p className="text-sm text-muted mb-4">{t('calendar:desc')}</p>
+      <h2 className="h-card mb-4 flex items-center gap-1.5">{t('calendar:title')} <InfoTip content={t('calendar:desc')} /></h2>
       <div className="space-y-4">
         <FormField label={t('calendar:holidays')} hint={t('calendar:holidaysHint')}>
           <label className="flex items-center gap-2 cursor-pointer">
@@ -78,7 +77,7 @@ export function WorkCalendarSection() {
             <span className="text-sm text-secondary">{on ? t('calendar:holidaysOn') : t('calendar:holidaysOff')}</span>
           </label>
         </FormField>
-        <FormField label={t('calendar:country')} hint={t('calendar:countryHint')}>
+        <FormField label={t('calendar:country')} help={t('calendar:countryHint')}>
           <select className={inputClass} value={settings?.country ?? 'KR'} onChange={(e) => void setCountry(e.target.value as 'KR' | 'none')}>
             <option value="KR">{t('calendar:countryKR', { from: settings?.minBuiltInYear ?? 2014, to: settings?.maxBuiltInYear ?? 2050 })}</option>
             <option value="none">{t('calendar:countryNone')}</option>
@@ -91,8 +90,7 @@ export function WorkCalendarSection() {
         <div className="border-t border-default pt-4">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <div className="flex-1 min-w-[12rem]">
-              <p className="text-sm font-medium text-primary">{t('calendar:list')}</p>
-              <p className="text-xs text-muted">{t('calendar:listHint')}</p>
+              <p className="text-sm font-medium text-primary flex items-center gap-1.5">{t('calendar:list')} <InfoTip content={t('calendar:listHint')} /></p>
             </div>
             <div className="flex items-center gap-1">
               <Button size="sm" variant="ghost" aria-label={t('calendar:prevYear')} onClick={() => setYear((y) => y - 1)}><ChevronLeft size={14} /></Button>

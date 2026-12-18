@@ -79,10 +79,8 @@ export function WorkLogLabelsField() {
   const preview = [...previewLines(draft, sample), '', `${t('settings:worklog.labels.issuesField')}  - [${draft.newIssue}] ${sample.issue}`];
 
   return (
-    <FormField label={t('settings:worklog.labels.title')}>
+    <FormField label={t('settings:worklog.labels.title')} help={t('settings:worklog.labels.hint')}>
       <div className="space-y-3">
-        {/* 설명은 위에 — FormField hint 는 맨 아래(저장 버튼 밑)에 붙어 읽는 순서가 어긋난다 */}
-        <p className="text-xs text-muted">{t('settings:worklog.labels.hint')}</p>
         <div className="inline-flex gap-1" role="group" aria-label={t('settings:worklog.labels.preset')}>
           {(['ko', 'en'] as const).map((p) => (
             <Button key={p} size="sm" variant={preset === p ? 'primary' : 'ghost'} aria-pressed={preset === p} onClick={() => setDraft({ ...WORKLOG_PRESETS[p] })}>

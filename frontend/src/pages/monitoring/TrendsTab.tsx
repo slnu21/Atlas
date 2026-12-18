@@ -5,7 +5,7 @@ import ReactECharts from 'echarts-for-react';
 import { TrendingUp, GitCompareArrows, Timer, Activity, FlaskConical, Layers, Dices, CalendarClock, Building2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Card, Skeleton, EmptyState } from '../../components/ui';
+import { Card, Skeleton, EmptyState, InfoTip } from '../../components/ui';
 import { getChartColors, useThemeMode } from '../../utils/themeColors';
 import type {
   CycleTime, IssueFlowWeek, ActivityTrendDay, MonitoringTrends, ThroughputWeek,
@@ -97,7 +97,7 @@ function ExperimentalSection({ forecast, loading, ch }: { forecast: ForecastBund
       <div className="flex items-center gap-2 mb-3">
         <FlaskConical size={15} className="text-accent" />
         <h2 className="h-section">{t('monitoring:trends.expTitle')}</h2>
-        <span className="text-[11px] text-muted">{t('monitoring:trends.expNote')}</span>
+        <InfoTip content={t('monitoring:trends.expNote')} />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <ChartCard
@@ -143,11 +143,11 @@ function ExperimentalSection({ forecast, loading, ch }: { forecast: ForecastBund
 function ChartCard({ icon, title, subtitle, desc, children, wide }: { icon: React.ReactNode; title: string; subtitle: string; desc?: string; children: React.ReactNode; wide?: boolean }) {
   return (
     <Card padding="normal" className={wide ? 'lg:col-span-2' : undefined}>
-      <h3 className="h-card flex items-center gap-2 mb-1">
+      <h3 className="h-card flex items-center gap-2 mb-2">
         <span className="text-muted">{icon}</span>
         {title} <span className="text-xs font-normal text-muted">{subtitle}</span>
+        {desc && <InfoTip content={desc} />}
       </h3>
-      {desc && <p className="text-[11px] text-muted leading-snug mb-2">{desc}</p>}
       <div style={{ height: H }}>{children}</div>
     </Card>
   );

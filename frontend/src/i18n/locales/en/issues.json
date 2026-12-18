@@ -64,7 +64,8 @@
     "changePriority": "Change priority",
     "resolvedHint": "Set automatically when resolved/closed. You can adjust it to the real resolution date.",
     "unassigned": "-- Unassigned --",
-    "descriptionLabel": "Description (markdown, rendered on blur)",
+    "descriptionLabel": "Description",
+    "descriptionHelp": "Markdown is supported. It renders when you leave the field.",
     "categoryPlaceholder": "Category…"
   },
   "links": {

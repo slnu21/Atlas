@@ -459,7 +459,7 @@ function WbsItemForm({
             {initial && (
               <p className="text-xs text-muted font-semibold uppercase tracking-wide shrink-0">{t('wbs:form.colDetail')}</p>
             )}
-            <FormField label={t('wbs:form.notes')} className="min-h-0 flex-1">
+            <FormField label={t('wbs:form.notes')} help={t('wbs:form.notesHelp')} className="min-h-0 flex-1">
               {notesEditing || !form.notes ? (
                 <div className="relative flex-1 min-h-0 flex flex-col">
                   <DirtyDot
@@ -972,7 +972,7 @@ function DateEditModal({
         <FormField label={t('wbs:form.endDate')}>
           <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass} />
         </FormField>
-        <FormField label={t('wbs:form.actualStartDate')} hint={t('wbs:form.actualStartHint')}>
+        <FormField label={t('wbs:form.actualStartDate')} help={t('wbs:form.actualStartHint')}>
           <input
             type="date"
             value={actualStart}
@@ -981,7 +981,7 @@ function DateEditModal({
             className={`${inputClass} ${actualStartDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
           />
         </FormField>
-        <FormField label={t('wbs:form.completedDate')} hint={t('wbs:form.completedHint')}>
+        <FormField label={t('wbs:form.completedDate')} help={t('wbs:form.completedHint')}>
           <input
             type="date"
             value={completed}
@@ -2015,10 +2015,7 @@ export function WbsPage() {
           }
         >
           <div className="space-y-3">
-            <p className="text-xs text-muted">
-              {t('wbs:saveTemplateModal.desc')}
-            </p>
-            <FormField label={t('wbs:saveTemplateModal.name')} required>
+            <FormField label={t('wbs:saveTemplateModal.name')} help={t('wbs:saveTemplateModal.desc')} required>
               <input
                 value={saveTemplateForm.name}
                 onChange={(e) => setSaveTemplateForm((f) => f && { ...f, name: e.target.value })}

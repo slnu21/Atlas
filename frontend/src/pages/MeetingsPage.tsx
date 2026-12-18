@@ -19,7 +19,7 @@ import {
   type AttendeeOrg,
   type ActionItem,
 } from '../utils/meetingHelpers';
-import { Button, Card, Modal, EmptyState, FilterBar, Skeleton, FormField, inputClass, inputClassNoW, inputClassSm } from '../components/ui';
+import { Button, Card, Modal, EmptyState, FilterBar, Skeleton, FormField, InfoTip, inputClass, inputClassNoW, inputClassSm } from '../components/ui';
 import { AssigneeTagInput } from '../components/AssigneeTagInput';
 import { parseAssigneeTokens, serializeAssigneeTokens } from '../utils/assigneeTokens';
 import { PageHeader } from '../components/PageHeader';
@@ -501,7 +501,7 @@ function MeetingForm({ projectId, initial, onSave, onCancel }: {
           {/* 우측 - 논의 내용 (마크다운). 모달 우측 공간 끝까지 채움. */}
           <FormField label={t('meetings:form.discussion')} className="flex-1 flex flex-col min-h-0">
             <div className="flex items-center justify-between gap-2 mb-1 shrink-0">
-              <span className="text-xs text-muted">{t('meetings:form.dictationHint')}</span>
+              <InfoTip content={t('meetings:form.dictationHint')} />
               <div className="flex items-center gap-1">
                 {bridgeAvailable && (
                   <Button variant="ghost" size="sm" onClick={handleDictation} leadingIcon={<Mic size={14} />}>

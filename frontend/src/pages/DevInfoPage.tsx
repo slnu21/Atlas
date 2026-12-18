@@ -12,7 +12,7 @@ import { gitApi } from '../api/git';
 import { GitHistoryView } from '../components/GitHistoryView';
 import type { DevInfoItem, DevInfoType, DevInfoStorageMode, Project } from '../types';
 import { projectsApi } from '../api/projects';
-import { Button, Card, Modal, Input, Badge, EmptyState, FilterBar, Skeleton, FormField, inputClass } from '../components/ui';
+import { Button, Card, Modal, Input, Badge, EmptyState, FilterBar, Skeleton, FormField, InfoTip, inputClass } from '../components/ui';
 import { devInfoTypeBadge } from '../utils/statusMaps';
 import { markdownEditHandlers } from '../utils/markdownTextarea';
 import { isHostBridgeAvailable, pickFile, pickFolder, getConnectionConfig, type ConnectionMode } from '../utils/hostBridge';
@@ -173,7 +173,7 @@ function DevInfoForm({
             </div>
           </div>
 
-          <FormField label={t('devinfo:form.tags')} hint={t('devinfo:form.tagsHint')}>
+          <FormField label={t('devinfo:form.tags')} help={t('devinfo:form.tagsHint')}>
             <TagSuggestionInput
               value={form.tags}
               onChange={(v) => set('tags', v)}
@@ -187,7 +187,7 @@ function DevInfoForm({
         <div className="flex flex-col gap-4 min-h-0">
           <p className="text-xs text-muted font-semibold uppercase tracking-wide shrink-0">{t('devinfo:form.colDetail')}</p>
           {form.type === 'Markdown' && (
-            <FormField label={t('devinfo:form.contentMd')} hint={t('devinfo:form.contentMdHint')} className="flex-1 min-h-0">
+            <FormField label={t('devinfo:form.contentMd')} help={t('devinfo:form.contentMdHint')} className="flex-1 min-h-0">
               <textarea
                 value={form.content}
                 onChange={(e) => set('content', e.target.value)}
@@ -212,7 +212,7 @@ function DevInfoForm({
                     <span className="text-sm">
                       <span className="text-primary font-medium">{t('devinfo:form.copyMode')}</span>
                       <span className="text-xs text-muted ml-2">{t('devinfo:form.copyModeRec')}</span>
-                      <span className="block text-xs text-muted">{t('devinfo:form.copyModeDesc')}</span>
+                      <InfoTip content={t('devinfo:form.copyModeDesc')} className="ml-1" />
                     </span>
                   </label>
                   <label className={`flex items-start gap-2 ${referenceForbidden ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
@@ -295,7 +295,7 @@ function DevInfoForm({
           )}
 
           {form.type === 'GitRepo' && (
-            <FormField label={t('devinfo:form.gitRepoPath')}>
+            <FormField label={t('devinfo:form.gitRepoPath')} help={t('devinfo:form.gitHint')}>
               <div className="flex gap-2">
                 <input
                   value={form.filePath}
@@ -324,9 +324,7 @@ function DevInfoForm({
                     <AlertCircle size={12} /> {gitCheck.error}
                   </p>
                 )
-              ) : (
-                <p className="text-xs text-muted mt-1">{t('devinfo:form.gitHint')}</p>
-              )}
+              ) : null}
             </FormField>
           )}
         </div>

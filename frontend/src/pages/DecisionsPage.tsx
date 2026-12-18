@@ -187,9 +187,9 @@ export function DecisionsPage() {
         icon={<Scale size={18} />}
         breadcrumb={project?.name}
         title={t('decisions:title')}
+        help={t('decisions:intent')}
         actions={<Button variant="primary" onClick={() => openForm(null)} leadingIcon={<Plus size={16} />}>{t('decisions:newBtn')}</Button>}
       />
-      <p className="text-xs text-muted -mt-2">{t('decisions:intent')}</p>
 
       {loading && (
         <Card padding="spacious">

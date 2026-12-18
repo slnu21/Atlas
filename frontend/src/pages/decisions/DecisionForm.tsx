@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Plus, Save, X } from 'lucide-react';
-import { Button, FormField, Modal, inputClass } from '../../components/ui';
+import { Button, FormField, InfoTip, Modal, inputClass } from '../../components/ui';
 import { Markdown } from '../../components/ui/Markdown';
 import { IssuePicker } from '../../components/IssuePicker';
 import { DevInfoPicker } from '../../components/DevInfoPicker';
@@ -195,7 +195,7 @@ export function DecisionForm({ initial, seed, heading, notice, refs, onSave, onC
               <FormField
                 label={t('decisions:form.decidedDate')}
                 required={f.status === 'Accepted'}
-                hint={f.status === 'Proposed' ? t('decisions:form.decidedDateHint') : undefined}
+                help={f.status === 'Proposed' ? t('decisions:form.decidedDateHint') : undefined}
                 error={tried && needDate ? t('decisions:form.dateRequired') : undefined}
               >
                 <input type="date" value={f.decidedDate ?? ''} onChange={(e) => set('decidedDate', e.target.value || null)} className={inputClass} />
@@ -207,7 +207,7 @@ export function DecisionForm({ initial, seed, heading, notice, refs, onSave, onC
               </FormField>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <FormField label={t('decisions:form.decider')} hint={t('decisions:form.deciderHint')}>
+              <FormField label={t('decisions:form.decider')} help={t('decisions:form.deciderHint')}>
                 <input list="decision-resources" value={f.deciderName} onChange={(e) => setDecider(e.target.value)} placeholder={t('decisions:form.deciderPlaceholder')} className={inputClass} maxLength={200} />
                 <datalist id="decision-resources">
                   {refs.resources.map((r) => <option key={r.id} value={r.name} />)}
@@ -264,11 +264,12 @@ export function DecisionForm({ initial, seed, heading, notice, refs, onSave, onC
                   </button>
                 );
               })}
+              <InfoTip content={t('decisions:form.markdownHint')} className="ml-auto self-center" />
             </div>
             {md(tab)}
-            <p className="text-xs text-muted mt-1 shrink-0">
-              {tried && !f.content.trim() ? <span className="text-on-danger">{t('decisions:form.required')}</span> : t('decisions:form.markdownHint')}
-            </p>
+            {tried && !f.content.trim() && (
+              <p className="text-xs text-on-danger mt-1 shrink-0">{t('decisions:form.required')}</p>
+            )}
           </div>
         </div>
       </div>

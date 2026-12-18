@@ -10,7 +10,7 @@ import { resourcesApi } from '../api/resources';
 import { wbsApi } from '../api/wbs';
 import { changeLogsApi } from '../api/changelogs';
 import { issueWbsLinksApi, type IssueWbsLink } from '../api/issueWbsLinks';
-import { Badge, Button, Card, Input, BadgeMenu, EmptyState, FilterBar, Skeleton, DirtyDot, inputClass, inputClassSm, type BadgeMenuOption } from '../components/ui';
+import { Badge, Button, Card, Input, BadgeMenu, EmptyState, FilterBar, Skeleton, DirtyDot, InfoTip, inputClass, inputClassSm, type BadgeMenuOption } from '../components/ui';
 import { PageHeader } from '../components/PageHeader';
 import { RelatedDecisionsSection } from '../components/decisions/RelatedDecisionsSection';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
@@ -775,7 +775,7 @@ function IssueRow({
           <td />
           <td colSpan={totalCols - 1} className="py-3 px-3 pr-4 space-y-3">
             <div>
-              <p className="text-xs text-muted font-medium mb-1">{t('issues:row.descriptionLabel')}</p>
+              <p className="text-xs text-muted font-medium mb-1 flex items-center gap-1">{t('issues:row.descriptionLabel')} <InfoTip content={t('issues:row.descriptionHelp')} /></p>
               <DescriptionField
                 value={issue.description ?? ''}
                 onSave={(next) => onUpdate(issue.id, 'description', next)}

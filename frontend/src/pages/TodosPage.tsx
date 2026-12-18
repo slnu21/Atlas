@@ -77,7 +77,7 @@ function TodoForm({ initial, defaultAssignee, onSave, onCancel }: {
         <FormField label={t('todos:form.due')}>
           <input type="date" value={form.dueDate} onChange={(e) => set('dueDate', e.target.value)} className={inputClass} />
         </FormField>
-        <FormField label={t('todos:form.project')} hint={t('todos:form.projectHint')}>
+        <FormField label={t('todos:form.project')} help={t('todos:form.projectHint')}>
           <select value={form.projectId} onChange={(e) => set('projectId', e.target.value)} className={inputClass}>
             <option value="">{t('todos:form.projectNone')}</option>
             {projects.map((p) => (
@@ -86,7 +86,7 @@ function TodoForm({ initial, defaultAssignee, onSave, onCancel }: {
           </select>
         </FormField>
         <div className="grid grid-cols-2 gap-3">
-          <FormField label={t('todos:form.recurrence')} hint={t('todos:form.recurrenceHint')}>
+          <FormField label={t('todos:form.recurrence')} help={t('todos:form.recurrenceHint')}>
             <select value={form.recurrence} onChange={(e) => set('recurrence', e.target.value)} className={inputClass}>
               {RECURRENCES.map((r) => (
                 <option key={r} value={r}>{t(`todos:recurrence.${r}`)}</option>

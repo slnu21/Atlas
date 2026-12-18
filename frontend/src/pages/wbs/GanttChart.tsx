@@ -20,7 +20,7 @@ import { splitAssignees, isClosedWbs, isGroupWbs, effectiveWbsStatus } from '../
 import { sortSiblings } from '../../utils/wbsSort';
 import { spanOf } from '../../utils/wbsSpan';
 import { wbsProgressOf } from '../../utils/wbsProgress';
-import { Button } from '../../components/ui';
+import { Button, InfoTip } from '../../components/ui';
 import { arrowHead, linkRoute, type Box } from './ganttLinks';
 import { wbsXlsx, xlsxFileName } from '../../utils/xlsx/wbsSheet';
 
@@ -1076,14 +1076,12 @@ export function GanttChart({
             {t('wbs:gantt.actual')}
           </Button>
         )}
-        <span className="ml-auto text-xs text-muted">
-          {t('wbs:gantt.help')}
-        </span>
+        <InfoTip content={t('wbs:gantt.help')} />
         {/* 근무 달력(5-3)은 앱 설정 한 곳 — 여기선 링크만. */}
         <Link
           to="/settings"
           onClick={() => { try { localStorage.setItem('atlas-settings-tab', 'calendar'); } catch { /* 무시 */ } }}
-          className="text-xs text-accent hover:underline whitespace-nowrap"
+          className="ml-auto text-xs text-accent hover:underline whitespace-nowrap"
           title={t('calendar:desc')}
         >
           {holidays.length > 0 ? `${t('calendar:ganttHoliday')} · ${t('calendar:title')}` : t('calendar:title')}
