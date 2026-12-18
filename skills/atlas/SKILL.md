@@ -2,7 +2,7 @@
 name: atlas
 description: >-
   Atlas 프로젝트 관리 데이터(projects · WBS 작업 · 이슈 · 업무정보/Work info · 깃 저장소 · 회의록 · 변경이력)를
-  atlas-cli(셸) 또는 atlas-mcp(MCP)로 조회·생성·갱신한다. 특정 WBS 작업의 개발 컨텍스트(연결 자료·깃 저장소 경로·관련 이슈·변경이력)를
+  atlas-cli(셸, 기본) 또는 atlas-mcp(MCP, 셸 없는 클라이언트용)로 조회·생성·갱신한다. 특정 WBS 작업의 개발 컨텍스트(연결 자료·깃 저장소 경로·관련 이슈·변경이력)를
   한 번에 모으거나, 상태·기간·담당자로 타깃 필터 조회하거나, 작업/이슈 상태를 갱신할 때 사용.
   "atlas-cli로 …", "Atlas의 … 프로젝트/작업/WBS/이슈 …", "이 작업 관련 정보 참고해 개발" 같은 요청에 적용.
 allowed-tools: Bash(atlas-cli *)
@@ -13,8 +13,8 @@ disable-model-invocation: false
 # Atlas — atlas-cli / atlas-mcp 사용 가이드
 
 Atlas 는 로컬 우선 프로젝트 관리 앱. 외부 자동화 진입로 두 가지(같은 SQLite·같은 비즈니스 룰 공유):
-- **`atlas-cli`** (셸) — 대량·스크립트·CI. Store 설치본은 PATH 에 `atlas-cli`, 포터블은 `.\Atlas-Cli.exe`.
-- **`atlas-mcp`** (MCP 도구) — 단건·즉석. 등록돼 있으면 `atlas_*` 도구로 자동 호출.
+- **`atlas-cli`** (셸) — **Claude Code 기본 진입로.** 이 스킬의 모든 레시피는 CLI 기준. Store 설치본은 PATH 에 `atlas-cli`, 그 외는 Atlas 설정 › 시스템 › Claude Code 연동 › '명령어 등록' 후 `atlas-cli`(등록 전이면 `Atlas-Cli.exe` 절대경로).
+- **`atlas-mcp`** (MCP 도구) — 셸이 없는 클라이언트(Claude Desktop 등)용 차선. 이미 등록돼 있으면 `atlas_*` 도구를 써도 되지만, 도구 목록이 대화마다 실리므로 Claude Code 에서는 CLI 를 우선한다.
 
 데이터 폴더는 `%LOCALAPPDATA%\Atlas\config.json` 의 `dataFolder` 에서 자동 발견(Atlas.exe 와 동일 DB, 동시 사용 안전).
 
@@ -80,7 +80,9 @@ WBS 항목은 `kind` 를 갖는다. **구조(자식 유무)와 별개 축**이�
 
 ## CLI vs MCP
 
-- 대량 일괄/스크립트/CI → **CLI**. 단건·즉석·escape 함정 회피 → **MCP**(`atlas_*`). 맥락 수집은 양쪽 다 **`wbs context` / `atlas_wbs_context`** 우선.
+- **Claude Code 에서는 CLI 가 기본** — 단건이든 대량이든 `atlas-cli`. 한글 본문은 인라인 인자 대신 `--*-file <임시파일>`(위 인코딩 절)로 넘기면 escape 함정이 없다.
+- **MCP(`atlas_*`)는 차선** — 셸이 없는 클라이언트용. 도구 목록이 대화마다 실려 토큰을 더 쓴다. 이미 등록된 세션에서 쓰는 건 무방.
+- 맥락 수집은 어느 쪽이든 **`wbs context` / `atlas_wbs_context`** 우선.
 
 ## 명령 인덱스 (정확한 플래그는 `atlas-cli <verb> <action> --help`)
 
@@ -108,7 +110,7 @@ search   <query> [--project N] [--type ...] [--limit N]
 
 Atlas를 **업무 시스템 오브 레코드**로 쓰면 개발 산출물이 데이터로 연결된다(정책: **`cli-docs/integration.md`**). 매핑: 일정→WBS(완료는 업무일지 자동) · 세부 단계→서브태스크 · repo/설계 기록/접속 정보→DevInfo(GitRepo/Markdown/Link) · **결정→Decision**(`decision create --wbs`, 뒤집으면 `supersede`) · 이슈→Issue · 대화·결정→Meeting. 한 작업 중심으로 링크되어 `wbs context --id W` 한 방 복원이 판정 기준.
 
-`atlas-cli skill install`이 함께 설치하는 슬래시 커맨드(기존 설정 무침습, `atlas-` 프리픽스):
+`atlas-cli skill install`(또는 Atlas 설정 › 시스템 › Claude Code 연동 › 스킬 '설치')이 함께 설치하는 슬래시 커맨드(기존 설정 무침습, `atlas-` 프리픽스):
 - **`/atlas-log <완료 작업>`** — WBS Done(→업무일지) + 세부 단계 서브태스크 + repo/문서 DevInfo 등록·연결, 작업 중 무엇을 정했다면 `decision create --wbs`(워크플로 무관).
 - **`/atlas-meeting [주제]`** — 대화·최종 결정을 회의록으로 기록 + 결정은 결정 기록으로(`meeting promote --to decision`), ActionItem 은 WBS/이슈로 승격.
 - **`/atlas-meeting-summary [id|주제]`** — 저장된 회의록을 읽어 요약·결정·액션아이템 자동 정리(앱 AI 요약 대체, get→요약→update).

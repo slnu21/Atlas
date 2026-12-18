@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { WorkCalendarSection } from '../components/calendar/WorkCalendarSection';
 import { WorkLogLabelsField } from '../components/settings/WorkLogLabelsField';
+import { ClaudeSetupSection } from '../components/settings/ClaudeSetupSection';
 import { openShortcutsModal } from '../data/shortcuts';
 import { SetupWizard } from '../components/onboarding/SetupWizard';
 import { EULA_KO, EULA_EN } from '../data/eula';
@@ -841,6 +842,7 @@ export function SettingsPage() {
       {activeTab === 'system' && (<>
       <ConnectionModeSection onModeChanged={setConnectionMode} />
 
+      {connectionMode === 'Local' && <ClaudeSetupSection />}
       {connectionMode === 'Local' && <DataFolderSection />}
       {connectionMode === 'Local' && <AutoBackupSection />}
       {connectionMode === 'Local' && <UpdateSection />}
