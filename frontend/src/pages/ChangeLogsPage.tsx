@@ -591,6 +591,7 @@ export function ChangeLogsPage() {
         icon={<GitBranch size={18} />}
         breadcrumb={project?.name}
         title={t('changelog:title')}
+        help={t('changelog:intent')}
         actions={
           <>
             {logs.length > 0 && (
@@ -614,8 +615,6 @@ export function ChangeLogsPage() {
           </>
         }
       />
-      {/* 무엇을 쓰는 곳인지 — 작업 완료 기록이 쌓여 커밋 로그처럼 되던 것을 막는다(GitHub #5). */}
-      <p className="text-xs text-muted -mt-2">{t('changelog:intent')}</p>
 
       {loading && (
         <Card padding="spacious">

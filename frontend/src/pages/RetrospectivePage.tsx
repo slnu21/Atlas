@@ -8,7 +8,7 @@ import { History, CalendarClock, Bug, Timer, TrendingUp } from 'lucide-react';
 import { projectsApi } from '../api/projects';
 import { retrospectiveApi } from '../api/retrospective';
 import { scheduledOnly } from '../utils/projectKind';
-import { Card, EmptyState, Skeleton, Badge } from '../components/ui';
+import { Card, EmptyState, Skeleton, Badge, InfoTip } from '../components/ui';
 import { getChartColors, useThemeMode } from '../utils/themeColors';
 import type { Project, ProjectRetrospective, RetrospectiveData } from '../types';
 
@@ -84,8 +84,8 @@ export function RetrospectivePage() {
       <h1 className="h-page flex items-center gap-2">
         <History size={18} className="text-muted" />
         {t('retrospective:title')}
+        <InfoTip content={t('retrospective:subtitle')} />
       </h1>
-      <p className="text-sm text-muted">{t('retrospective:subtitle')}</p>
 
       {error && (
         <div className="p-3 bg-danger-soft border border-default rounded-md text-on-danger text-sm">{error}</div>
@@ -155,10 +155,10 @@ export function RetrospectivePage() {
 function ChartCard({ icon, title, desc, children }: { icon: React.ReactNode; title: string; desc?: string; children: React.ReactNode }) {
   return (
     <Card padding="normal">
-      <h3 className="h-card flex items-center gap-2 mb-1">
+      <h3 className="h-card flex items-center gap-2 mb-2">
         <span className="text-muted">{icon}</span>{title}
+        {desc && <InfoTip content={desc} />}
       </h3>
-      {desc && <p className="text-[11px] text-muted leading-snug mb-2">{desc}</p>}
       <div style={{ height: H }}>{children}</div>
     </Card>
   );

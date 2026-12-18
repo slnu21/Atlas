@@ -64,7 +64,8 @@
     "changePriority": "우선순위 변경",
     "resolvedHint": "해결/종료 처리 시 자동 기록됩니다. 실제 해결일에 맞게 직접 수정할 수 있습니다.",
     "unassigned": "-- 미지정 --",
-    "descriptionLabel": "설명 (마크다운, 포커스 아웃 시 렌더링)",
+    "descriptionLabel": "설명",
+    "descriptionHelp": "마크다운을 쓸 수 있습니다. 칸을 벗어나면 서식이 적용된 모습으로 바뀝니다.",
     "categoryPlaceholder": "분류…"
   },
   "links": {

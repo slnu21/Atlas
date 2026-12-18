@@ -173,7 +173,7 @@ export function WbsTemplatePicker({
           )}
 
           <div className="grid grid-cols-2 gap-3 items-end">
-            <FormField label={t('templates:picker.anchorDate')} hint={t('templates:picker.anchorHint')}>
+            <FormField label={t('templates:picker.anchorDate')} help={t('templates:picker.anchorHint')}>
               <input
                 type="date"
                 value={anchorDate}

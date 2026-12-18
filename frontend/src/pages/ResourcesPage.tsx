@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Plus, Pencil, X, Save, Users, User, Wrench, Mail, Phone, Building, ChevronDown, ChevronRight } from 'lucide-react';
 import { resourcesApi } from '../api/resources';
-import { Button, Card, Modal, Badge, EmptyState, FilterBar, FormField, Spinner, CopyButton, inputClass } from '../components/ui';
+import { Button, Card, Modal, Badge, EmptyState, FilterBar, FormField, InfoTip, Spinner, CopyButton, inputClass } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { wbsStatusBadge } from '../utils/statusMaps';
 import { isClosedWbs } from '../utils/wbsHelpers';
@@ -125,7 +125,7 @@ function ResourceForm({ initial, onSave, onCancel }: {
         <label className="flex items-center gap-2 text-sm text-secondary cursor-pointer">
           <input type="checkbox" checked={form.isActive} onChange={(e) => setField('isActive', e.target.checked)} />
           {t('resources:form.active')}
-          <span className="text-xs text-muted">{t('resources:form.activeHint')}</span>
+          <InfoTip content={t('resources:form.activeHint')} />
         </label>
 
         <FormField label={t('resources:form.notes')}>

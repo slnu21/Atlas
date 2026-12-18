@@ -50,6 +50,12 @@ for (const lang of ['ko', 'en']) {
   check(`${lang}: 창을 열면 프로젝트명 칸에 포커스`, await nameInput.evaluate((el) => el === document.activeElement));
   check(`${lang}: 구분 콤보 목록이 열려 있지 않다`, (await page.locator('[role=listbox]').count()) === 0);
 
+  // 유형 카드(일정형/상시형) — 설명 길이가 달라도 제목이 카드 위쪽에 같은 높이로 붙는다(세로 가운데 정렬 아님)
+  const titleGaps = await dlg.locator('[role=radiogroup] [role=radio]').evaluateAll((cards) =>
+    cards.map((c) => Math.round(c.firstElementChild.getBoundingClientRect().top - c.getBoundingClientRect().top)));
+  check(`${lang}: 유형 카드 제목이 위쪽 정렬`, titleGaps.length === 2 && titleGaps.every((g) => g === titleGaps[0] && g <= 10), JSON.stringify(titleGaps));
+  await dlg.locator('[role=radiogroup]').screenshot({ path: path.join(out, `project-kind-${lang}.png`) });
+
   // 이름 없이 저장 → 요청이 나가지 않고 안내 + 이름 칸으로 포커스
   await dlg.locator('input').first().focus(); // 다른 칸으로 옮겨 둔다
   await dlg.getByRole('button', { name: lang === 'ko' ? '저장' : 'Save', exact: true }).click();

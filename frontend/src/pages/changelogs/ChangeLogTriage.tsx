@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, BookOpen, Link2, Scale, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, Modal } from '../../components/ui';
+import { Button, InfoTip, Modal } from '../../components/ui';
 import { confirmDialog } from '../../components/ui/ConfirmDialog';
 import { ImpactDot } from '../../components/decisions/decisionMeta';
 import { DecisionForm } from '../decisions/DecisionForm';
@@ -138,8 +138,8 @@ export function ChangeLogTriage({ pid, logs, onChanged }: Props) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted">{t('changelog:triage.intro')}</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-start">
+        <InfoTip content={t('changelog:triage.intro')} className="order-last self-center" />
         {card('all', rows.length, t('changelog:triage.all'), t('changelog:triage.allSub'))}
         {card('work', count('work'), t('changelog:triage.kind.work'), t('changelog:triage.workSub'))}
         {card('dir', count('dir'), t('changelog:triage.kind.dir'), t('changelog:triage.dirSub'))}
@@ -254,7 +254,7 @@ export function ChangeLogTriage({ pid, logs, onChanged }: Props) {
             <input type="checkbox" checked={deleteOriginals} onChange={(e) => setDeleteOriginals(e.target.checked)} className="accent-[var(--accent)]" />
             {t('changelog:triage.deleteOriginals', { count: picked.length - emptyCount })}
           </label>
-          <p className="mt-1 text-xs text-muted">{t('changelog:triage.moveNote')}</p>
+          <p className="mt-1 text-xs text-muted flex items-center gap-1">{t('changelog:triage.moveDup')} <InfoTip content={t('changelog:triage.moveNote')} /></p>
         </Modal>
       )}
 

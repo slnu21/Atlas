@@ -7,7 +7,7 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minus, Network, Plus, Search, X } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
-import { Spinner } from '../components/ui';
+import { InfoTip, Spinner } from '../components/ui';
 import { useCurrentProject } from '../hooks/useCurrentProject';
 import { wbsApi } from '../api/wbs';
 import { wbsDependenciesApi } from '../api/wbsDependencies';
@@ -274,10 +274,12 @@ function MapBody({ pid, data }: { pid: number; data: Loaded }) {
       </div>
       {/* 이 렌즈가 답하는 질문 — 도구 줄 아래(줄이 두 줄로 접혀도 겹치지 않게 같은 세로 묶음) */}
       <div className="max-w-[340px] rounded-xl map-glass border border-default px-3 py-2">
-        <div className="text-sm font-semibold text-primary">{t(`map:lens.${lens}.q`)}</div>
+        <div className="text-sm font-semibold text-primary flex items-center gap-1.5">
+          {t(`map:lens.${lens}.q`)}
+          {lens !== 'link' && !sel && <InfoTip content={t('map:pickHint')} className="pointer-events-auto" />}
+        </div>
         <div className="text-xs text-secondary mt-0.5">{t(`map:lens.${lens}.desc`)}</div>
         {shownCenter && <div className="text-xs text-muted mt-1">{t('map:hub')}</div>}
-        {lens !== 'link' && !sel && <div className="text-xs text-muted mt-1">{t('map:pickHint')}</div>}
         {looseCount > 0 && lens !== 'time' && (
           <button onClick={() => setShowLoose((v) => !v)} className="pointer-events-auto mt-1.5 inline-flex items-center gap-1 text-xs text-accent hover:underline">
             {t(showLoose ? 'map:loose.hide' : 'map:loose.show', { n: looseCount })}

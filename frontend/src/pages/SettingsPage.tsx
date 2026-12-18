@@ -44,7 +44,7 @@ import { useProjectStore } from '../store/useProjectStore';
 import { useNotificationStore } from '../store/useNotificationStore';
 import { useReleaseNotesModal } from '../store/useReleaseNotesModal';
 import { showNotificationToast } from '../components/notifications/toast';
-import { Button, Card, FormField, Modal, Spinner, inputClass } from '../components/ui';
+import { Button, Card, FormField, InfoTip, Modal, Spinner, inputClass } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { systemApi, type DataFolderInfo, type DataFolderPreview, type BackupConfig, type BackupStatus, type UpdateConfig, type UpdateStatus } from '../api/system';
 import {
@@ -383,7 +383,7 @@ export function SettingsPage() {
         {settings.theme === 'custom' && (
           <FormField
             label={t('settings:appearance.customColors')}
-            hint={t('settings:appearance.customColorsHint')}
+            help={t('settings:appearance.customColorsHint')}
           >
             <div className="space-y-3">
               <div className="flex gap-2 flex-wrap">
@@ -424,7 +424,7 @@ export function SettingsPage() {
       <Section title={t('settings:brand.title')}>
         <FormField
           label={t('settings:brand.wordmark')}
-          hint={t('settings:brand.wordmarkHint')}
+          help={t('settings:brand.wordmarkHint')}
         >
           <div className="flex items-end gap-3 flex-wrap">
             <div>
@@ -482,7 +482,7 @@ export function SettingsPage() {
             </Button>
           </div>
         </FormField>
-        <FormField label={t('settings:brand.windowTitle')} hint={t('settings:brand.windowTitleHint')}>
+        <FormField label={t('settings:brand.windowTitle')} help={t('settings:brand.windowTitleHint')}>
           <input
             value={settings.brandTitle}
             onChange={(e) => update('brandTitle', e.target.value)}
@@ -492,7 +492,8 @@ export function SettingsPage() {
         </FormField>
         <FormField
           label={t('settings:brand.appIcon')}
-          hint={t('settings:brand.appIconHint')}
+          help={t('settings:brand.appIconHint')}
+          hint={packaged ? undefined : t('settings:brand.appIconLimit')}
         >
           {packaged ? (
             <div className="flex items-start gap-2 rounded-md border border-default bg-surface-2 p-3 text-sm text-muted">
@@ -556,7 +557,7 @@ export function SettingsPage() {
       <Section title={t('settings:markdown.title')}>
         <FormField
           label={t('settings:markdown.fontSize', { size: settings.markdownFontSize })}
-          hint={t('settings:markdown.fontSizeHint')}
+          help={t('settings:markdown.fontSizeHint')}
         >
           <input
             type="range"
@@ -589,7 +590,7 @@ export function SettingsPage() {
 
       {activeTab === 'behavior' && (<>
       <Section title={t('settings:behavior.title')}>
-        <FormField label={t('settings:language.label')} hint={t('settings:language.hint')}>
+        <FormField label={t('settings:language.label')} help={t('settings:language.hint')}>
           <div className="flex gap-2">
             {(['ko', 'en'] as Language[]).map((lng) => (
               <Button
@@ -630,7 +631,7 @@ export function SettingsPage() {
 
         <FormField
           label={t('settings:behavior.defaultTaskView')}
-          hint={t('settings:behavior.defaultTaskViewHint')}
+          help={t('settings:behavior.defaultTaskViewHint')}
         >
           <select
             value={settings.defaultTaskView}
@@ -646,7 +647,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title={t('settings:worklog.title')}>
-        <FormField label={t('settings:worklog.scope')} hint={t('settings:worklog.scopeHint')}>
+        <FormField label={t('settings:worklog.scope')} help={t('settings:worklog.scopeHint')}>
           <select
             value={settings.workLogScope}
             onChange={(e) => update('workLogScope', e.target.value as AppSettings['workLogScope'])}
@@ -656,7 +657,7 @@ export function SettingsPage() {
             <option value="mine">{t('settings:worklog.scopeMine')}</option>
           </select>
         </FormField>
-        <FormField label={t('settings:worklog.weeklyMode')} hint={t('settings:worklog.weeklyModeHint')}>
+        <FormField label={t('settings:worklog.weeklyMode')} help={t('settings:worklog.weeklyModeHint')}>
           <select
             value={settings.weeklyWorkLogMode}
             onChange={(e) => update('weeklyWorkLogMode', e.target.value as AppSettings['weeklyWorkLogMode'])}
@@ -672,7 +673,7 @@ export function SettingsPage() {
       <Section title={t('settings:behavior.shortcuts')}>
         <FormField
           label={t('settings:behavior.shortcutsHelp')}
-          hint={t('settings:behavior.shortcutsHelpHint')}
+          help={t('settings:behavior.shortcutsHelpHint')}
         >
           <Button variant="secondary" onClick={openShortcutsModal} leadingIcon={<Keyboard size={14} />}>
             {t('settings:behavior.shortcutsHelpBtn')}
@@ -692,7 +693,7 @@ export function SettingsPage() {
         </div>
         <FormField
           label={t('settings:behavior.aiButtonLabel')}
-          hint={t('settings:behavior.aiButtonHint')}
+          help={t('settings:behavior.aiButtonHint')}
         >
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -703,7 +704,7 @@ export function SettingsPage() {
             <span className="text-sm text-secondary">{t('settings:behavior.enableAfterSave')}</span>
           </label>
         </FormField>
-        <FormField label={t('settings:behavior.connTest')} hint={t('settings:behavior.connTestHint')}>
+        <FormField label={t('settings:behavior.connTest')} help={t('settings:behavior.connTestHint')}>
           <Button variant="secondary" onClick={handleClaudeTest} disabled={aiTesting} leadingIcon={<Sparkles size={14} />}>
             {aiTesting ? t('settings:behavior.testing') : t('settings:behavior.test')}
           </Button>
@@ -726,7 +727,7 @@ export function SettingsPage() {
             <span className="text-sm text-secondary">{t('common:enable')}</span>
           </label>
         </FormField>
-        <FormField label={t('notifications:settings.pollInterval')} hint={t('notifications:settings.pollIntervalHint')}>
+        <FormField label={t('notifications:settings.pollInterval')} help={t('notifications:settings.pollIntervalHint')}>
           <input
             type="number"
             min={5}
@@ -737,7 +738,7 @@ export function SettingsPage() {
             disabled={!settings.notifications.enabled}
           />
         </FormField>
-        <FormField label={t('notifications:settings.showWhenMinimized')} hint={t('notifications:settings.showWhenMinimizedHint')}>
+        <FormField label={t('notifications:settings.showWhenMinimized')} help={t('notifications:settings.showWhenMinimizedHint')}>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
@@ -748,7 +749,7 @@ export function SettingsPage() {
             <span className="text-sm text-secondary">{t('common:enable')}</span>
           </label>
         </FormField>
-        <FormField label={t('notifications:settings.testButton')} hint={t('notifications:settings.testHint')}>
+        <FormField label={t('notifications:settings.testButton')} help={t('notifications:settings.testHint')}>
           <Button variant="secondary" onClick={handleTestNotification} leadingIcon={<Bell size={14} />}>
             {t('notifications:settings.testButton')}
           </Button>
@@ -778,7 +779,7 @@ export function SettingsPage() {
             <option value="all">{t('notifications:settings.deadline.scopeAll')}</option>
           </select>
         </FormField>
-        <FormField label={t('notifications:settings.deadline.withinDays')} hint={t('notifications:settings.deadline.withinDaysHint')}>
+        <FormField label={t('notifications:settings.deadline.withinDays')} help={t('notifications:settings.deadline.withinDaysHint')}>
           <input
             type="number"
             min={0}
@@ -800,7 +801,7 @@ export function SettingsPage() {
             <span className="text-sm text-secondary">{t('common:enable')}</span>
           </label>
         </FormField>
-        <FormField label={t('notifications:settings.deadline.aggregateThreshold')} hint={t('notifications:settings.deadline.aggregateThresholdHint')}>
+        <FormField label={t('notifications:settings.deadline.aggregateThreshold')} help={t('notifications:settings.deadline.aggregateThresholdHint')}>
           <input
             type="number"
             min={1}
@@ -856,7 +857,7 @@ export function SettingsPage() {
       {/* 아이콘은 '모양' 탭에 속하지만 Local/Client 조건 섹션 뒤에 위치 — 조건부 렌더라 탭 전환 시 올바른 그룹에 표시됨. */}
       {activeTab === 'appearance' && (
       <Section title={t('settings:icons.title')}>
-        <FormField label={t('settings:icons.menuLabel')} hint={t('settings:icons.menuHint')}>
+        <FormField label={t('settings:icons.menuLabel')} help={t('settings:icons.menuHint')}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {MENU_ICON_SLOTS.map(({ slot, labelKey, default: def }) => {
               const name = settings.menuIcons[slot] || def;
@@ -876,7 +877,7 @@ export function SettingsPage() {
             })}
           </div>
         </FormField>
-        <FormField label={t('settings:icons.entityLabel')} hint={t('settings:icons.entityHint')}>
+        <FormField label={t('settings:icons.entityLabel')} help={t('settings:icons.entityHint')}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {ENTITY_ICON_SLOTS.map(({ slot, labelKey, default: def }) => {
               const name = settings.entityIcons[slot] || def;
@@ -900,15 +901,11 @@ export function SettingsPage() {
       )}
 
       {activeTab === 'backup' && (<>
-      <Section title={t('settings:backup.title')}>
-        <FormField
-          label={t('settings:backup.location')}
-          hint={t('settings:backup.locationHint')}
-        >
-          <p className="text-xs text-muted leading-relaxed">
-            {t('settings:backup.storageNote')}
-          </p>
-        </FormField>
+      <Section
+        title={t('settings:backup.title')}
+        help={`${t('settings:backup.locationHint')}\n\n${t('settings:backup.storageNote')}`}
+        helpWide
+      >
         <FormField label={t('settings:backup.exportImport')}>
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="secondary" size="md" onClick={handleExport} leadingIcon={<Download size={14} />}>
@@ -967,10 +964,14 @@ export function SettingsPage() {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+// help: 섹션 전체에 걸친 설명 — 제목 옆 '?' (긴 설명이면 helpWide).
+function Section({ title, help, helpWide, children }: { title: string; help?: React.ReactNode; helpWide?: boolean; children: React.ReactNode }) {
   return (
     <Card padding="spacious">
-      <h2 className="h-card mb-4">{title}</h2>
+      <h2 className="h-card mb-4 flex items-center gap-1.5">
+        {title}
+        {help && <InfoTip content={help} wide={helpWide} />}
+      </h2>
       <div className="space-y-4">{children}</div>
     </Card>
   );
@@ -1007,7 +1008,7 @@ function AboutSection() {
   return (
     <Section title={t('settings:about.title')}>
       {whatsNew && (
-        <FormField label={t('settings:about.whatsNew')} hint={t('settings:about.whatsNewHint', { version: RELEASE_NOTES_VERSION })}>
+        <FormField label={t('settings:about.whatsNew')} help={t('settings:about.whatsNewHint', { version: RELEASE_NOTES_VERSION })}>
           <Button
             variant="secondary"
             size="md"
@@ -1018,12 +1019,12 @@ function AboutSection() {
           </Button>
         </FormField>
       )}
-      <FormField label={t('settings:about.eula')} hint={t('settings:about.eulaHint')}>
+      <FormField label={t('settings:about.eula')} help={t('settings:about.eulaHint')}>
         <Button variant="secondary" size="md" onClick={() => setEulaOpen(true)} leadingIcon={<FileText size={14} />}>
           {t('settings:about.viewEula')}
         </Button>
       </FormField>
-      <FormField label={t('settings:about.licenses')} hint={t('settings:about.licensesHint')}>
+      <FormField label={t('settings:about.licenses')} help={t('settings:about.licensesHint')}>
         <Button variant="secondary" size="md" onClick={openModal} leadingIcon={<FileText size={14} />}>
           {t('settings:about.viewLicenses')}
         </Button>
@@ -1133,7 +1134,7 @@ function AutoBackupSection() {
     <Section title={t('settings:autobackup.title')}>
       <FormField
         label={t('settings:autobackup.enableLabel')}
-        hint={t('settings:autobackup.enableHint')}
+        help={t('settings:autobackup.enableHint')}
       >
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={cfg.enabled} onChange={(e) => update('enabled', e.target.checked)} />
@@ -1170,7 +1171,7 @@ function AutoBackupSection() {
             ))}
           </select>
         </FormField>
-        <FormField label={t('settings:autobackup.retention')} hint={t('settings:autobackup.retentionHint')}>
+        <FormField label={t('settings:autobackup.retention')} help={t('settings:autobackup.retentionHint')}>
           <input
             type="number"
             min={0}
@@ -1187,7 +1188,7 @@ function AutoBackupSection() {
         </FormField>
       </div>
 
-      <FormField label={t('settings:autobackup.status')} hint={t('settings:autobackup.statusHint')}>
+      <FormField label={t('settings:autobackup.status')} help={t('settings:autobackup.statusHint')}>
         <div className="flex items-center gap-3 flex-wrap">
           <Button variant="primary" onClick={handleSave} disabled={busy} leadingIcon={<Save size={14} />}>
             {busy ? t('settings:autobackup.saving') : t('common:save')}
@@ -1375,7 +1376,7 @@ function UpdateSection() {
 
       <FormField
         label={t('settings:update.autoCheck')}
-        hint={t('settings:update.autoCheckHint')}
+        help={t('settings:update.autoCheckHint')}
       >
         <div className="flex items-center gap-4 flex-wrap">
           <label className="flex items-center gap-2 cursor-pointer">
@@ -1541,7 +1542,7 @@ function ConnectionModeSection({ onModeChanged }: { onModeChanged: (m: Connectio
       )}
       {bridgeAvailable && loaded && (
         <>
-          <FormField label={t('settings:conn.mode')} hint={t('settings:conn.modeHint')}>
+          <FormField label={t('settings:conn.mode')} help={t('settings:conn.modeHint')}>
             <div className="flex flex-col gap-2">
               <label className="flex items-start gap-2 cursor-pointer">
                 <input
@@ -1554,8 +1555,8 @@ function ConnectionModeSection({ onModeChanged }: { onModeChanged: (m: Connectio
                 <span className="text-sm">
                   <span className="text-primary font-medium inline-flex items-center gap-1.5">
                     <Server size={14} /> {t('settings:conn.localTitle')}
+                    <InfoTip content={t('settings:conn.localDesc')} />
                   </span>
-                  <span className="block text-xs text-muted">{t('settings:conn.localDesc')}</span>
                 </span>
               </label>
               <label className="flex items-start gap-2 cursor-pointer">
@@ -1569,8 +1570,8 @@ function ConnectionModeSection({ onModeChanged }: { onModeChanged: (m: Connectio
                 <span className="text-sm">
                   <span className="text-primary font-medium inline-flex items-center gap-1.5">
                     <Plug size={14} /> {t('settings:conn.clientTitle')}
+                    <InfoTip content={t('settings:conn.clientDesc')} />
                   </span>
-                  <span className="block text-xs text-muted">{t('settings:conn.clientDesc')}</span>
                 </span>
               </label>
             </div>
@@ -1586,7 +1587,7 @@ function ConnectionModeSection({ onModeChanged }: { onModeChanged: (m: Connectio
                   className={inputClass}
                 />
               </FormField>
-              <FormField label={t('settings:conn.apiKey')} hint={t('settings:conn.apiKeyHint')}>
+              <FormField label={t('settings:conn.apiKey')} help={t('settings:conn.apiKeyHint')}>
                 <input
                   type="password"
                   value={draft.apiKey ?? ''}

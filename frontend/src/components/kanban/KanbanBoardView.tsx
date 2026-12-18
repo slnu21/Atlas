@@ -7,7 +7,7 @@ import {
 } from '@dnd-kit/core';
 import { ChevronLeft, ChevronRight, Inbox, Star } from 'lucide-react';
 import { toast } from 'sonner';
-import { EmptyState, FilterBar, Select } from '../ui';
+import { EmptyState, FilterBar, InfoTip, Select } from '../ui';
 import { getProjectColor } from '../../utils/projectColor';
 import { parseAssigneeTokens } from '../../utils/assigneeTokens';
 import { useThemeMode, type ThemeMode } from '../../utils/themeColors';
@@ -497,13 +497,13 @@ function BacklogColumn({ open, onToggle, count, children }: { open: boolean; onT
           <Inbox size={14} className="text-muted shrink-0" aria-hidden />
           <span className="truncate">{t('monitoring:kanban.backlog.title')}</span>
           <span className="text-muted font-normal shrink-0">{count}</span>
+          <InfoTip content={t('monitoring:kanban.backlog.hint')} />
         </h3>
         <button type="button" onClick={onToggle} className="text-muted hover:text-primary" title={t('monitoring:kanban.backlog.collapse')} aria-label={t('monitoring:kanban.backlog.collapse')}>
           <ChevronLeft size={14} />
         </button>
       </div>
-      <p className="text-[11px] text-muted px-1 mt-0.5 mb-2">{t('monitoring:kanban.backlog.hint')}</p>
-      <div className="space-y-2">{children}</div>
+      <div className="space-y-2 mt-2">{children}</div>
     </div>
   );
 }

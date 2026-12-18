@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Plus, Pencil, Trash2, Eye, X, Save, ClipboardList, Flag, ChevronRight, CornerDownRight } from 'lucide-react';
-import { Button, Card, Modal, Badge, EmptyState, FormField, inputClass } from '../components/ui';
+import { Button, Card, Modal, Badge, EmptyState, FormField, InfoTip, inputClass } from '../components/ui';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { wbsTemplatesApi } from '../api/wbsTemplates';
 import { WbsTemplateTreePreview } from '../components/WbsTemplateTreePreview';
@@ -213,16 +213,13 @@ function TemplateEditor({ initial, onClose, onSaved }: {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-medium text-secondary">{t('templates:editor.tree')}</h3>
+            <h3 className="text-sm font-medium text-secondary flex items-center gap-1.5">{t('templates:editor.tree')} <InfoTip content={t('templates:editor.treeHint')} /></h3>
             {!readOnly && (
               <Button variant="secondary" size="sm" onClick={addRoot} leadingIcon={<Plus size={14} />}>
                 {t('templates:editor.addRoot')}
               </Button>
             )}
           </div>
-          <p className="text-xs text-muted mb-2">
-            {t('templates:editor.treeHint')}
-          </p>
           {nodes.length === 0 ? (
             <EmptyState
               icon={<ChevronRight size={28} />}
@@ -313,8 +310,7 @@ export function WbsTemplatesPage() {
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="h-page">{t('templates:title')}</h1>
-          <p className="text-sm text-muted mt-1">{t('templates:subtitle')}</p>
+          <h1 className="h-page flex items-center gap-1.5">{t('templates:title')} <InfoTip content={t('templates:subtitle')} /></h1>
         </div>
         <Button variant="primary" onClick={openCreate} leadingIcon={<Plus size={16} />}>
           {t('templates:new')}
