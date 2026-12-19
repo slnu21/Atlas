@@ -51,6 +51,8 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Local storage (SQLite + file folders), no account, no remote server
 
 ## What's new in this version
+- Project clock on the dashboard: one turn = the project's duration, progress vs. schedule elapsed, late tasks, meeting and decision markers (hover to highlight linked tasks)
+- Work rhythm: when work happened (nights, weekends, busiest day) in Project retrospective and on the dashboard (last 4 weeks), per person
 - Settings › System › Claude Code integration: install or remove the skill + CLI (recommended) and MCP in a click, copy the Claude Desktop config
 - MCP now exposes 25 core tools by default (ATLAS_MCP_TOOLSETS=all for every tool)
 - Choose the wording of automatic work log lines in Settings (Korean/English presets, your own words, live preview); earlier entries still merge
