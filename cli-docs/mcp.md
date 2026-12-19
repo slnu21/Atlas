@@ -4,7 +4,7 @@
 
 ## 1. 권장 — 스킬 + CLI (Claude Code)
 
-Claude Code 는 셸을 쓸 수 있으므로 **스킬(언제·어떤 순서로) + `atlas-cli`(실제 조회·갱신)** 가 기본이다. MCP 와 달리 도구 목록을 대화마다 싣지 않아 토큰을 덜 쓰고(MCP 도구 설명만 약 2만 토큰), 같은 기능을 모두 쓸 수 있다.
+Claude Code 는 셸을 쓸 수 있으므로 **스킬(언제·어떤 순서로) + `atlas-cli`(실제 조회·갱신)** 가 기본이다. MCP 와 달리 도구 목록을 대화마다 싣지 않아 토큰을 덜 쓰고(MCP 는 기본 핵심 25개만으로도 약 27KB), 같은 기능을 모두 쓸 수 있다.
 
 ```powershell
 atlas-cli skill install        # 스킬을 ~/.claude/skills/atlas, 커맨드를 ~/.claude/commands/atlas-*.md 로 복사 (--force 로 갱신)
@@ -48,7 +48,7 @@ Claude Desktop › 설정 › 개발자 › 설정 편집으로 연 `claude_desk
 기본 `claude-code-mcp` — 활동 페이지에서 CLI(`claude-code`)와 분리 추적.
 
 ### 도구 묶음 (기본 = 핵심 25개)
-클라이언트는 노출된 도구의 설명을 대화마다 싣는다(전체 95개 ≈ 76KB). 그래서 **기본은 핵심 25개(≈ 33KB)만** 노출하고, 나머지는 `ATLAS_MCP_TOOLSETS` 로 켠다.
+클라이언트는 노출된 도구의 설명을 대화마다 싣는다(전체 95개 ≈ 68KB). 그래서 **기본은 핵심 25개(≈ 27KB)만** 노출하고, 나머지는 `ATLAS_MCP_TOOLSETS` 로 켠다.
 ```powershell
 claude mcp add --scope user atlas -e ATLAS_MCP_TOOLSETS=schedule,templates -- atlas-mcp   # 핵심 + 일정·템플릿
 claude mcp add --scope user atlas -e ATLAS_MCP_TOOLSETS=all -- atlas-mcp                  # 예전처럼 95개 전부

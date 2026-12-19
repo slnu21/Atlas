@@ -11,14 +11,13 @@ namespace ProjectManager.Mcp.Tools;
 public static class IssueTools
 {
     [McpServerTool(Name = "atlas_issue_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("프로젝트 이슈 조회 (DB-side 필터 + 출력 셰이핑). 미해결만 보려면 open=true. " +
-                 "statuses 다중 가능. count=true 면 개수만, brief=true 면 축약 필드, fields 로 임의 투영.")]
+     Description("이슈 조회 (필터 + 출력 셰이핑).")]
     public static async Task<string> List(
         IssueService svc,
         [Description("프로젝트 ID")] int projectId,
-        [Description("상태 다중 필터 (Open|InProgress|Resolved|Closed). 없으면 전체")] IssueStatus[]? statuses = null,
-        [Description("미해결만 (Open|InProgress) — statuses 미지정 시 적용")] bool open = false,
-        [Description("우선순위 다중 필터 (Low|Medium|High)")] IssuePriority[]? priorities = null,
+        [Description("상태 다중 필터 (없으면 전체)")] IssueStatus[]? statuses = null,
+        [Description("미해결만 (Open·InProgress) — statuses 없을 때")] bool open = false,
+        [Description("우선순위 다중 필터")] IssuePriority[]? priorities = null,
         [Description("담당자 Resource ID 정확 일치")] int? assigneeResourceId = null,
         [Description("담당자 이름 부분일치 (정확 ID 는 assigneeResourceId)")] string? assigneeName = null,
         [Description("마감일 >= YYYY-MM-DD")] DateTime? dueFrom = null,

@@ -12,14 +12,14 @@ namespace ProjectManager.Mcp.Tools;
 public static class DecisionTools
 {
     [McpServerTool(Name = "atlas_decision_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("프로젝트 결정 기록 조회. 기본 = 유효한 것(Proposed·Accepted), all=true 면 대체됨·철회 포함. 제안 중 먼저, 결정일 최신순.")]
+     Description("결정 기록 조회. 기본은 유효한 것(Proposed·Accepted), all=true 면 대체·철회 포함. 제안 먼저, 결정일 최신순.")]
     public static async Task<string> List(
         DecisionService svc,
         [Description("프로젝트 ID")] int projectId,
-        [Description("상태 다중 (Proposed|Accepted|Superseded|Withdrawn)")] DecisionStatus[]? statuses = null,
+        [Description("상태 다중")] DecisionStatus[]? statuses = null,
         [Description("상태 상관없이 전부")] bool all = false,
-        [Description("유형 다중 (Schedule|Scope|Technical|Resource|Cost|Baseline|Other)")] DecisionType[]? types = null,
-        [Description("영향도 다중 (Low|Medium|High|Critical)")] ImpactLevel[]? impacts = null,
+        [Description("유형 다중")] DecisionType[]? types = null,
+        [Description("영향도 다중")] ImpactLevel[]? impacts = null,
         [Description("결정일 >= YYYY-MM-DD")] DateTime? from = null,
         [Description("결정일 <= YYYY-MM-DD")] DateTime? to = null,
         [Description("이 WBS 작업에 연결된 결정만")] int? wbsItemId = null,
@@ -47,13 +47,13 @@ public static class DecisionTools
         McpJson.Serialize(await svc.GetByIdAsync(id) ?? throw new InvalidOperationException($"Decision {id} 없음"));
 
     [McpServerTool(Name = "atlas_decision_create", Destructive = false, OpenWorld = false),
-     Description("결정 기록 생성 — 일정·범위·기술 방식 등을 '무엇으로 왜' 정했을 때. 작업 완료 기록에는 쓰지 말 것(업무일지). " +
-                 "필수: title·type·content. status 기본 = decidedDate 있으면 Accepted, 없으면 Proposed. 확정이면 decidedDate 필수.")]
+     Description("결정 기록 생성 — 일정·범위·기술 방식을 '무엇으로 왜' 정했을 때(작업 완료는 업무일지). " +
+                 "status 기본: decidedDate 있으면 Accepted, 없으면 Proposed. Accepted 면 decidedDate 필수.")]
     public static async Task<string> Create(
         DecisionService svc,
         [Description("프로젝트 ID")] int projectId,
         [Description("무엇을 정했나 (한 줄)")] string title,
-        [Description("Schedule|Scope|Technical|Resource|Cost|Baseline|Other")] DecisionType type,
+        [Description("유형")] DecisionType type,
         [Description("결정 내용 (markdown)")] string content,
         [Description("Proposed|Accepted")] DecisionStatus? status = null,
         [Description("결정일 YYYY-MM-DD")] DateTime? decidedDate = null,
@@ -65,7 +65,7 @@ public static class DecisionTools
         [Description("결정자 자원 ID")] int? deciderResourceId = null,
         [Description("결정자 이름 (자원에 없는 사람)")] string? deciderName = null,
         [Description("협의한 사람")] string? consulted = null,
-        [Description("Low|Medium(기본)|High|Critical")] ImpactLevel? impact = null,
+        [Description("영향도 (기본 Medium)")] ImpactLevel? impact = null,
         [Description("다시 검토할 조건")] string? reviewCondition = null,
         [Description("다시 검토할 날 YYYY-MM-DD")] DateTime? reviewDate = null,
         [Description("영향받는 WBS 작업 ID 목록")] int[]? wbsItemIds = null,
@@ -99,9 +99,8 @@ public static class DecisionTools
     }
 
     [McpServerTool(Name = "atlas_decision_supersede", Destructive = false, OpenWorld = false),
-     Description("확정된 결정을 새 결정으로 대체 — 내용이 바뀌었을 때 update 대신 이것. 새 결정이 Accepted(기본)면 이전 결정은 즉시 '대체됨', " +
-                 "Proposed 면 새 결정을 확정할 때 대체된다. type·impact·링크를 비우면 이전 결정 것을 이어받는다(본문은 안 가져옴). " +
-                 "background 첫 줄이 사슬 보기의 '왜 바뀌었나'.")]
+     Description("확정된 결정을 새 결정으로 대체(내용이 바뀌면 update 대신). 새 결정이 Accepted 면 이전 것은 즉시 대체됨, Proposed 면 확정할 때. " +
+                 "type·impact·링크를 비우면 이전 것을 이어받음(본문 제외). background 첫 줄 = '왜 바뀌었나'.")]
     public static async Task<string> Supersede(
         DecisionService svc,
         [Description("대체할(이전) 결정 ID")] int previousId,
