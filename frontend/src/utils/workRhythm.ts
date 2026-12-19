@@ -32,8 +32,8 @@ export interface RhythmFacts {
 
 export interface PersonRow { actor: string; total: number; nightShare: number; weekendShare: number }
 
-/** 대시보드 카드를 보여줄 최소 칸 수(최근 4주). 이보다 적으면 리듬이라 부를 게 없다. */
-export const RHYTHM_MIN_RECENT = 20;
+/** 대시보드 카드에 그림을 그리는 최소 칸 수(최근 4주). 이보다 적으면 카드는 두고 안내 한 줄만 보여 준다. */
+export const RHYTHM_MIN_RECENT = 8;
 /** 사람별 표에서 주황으로 표시할 문턱. */
 export const NIGHT_WARN = 0.3;
 export const WEEKEND_WARN = 0.2;

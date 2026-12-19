@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RHYTHM_KIND_COLOR, type RhythmPoint } from '../../utils/workRhythm';
 import { formatDay } from '../../utils/projectMap/model';
+import { ZoomButton } from '../ui';
 
 export type RhythmMode = 'hour' | 'dow';
 export type RhythmCenter = 'start' | 'end';
@@ -16,6 +17,8 @@ interface Props {
   center: RhythmCenter;
   size?: number;
   centerLabel: string;
+  /** 있으면 오른쪽 위 '크게 보기' 버튼 + 그림 클릭으로 연다(점에는 클릭 동작이 없다). */
+  onZoom?: () => void;
 }
 
 const TAU = Math.PI * 2;
@@ -28,7 +31,7 @@ function sector(r0: number, r1: number, a0: number, a1: number): string {
 // 같은 칸에 겹치는 점을 조금 흩뜨린다(결정적 — 다시 그려도 같은 자리).
 const jitter = (i: number) => ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
 
-export function RhythmRing({ points, from, to, mode, center, size = 280, centerLabel }: Props) {
+export function RhythmRing({ points, from, to, mode, center, size = 280, centerLabel, onZoom }: Props) {
   const { t } = useTranslation();
   const [tip, setTip] = useState<{ x: number; y: number; i: number } | null>(null);
   const R0 = 26, R1 = 128, span = Math.max(1, to - from + 1);
@@ -52,6 +55,8 @@ export function RhythmRing({ points, from, to, mode, center, size = 280, centerL
     <div className="relative" style={{ width: size, maxWidth: '100%' }}>
       <svg viewBox="-160 -160 320 320" className="w-full h-auto block" role="img"
         aria-label={t('retrospective:rhythm.aria', { count: dots.length })}
+        style={onZoom ? { cursor: 'zoom-in' } : undefined}
+        onClick={onZoom}
         onMouseMove={(e) => {
           const el = (e.target as Element).closest('[data-i]');
           setTip(el ? { x: e.clientX, y: e.clientY, i: Number(el.getAttribute('data-i')) } : null);
@@ -87,6 +92,7 @@ export function RhythmRing({ points, from, to, mode, center, size = 280, centerL
         ))}
         <text y={3.5} textAnchor="middle" fontSize={9} fill="var(--text-muted)">{centerLabel}</text>
       </svg>
+      {onZoom && <ZoomButton label={t('retrospective:rhythm.zoom')} onClick={onZoom} className="absolute top-0 right-0" />}
       {tip && hovered && (
         <div className="fixed z-50 pointer-events-none px-2.5 py-1.5 rounded-md text-xs bg-surface-3 border border-strong shadow-lg text-primary"
           style={{ left: Math.min(tip.x + 14, window.innerWidth - 220), top: tip.y + 14 }}>

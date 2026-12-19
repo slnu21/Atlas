@@ -8,7 +8,7 @@ import { meetingsApi } from '../../api/meetings';
 import { decisionsApi } from '../../api/decisions';
 import { changeLogsApi } from '../../api/changelogs';
 import { issuesApi } from '../../api/issues';
-import { InfoTip, Skeleton } from '../../components/ui';
+import { InfoTip, Modal, Skeleton } from '../../components/ui';
 import { buildClockModel, elapsedRatio, scheduleGapPoints, type ClockMarker, type ClockModel } from '../../utils/projectClock';
 import { wbsTreeProgress } from '../../utils/wbsProgress';
 import { dateDay, todayDay } from '../../utils/projectMap/model';
@@ -34,6 +34,7 @@ export function ClockHero({ project, riskSignals, thisWeekWorkLog, fallback }: P
   const [data, setData] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<ClockFocus>(null);
+  const [zoom, setZoom] = useState(false);
   const [showMarkers, setShowMarkers] = useState<boolean>(() => {
     try { return localStorage.getItem(MARKERS_KEY) !== '0'; } catch { return true; }
   });
@@ -107,15 +108,17 @@ export function ClockHero({ project, riskSignals, thisWeekWorkLog, fallback }: P
     </div>
   );
 
+  const clockProps = {
+    model, today, progress, elapsed, dday, overdueIds, dueSoonIds, showMarkers,
+    onOpenTask: (id: number) => navigate(`/projects/${pid}/wbs?highlight=${id}`),
+    onOpenMarker: openMarker,
+  };
+  const legend = <ClockLegend model={model} showMarkers={showMarkers} onToggleMarkers={toggleMarkers} />;
+
   return (
     <div>
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,360px)_1fr] gap-5 items-center">
-        <ProjectClock
-          model={model} today={today} progress={progress} elapsed={elapsed} dday={dday}
-          overdueIds={overdueIds} dueSoonIds={dueSoonIds} focus={focus} showMarkers={showMarkers}
-          onOpenTask={(id) => navigate(`/projects/${pid}/wbs?highlight=${id}`)}
-          onOpenMarker={openMarker}
-        />
+        <ProjectClock {...clockProps} focus={focus} onZoom={() => setZoom(true)} />
         <div className="min-w-0">
           <div className="grid grid-cols-2 gap-2.5">
             {cell('progress', <>
@@ -165,34 +168,48 @@ export function ClockHero({ project, riskSignals, thisWeekWorkLog, fallback }: P
             </>)}
           </div>
 
-          {/* 범례 + 표식 켜기 */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-xs text-muted">
-            <Legend color="var(--success)" dim>{t('dashboard:clock.legend.done')}</Legend>
-            <Legend color="var(--accent)">{t('dashboard:clock.legend.inProgress')}</Legend>
-            <Legend color="var(--text-muted)">{t('dashboard:clock.legend.planned')}</Legend>
-            <Legend color="var(--danger)">{t('dashboard:clock.legend.late')}</Legend>
-            <span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rotate-45 bg-[var(--accent-2)]" />{t('dashboard:clock.legend.milestone')}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted">
-            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-              <input type="checkbox" checked={showMarkers} onChange={(e) => toggleMarkers(e.target.checked)} />
-              {t('dashboard:clock.legend.markers')}
-            </label>
-            <Legend color="var(--info)">{t('dashboard:clock.marker.meeting')}</Legend>
-            <span className="inline-flex items-center gap-1"><Tri fill="var(--accent-2)" />{t('dashboard:clock.marker.decision')}</span>
-            <span className="inline-flex items-center gap-1"><Tri hollow fill="var(--warning)" />{t('dashboard:clock.marker.change')}</span>
-            <InfoTip content={t('dashboard:clock.markersHelp')} />
-          </div>
-          {(model.undated > 0 || model.rolledUp) && (
-            <p className="text-xs text-muted mt-2">
-              {model.undated > 0 && t('dashboard:clock.undated', { count: model.undated })}
-              {model.undated > 0 && model.rolledUp && ' · '}
-              {model.rolledUp && t('dashboard:clock.rolledUp')}
-            </p>
-          )}
+          {legend}
         </div>
       </div>
+      {/* 크게 보기 — 같은 시계를 화면 높이에 맞춰 키운다(SVG 라 글자·표식도 함께 커진다). */}
+      <Modal open={zoom} onClose={() => setZoom(false)} title={project.name} size="xxl">
+        <ProjectClock {...clockProps} focus={null} maxWidth="min(68vh, 860px)" />
+        <div className="max-w-[860px] mx-auto">{legend}</div>
+      </Modal>
     </div>
+  );
+}
+
+/** 범례 + 테두리 표식 켜기 + 날짜 없음·묶음 안내 — 대시보드와 크게 보기 모달이 함께 쓴다. */
+function ClockLegend({ model, showMarkers, onToggleMarkers }: { model: ClockModel; showMarkers: boolean; onToggleMarkers: (on: boolean) => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-xs text-muted">
+        <Legend color="var(--success)" dim>{t('dashboard:clock.legend.done')}</Legend>
+        <Legend color="var(--accent)">{t('dashboard:clock.legend.inProgress')}</Legend>
+        <Legend color="var(--text-muted)">{t('dashboard:clock.legend.planned')}</Legend>
+        <Legend color="var(--danger)">{t('dashboard:clock.legend.late')}</Legend>
+        <span className="inline-flex items-center gap-1"><span className="inline-block w-2 h-2 rotate-45 bg-[var(--accent-2)]" />{t('dashboard:clock.legend.milestone')}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-muted">
+        <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" checked={showMarkers} onChange={(e) => onToggleMarkers(e.target.checked)} />
+          {t('dashboard:clock.legend.markers')}
+        </label>
+        <Legend color="var(--info)">{t('dashboard:clock.marker.meeting')}</Legend>
+        <span className="inline-flex items-center gap-1"><Tri fill="var(--accent-2)" />{t('dashboard:clock.marker.decision')}</span>
+        <span className="inline-flex items-center gap-1"><Tri hollow fill="var(--warning)" />{t('dashboard:clock.marker.change')}</span>
+        <InfoTip content={t('dashboard:clock.markersHelp')} />
+      </div>
+      {(model.undated > 0 || model.rolledUp) && (
+        <p className="text-xs text-muted mt-2">
+          {model.undated > 0 && t('dashboard:clock.undated', { count: model.undated })}
+          {model.undated > 0 && model.rolledUp && ' · '}
+          {model.rolledUp && t('dashboard:clock.rolledUp')}
+        </p>
+      )}
+    </>
   );
 }
 

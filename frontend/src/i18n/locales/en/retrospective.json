@@ -59,6 +59,7 @@
     "summary_other": "{{days}} days · {{count}} activity slots",
     "noActivity": "No activity records",
     "noActivityFor": "No activity in this range",
+    "zoom": "Enlarge",
     "unknownActor": "(no name)",
     "centerStart": "Start",
     "centerEnd": "End",

@@ -62,7 +62,7 @@ await context.route((u) => u.pathname.startsWith('/api/'), async (route) => {
   const db = p.match(/^\/projects\/(\d+)\/dashboard$/);
   if (db) return json(dash([live, done, quiet].find((x) => x.id === Number(db[1]))));
   const rh = p.match(/^\/projects\/(\d+)\/activity\/rhythm$/);
-  if (rh) { rhythmCalls.push(`${rh[1]}?days=${url.searchParams.get('days')}`); const id = Number(rh[1]); return json(id === 1 ? recent : id === 2 ? doneSlots : recent.slice(0, 10)); }
+  if (rh) { rhythmCalls.push(`${rh[1]}?days=${url.searchParams.get('days')}`); const id = Number(rh[1]); return json(id === 1 ? recent : id === 2 ? doneSlots : recent.slice(0, 5)); }
   if (p === '/retrospective') return json(retro);
   if (p.startsWith('/start-page')) return json({ myOpenItems: [], dueSoonItems: [] });
   return json(req.method() === 'GET' ? [] : {});
@@ -90,6 +90,7 @@ await page.waitForTimeout(150);
 const doyun = recent.filter((s) => s.actor === '도윤').length;
 check('사람 고르기 → 그 사람 점만', await ring.locator('circle[data-i]').count() === doyun, String(await ring.locator('circle[data-i]').count()));
 check('사람을 고르면 사람별 표는 숨김', await page.locator('table', { hasText: '도윤' }).count() === 0);
+check('고른 사람이 선택 상자에 표시', await page.getByLabel('사람').first().evaluate((s) => s.options[s.selectedIndex].text) === '도윤');
 const nightCell = page.locator('div.rounded-md', { hasText: '야간(22~06시)' }).first();
 check('도윤만: 야간 100%', (await nightCell.innerText()).includes('100%'), await nightCell.innerText());
 // 요일 보기
@@ -99,12 +100,35 @@ check('요일 보기: 요일 글자', await ring.locator('text', { hasText: '토
 await ring.locator('circle[data-i]').first().hover();
 await page.waitForTimeout(100);
 check('점 툴팁: 종류·사람', /작업[\s\S]*도윤/.test(await page.locator('div.fixed.z-50').innerText().catch(() => '')));
+// 크게 보기 — 버튼으로 열고, 모달 안 시계가 훨씬 크다. 모달 안에서도 보기 전환이 같이 움직인다.
+await page.mouse.move(5, 5);
+const smallW = (await ring.boundingBox())?.width ?? 0;
+// (같은 대시보드의 프로젝트 시계에도 '크게 보기'가 있어 리듬 그림 옆 버튼을 집는다)
+await ring.locator('xpath=..').getByRole('button', { name: '크게 보기' }).click();
+const dlg = page.locator('[role="dialog"]');
+await dlg.waitFor({ timeout: 5000 });
+const bigRing = dlg.locator('svg[role="img"][aria-label^="작업 리듬"]');
+const bigW = (await bigRing.boundingBox())?.width ?? 0;
+check('크게 보기: 모달 그림이 2배 이상', bigW >= smallW * 2, `${Math.round(smallW)} → ${Math.round(bigW)}`);
+check('크게 보기: 사람 고른 상태 유지(도윤 점만)', await bigRing.locator('circle[data-i]').count() === doyun);
+await dlg.getByRole('button', { name: '시각' }).click();
+check('크게 보기: 모달에서 바꾼 보기가 카드에도', await ring.locator('text', { hasText: '토' }).count() === 0);
+await page.waitForTimeout(400); // 모달 페이드인이 끝난 뒤 찍는다
+await page.screenshot({ path: path.join(out, 'rhythm-zoom.png') }).catch(() => {});
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+check('크게 보기: Esc 로 닫힘', await dlg.count() === 0);
+// 그림 클릭으로도 열린다
+await ring.click({ position: { x: 20, y: 20 } });
+check('그림 클릭 → 크게 보기', await dlg.count() === 1);
+await page.keyboard.press('Escape');
 
-// 활동이 적으면 카드 숨김
+// 활동이 적으면 카드는 두고 안내 한 줄
 await page.goto(`${base}/projects/3/dashboard`);
 await page.waitForSelector('text=조용한 프로젝트');
-await page.waitForTimeout(800);
-check('최근 4주 20칸 미만 → 카드 숨김', await page.getByRole('heading', { name: /작업 리듬 · 최근 4주/ }).count() === 0);
+await page.getByRole('heading', { name: /작업 리듬 · 최근 4주/ }).waitFor({ timeout: 15000 });
+check('최근 4주 8칸 미만 → 카드는 보이고 그림 없음', await page.locator('svg[role="img"][aria-label^="작업 리듬"]').count() === 0);
+check('안내 한 줄: 칸 수·기준', await page.locator('text=최근 4주 활동이 적어 리듬을 그리지 않았습니다 (5칸 · 8칸부터 그립니다)').count() === 1);
 
 // ── 회고 '작업 리듬'
 await page.goto(`${base}/retrospective`);
@@ -119,6 +143,13 @@ check('회고: 기간 = 시작~실제 완료(40일) · 활동 5칸', summary.sta
 check('회고: 사실 — 가장 바쁜 요일·공백 칸', (await page.locator('div.rounded-md', { hasText: '가장 긴 공백' }).first().innerText()).includes('영업일'));
 await page.getByRole('button', { name: '종료일' }).click();
 check('중심 = 종료일 → 가운데 글자 "끝"', await rring.locator('text', { hasText: /^끝$/ }).count() === 1);
+await rring.locator('xpath=..').getByRole('button', { name: '크게 보기' }).click();
+await page.locator('[role="dialog"]').waitFor({ timeout: 5000 });
+const rdlg = page.locator('[role="dialog"]');
+check('회고 크게 보기: 제목에 프로젝트 이름·점 5개·중심 "끝" 유지', (await rdlg.innerText()).includes('작업 리듬 · 끝난 프로젝트')
+  && await rdlg.locator('svg[role="img"] circle[data-i]').count() === 5 && await rdlg.locator('svg[role="img"] text', { hasText: /^끝$/ }).count() === 1);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
 await page.locator('div.rounded-lg', { has: page.getByRole('heading', { name: /^작업 리듬/ }) }).first().screenshot({ path: path.join(out, 'rhythm-retro.png') }).catch(() => {});
 
 // 영어
