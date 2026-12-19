@@ -117,6 +117,23 @@ public class ActivityLogRepository(AppDbContext db) : IActivityLogRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ActivityRhythmRow>> GetRhythmRowsAsync(int projectId, DateTime sinceUtc, int max)
+    {
+        // 맥박과 같은 범위(서브태스크는 부모 작업의 프로젝트로). 삭제도 '그때 일했다'는 기록이라 포함한다.
+        var subIds = await db.WbsSubtasks
+            .Where(s => s.WbsItem.ProjectId == projectId)
+            .Select(s => s.Id)
+            .ToListAsync();
+        var rows = await db.ActivityLogs
+            .Where(a => a.Timestamp >= sinceUtc
+                && (a.EntityType == "WbsSubtask" ? subIds.Contains(a.EntityId) : a.ProjectId == projectId))
+            .OrderByDescending(a => a.Timestamp)
+            .Take(max)
+            .Select(a => new { a.Timestamp, a.EntityType, a.Action, a.Actor })
+            .ToListAsync();
+        return rows.Select(r => new ActivityRhythmRow(DateTime.SpecifyKind(r.Timestamp, DateTimeKind.Utc), r.EntityType, r.Action, r.Actor)).ToList();
+    }
+
     public Task<int> PruneOlderThanAsync(DateTime cutoffUtc) =>
         db.ActivityLogs.Where(x => x.Timestamp < cutoffUtc).ExecuteDeleteAsync();
 

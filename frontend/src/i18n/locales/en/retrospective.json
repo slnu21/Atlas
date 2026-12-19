@@ -50,5 +50,52 @@
   "error": {
     "loadProjects": "Failed to load projects.",
     "load": "Failed to load retrospective data."
+  },
+  "rhythm": {
+    "title": "Work rhythm",
+    "help": "Shows when work happened. Each ring is a day (the center is the anchor date), the angle is the time of day or weekday, and each dot is one person doing something within a 10-minute window (several records in that window still make one dot). Shading marks night (22:00–06:00) or the weekend.",
+    "aria": "Work rhythm — {{count}} activity slots",
+    "summary_one": "{{days}} days · {{count}} activity slot",
+    "summary_other": "{{days}} days · {{count}} activity slots",
+    "noActivity": "No activity records",
+    "noActivityFor": "No activity in this range",
+    "unknownActor": "(no name)",
+    "centerStart": "Start",
+    "centerEnd": "End",
+    "hour": "{{h}}:00",
+    "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+    "weekdayName": "{{d}}",
+    "bizDays_one": "{{count}} business day",
+    "bizDays_other": "{{count}} business days",
+    "fact": {
+      "night": "Night (22–06)",
+      "weekend": "Weekend",
+      "busiest": "Busiest day",
+      "gap": "Longest gap"
+    },
+    "people": {
+      "actor": "Person",
+      "slots": "Activity"
+    },
+    "control": {
+      "angle": "Angle",
+      "hour": "Time",
+      "dow": "Weekday",
+      "center": "Center",
+      "start": "Start",
+      "end": "End",
+      "person": "Person",
+      "everyone": "Everyone"
+    },
+    "kind": {
+      "task": "Task",
+      "issue": "Issue",
+      "meeting": "Meeting",
+      "decision": "Decision",
+      "change": "Change log",
+      "doc": "Work info",
+      "worklog": "Work log",
+      "other": "Other"
+    }
   }
 }

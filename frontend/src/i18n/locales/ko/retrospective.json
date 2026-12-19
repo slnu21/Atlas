@@ -50,5 +50,50 @@
   "error": {
     "loadProjects": "프로젝트 목록을 불러오지 못했습니다.",
     "load": "회고 데이터를 불러오지 못했습니다."
+  },
+  "rhythm": {
+    "title": "작업 리듬",
+    "help": "언제 일했는지를 보여 줍니다. 동심원 하나가 하루(안쪽이 중심 날짜), 각도가 활동한 시각 또는 요일이고, 점 하나는 한 사람이 10분 동안 무언가를 한 것입니다(그 사이 기록이 여러 건이어도 점 하나). 음영은 야간(22~06시) 또는 주말입니다.",
+    "aria": "작업 리듬 — 활동 {{count}}칸",
+    "summary": "{{days}}일 · 활동 {{count}}칸",
+    "noActivity": "활동 기록 없음",
+    "noActivityFor": "이 범위에 활동 기록이 없습니다",
+    "unknownActor": "(이름 없음)",
+    "centerStart": "시작",
+    "centerEnd": "끝",
+    "hour": "{{h}}시",
+    "weekdays": "월,화,수,목,금,토,일",
+    "weekdayName": "{{d}}요일",
+    "bizDays": "{{count}}영업일",
+    "fact": {
+      "night": "야간(22~06시)",
+      "weekend": "주말",
+      "busiest": "가장 바쁜 요일",
+      "gap": "가장 긴 공백"
+    },
+    "people": {
+      "actor": "사람",
+      "slots": "활동"
+    },
+    "control": {
+      "angle": "각도",
+      "hour": "시각",
+      "dow": "요일",
+      "center": "중심",
+      "start": "시작일",
+      "end": "종료일",
+      "person": "사람",
+      "everyone": "전체"
+    },
+    "kind": {
+      "task": "작업",
+      "issue": "이슈",
+      "meeting": "회의록",
+      "decision": "결정",
+      "change": "변경이력",
+      "doc": "업무 정보",
+      "worklog": "업무일지",
+      "other": "기타"
+    }
   }
 }

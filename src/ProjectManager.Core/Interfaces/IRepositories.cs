@@ -149,6 +149,8 @@ public interface IActivityLogRepository
     Task<IReadOnlyList<string>> GetDistinctActorsAsync();
     // 프로젝트 맵 — sinceUtc 이후 활동의 (EntityType, EntityId, Timestamp) 만, 최근 max 건. WbsSubtask 는 부모 WbsItem 으로 접는다.
     Task<IReadOnlyList<ActivityPulseDto>> GetPulseAsync(int projectId, DateTime sinceUtc, int max);
+    // 작업 리듬 — sinceUtc 이후 활동의 (Timestamp, EntityType, Action, Actor), 최근 max 건. 범위는 맥박과 같다.
+    Task<IReadOnlyList<ActivityRhythmRow>> GetRhythmRowsAsync(int projectId, DateTime sinceUtc, int max);
 }
 
 public interface IIssueWbsLinkRepository

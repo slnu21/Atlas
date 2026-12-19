@@ -11,6 +11,7 @@ import { scheduledOnly } from '../utils/projectKind';
 import { Card, EmptyState, Skeleton, Badge, InfoTip } from '../components/ui';
 import { getChartColors, useThemeMode } from '../utils/themeColors';
 import type { Project, ProjectRetrospective, RetrospectiveData } from '../types';
+import { RhythmSection } from './retrospective/RhythmSection';
 
 const H = 300;
 const MAX_SELECT = 8;
@@ -132,6 +133,10 @@ export function RetrospectivePage() {
       ) : (
         <>
           <SummaryTable projects={projects} colorOf={colorOf} t={t} />
+          <RhythmSection projects={projects.map((p, i) => ({
+            id: p.projectId, name: p.projectName, color: colorOf(i),
+            start: p.plannedStart, end: p.actualCompletion ?? p.plannedEnd,
+          }))} />
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <ChartCard icon={<CalendarClock size={16} />} title={t('retrospective:chart.delayTitle')} desc={t('retrospective:chart.delayDesc')}>
               {delayOpt && <ReactECharts option={delayOpt} style={{ height: H }} />}
