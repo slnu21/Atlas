@@ -69,4 +69,6 @@ public record ImportProjectResultDto(
     int WbsItemsImported, int WbsVersionsImported,
     int MeetingsImported, int DevInfoItemsImported,
     int WorkLogsImported, int ChangeLogsImported, int IssueWbsLinksImported,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    int DecisionsImported = 0, int SubtasksImported = 0, int DependenciesImported = 0,
+    int AssignmentsImported = 0, int WbsDevInfoLinksImported = 0, int TodosImported = 0);

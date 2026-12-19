@@ -79,6 +79,7 @@
     "importIssues": "Issues {{imported}} (assignee matched {{matched}}, missing {{missing}})",
     "importWbs": "WBS {{count}}",
     "importMeetings": "Meetings {{count}}",
+    "importDecisions": "Decisions {{count}}",
     "importFailed": "Import failed"
   },
   "error": {

@@ -79,6 +79,7 @@
     "importIssues": "이슈 {{imported}}건 (담당자 매칭 {{matched}}, 누락 {{missing}})",
     "importWbs": "WBS {{count}}건",
     "importMeetings": "회의 {{count}}건",
+    "importDecisions": "결정 {{count}}건",
     "importFailed": "가져오기 실패"
   },
   "error": {
