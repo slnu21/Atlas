@@ -170,8 +170,15 @@ export function buildClockModel(input: ClockInput): ClockModel | null {
     const mine = raws.filter((r) => r.phase === pi);
     if (rolledUp) {
       if (mine.length === 0) return;
-      const total = mine.reduce((s, r) => s + r.weight, 0);
-      const done = mine.filter((r) => r.task.status === 'Done').reduce((s, r) => s + r.weight, 0);
+      // 완료 비중 = 진척률과 같은 정의(중단 제외, 공수 가중). 마일스톤만 있는 단계(릴리스 기록 등)는
+      // 가중치가 0 이라 늘 0% 로 칠해졌다 — 그때는 개수로 센다.
+      const counted = mine.filter((r) => r.task.status !== 'Suspended');
+      let total = counted.reduce((s, r) => s + r.weight, 0);
+      let done = counted.filter((r) => r.task.status === 'Done').reduce((s, r) => s + r.weight, 0);
+      if (total === 0) {
+        total = counted.length;
+        done = counted.filter((r) => r.task.status === 'Done').length;
+      }
       ph.rollup = { start: Math.min(...mine.map((r) => r.task.start)), end: Math.max(...mine.map((r) => r.task.end)), done, total };
       ph.lanes = 1;
       return;

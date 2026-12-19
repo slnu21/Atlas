@@ -147,6 +147,34 @@ describe('buildClockModel', () => {
     expect(plan.rollup).toEqual({ start: D('2026-10-05'), end: D('2026-10-21'), done: plan.rollup!.total, total: plan.rollup!.total });
     expect(plan.rollup!.total).toBeGreaterThan(0);
   });
+  it('묶음: 마일스톤만 있는 단계는 개수로 센다(다 끝났으면 100%)', () => {
+    const r = buildClockModel(input({ rollupThreshold: 1, wbs: [
+      w(5, '릴리즈 기록', {}, [
+        w(51, 'v1', { startDate: '2026-10-05', endDate: '2026-10-05', status: 'Done', isMilestone: true }),
+        w(52, 'v2', { startDate: '2026-10-20', endDate: '2026-10-20', status: 'Done', isMilestone: true }),
+      ]),
+    ] }))!;
+    expect(r.rolledUp).toBe(true);
+    expect(r.phases[0].rollup).toMatchObject({ done: 2, total: 2 });
+  });
+  it('묶음: 중단은 빼고 센다 — 완료 + 중단만 남으면 100%(진척률과 같게)', () => {
+    const r = buildClockModel(input({ rollupThreshold: 1, wbs: [
+      w(6, '기능', {}, [
+        w(61, '끝남', { startDate: '2026-10-05', endDate: '2026-10-09', status: 'Done' }),
+        w(62, '접음', { startDate: '2026-10-12', endDate: '2026-10-16', status: 'Suspended' }),
+      ]),
+    ] }))!;
+    const ro = r.phases[0].rollup!;
+    expect(ro.done).toBe(ro.total);
+    expect(ro.total).toBeGreaterThan(0);
+  });
+  it('묶음: 전부 중단이면 0/0 — 완료로 칠하지 않는다', () => {
+    const r = buildClockModel(input({ rollupThreshold: 1, wbs: [
+      w(7, '보류', {}, [w(71, 'x', { startDate: '2026-10-05', endDate: '2026-10-09', status: 'Suspended' }),
+        w(72, 'y', { startDate: '2026-10-12', endDate: '2026-10-16', status: 'Suspended' })]),
+    ] }))!;
+    expect(r.phases[0].rollup).toMatchObject({ done: 0, total: 0 });
+  });
 });
 
 describe('wbsTreeProgress', () => {
