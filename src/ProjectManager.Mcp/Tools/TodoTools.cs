@@ -36,10 +36,10 @@ public static class TodoTools
         [Description("메모")] string? notes = null,
         [Description("담당자 Resource ID")] int? assigneeResourceId = null,
         [Description("마감일 YYYY-MM-DD")] DateTime? dueDate = null,
-        [Description("Open|Done (기본 Open)")] TodoStatus? status = null,
-        [Description("None|Daily|Weekly|Monthly|Yearly (기본 None)")] TodoRecurrence? recurrence = null,
+        [Description("상태 (기본 Open)")] TodoStatus? status = null,
+        [Description("반복 (기본 None)")] TodoRecurrence? recurrence = null,
         [Description("반복 간격(N 주기마다, 기본 1)")] int? recurrenceInterval = null,
-        [Description("귀속 프로젝트 ID(선택) — 완료 시 그 프로젝트 업무일지에 기록")] int? projectId = null) =>
+        [Description("귀속 프로젝트 ID — 완료 시 그 업무일지에 기록")] int? projectId = null) =>
         McpJson.Serialize(await svc.CreateAsync(new CreateTodoItemDto(
             Title: title,
             Notes: notes ?? string.Empty,
@@ -95,8 +95,7 @@ public static class TodoTools
     }
 
     [McpServerTool(Name = "atlas_my_work", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("통합 '내 업무' — 내게 할당된 미완 WBS + 미해결 이슈 + 미완 독립 TODO 를 한 리스트로. " +
-                 "assigneeResourceId 생략 시 전체. SourceType(wbs|issue|todo)·ProjectName·DueDate 포함.")]
+     Description("'내 업무' — 미완 WBS·미해결 이슈·미완 TODO 를 한 리스트로(SourceType=wbs|issue|todo).")]
     public static async Task<string> MyWork(
         TodoService svc,
         [Description("담당자 Resource ID (생략 시 전체)")] int? assigneeResourceId = null) =>

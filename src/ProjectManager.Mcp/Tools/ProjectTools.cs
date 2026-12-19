@@ -11,11 +11,11 @@ namespace ProjectManager.Mcp.Tools;
 public static class ProjectTools
 {
     [McpServerTool(Name = "atlas_project_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("Atlas 프로젝트 조회 (필터 + 출력 셰이핑). 진행/대기 중만 open=true, 특정일 진행 중 activeOn=YYYY-MM-DD.")]
+     Description("프로젝트 조회 (필터 + 출력 셰이핑).")]
     public static async Task<string> List(
         ProjectService svc,
-        [Description("상태 다중 필터 (Planned|Waiting|InProgress|Done|Maintenance)")] ProjectStatus[]? statuses = null,
-        [Description("진행/대기 중만 (완료·유지보수 제외) — statuses 미지정 시 적용")] bool open = false,
+        [Description("상태 다중 필터")] ProjectStatus[]? statuses = null,
+        [Description("진행·대기 중만 (완료·유지보수 제외) — statuses 없을 때")] bool open = false,
         [Description("그 날 진행 중 (시작<=날짜<=종료) YYYY-MM-DD")] DateTime? activeOn = null,
         [Description("시작일 >= YYYY-MM-DD")] DateTime? startFrom = null,
         [Description("시작일 <= YYYY-MM-DD (해당일 포함)")] DateTime? startTo = null,
@@ -23,7 +23,7 @@ public static class ProjectTools
         [Description("종료일 <= YYYY-MM-DD (해당일 포함)")] DateTime? endTo = null,
         [Description("구분 부분일치")] string? category = null,
         [Description("이름·설명·목표 부분일치")] string? keyword = null,
-        [Description("유형 Scheduled(일정형)|Ongoing(상시형)")] ProjectKind? kind = null,
+        [Description("유형 (Scheduled=일정형, Ongoing=상시형)")] ProjectKind? kind = null,
         [Description("개수만 반환")] bool count = false,
         [Description("최대 N 건")] int? limit = null,
         [Description("축약 필드만")] bool brief = false,

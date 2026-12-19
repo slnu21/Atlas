@@ -11,12 +11,12 @@ namespace ProjectManager.Mcp.Tools;
 public static class DevInfoTools
 {
     [McpServerTool(Name = "atlas_devinfo_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("프로젝트 업무 정보 조회 (필터 + 출력 셰이핑). types 타입 다중, tags 태그(모두 포함 AND), keyword 제목/내용.")]
+     Description("업무 정보 조회 (필터 + 출력 셰이핑).")]
     public static async Task<string> List(
         DevInfoService svc,
         [Description("프로젝트 ID")] int projectId,
-        [Description("타입 다중 필터 (Markdown|File|Link|GitRepo)")] DevInfoType[]? types = null,
-        [Description("태그 부분일치 (다중 = 모두 포함 AND)")] string[]? tags = null,
+        [Description("타입 다중 필터")] DevInfoType[]? types = null,
+        [Description("태그 부분일치 (여럿이면 모두 포함)")] string[]? tags = null,
         [Description("수정일 >= YYYY-MM-DD")] DateTime? updatedFrom = null,
         [Description("수정일 <= YYYY-MM-DD (해당일 포함)")] DateTime? updatedTo = null,
         [Description("제목·내용 부분일치")] string? keyword = null,
@@ -43,15 +43,15 @@ public static class DevInfoTools
     }
 
     [McpServerTool(Name = "atlas_devinfo_create", Destructive = false, OpenWorld = false),
-     Description("업무 정보 생성. type 은 Markdown|File|Link|GitRepo. Markdown 은 디스크에 .md 자동 export. GitRepo 는 filePath 에 로컬 저장소 절대경로(이력은 우측 패널에 표시, .md export 없음)")]
+     Description("업무 정보 생성. Markdown 은 .md 로도 저장, GitRepo 는 filePath 에 로컬 저장소 절대경로.")]
     public static async Task<string> Create(
         DevInfoService svc,
         [Description("프로젝트 ID")] int projectId,
         [Description("제목")] string title,
-        [Description("타입 Markdown|File|Link|GitRepo")] DevInfoType type,
-        [Description("저장 모드 Copy(기본)|Reference — File 타입에만 의미")] DevInfoStorageMode? storageMode = null,
+        [Description("타입")] DevInfoType type,
+        [Description("저장 모드 (기본 Copy) — File 타입만")] DevInfoStorageMode? storageMode = null,
         [Description("내용 (markdown) — Markdown 타입")] string? content = null,
-        [Description("파일 경로 — File 타입 / GitRepo 타입은 로컬 저장소 절대경로")] string? filePath = null,
+        [Description("File 은 파일 경로, GitRepo 는 저장소 절대경로")] string? filePath = null,
         [Description("URL — Link 타입")] string? url = null,
         [Description("콤마 구분 태그 (예: \"api, auth\")")] string? tags = null) =>
         McpJson.Serialize(await svc.CreateAsync(new CreateDevInfoItemDto(

@@ -63,19 +63,18 @@ public static class McpEntry
         // 조회만 맡길 에이전트용. 도구마다 McpServerTool(ReadOnly/Destructive/...) 표시가 근거라, 새 도구에도 반드시 표시를 붙인다.
         var readOnly = McpReadOnlyMode.IsEnabled(Environment.GetEnvironmentVariable(McpReadOnlyMode.EnvVar));
 
-        if (allowed is not null || readOnly)
+        builder.Services.PostConfigure<McpServerOptions>(o =>
         {
-            builder.Services.PostConfigure<McpServerOptions>(o =>
+            if (o.ToolCollection is not { } tools) return;
+            foreach (var tool in tools.ToArray())
             {
-                if (o.ToolCollection is not { } tools) return;
-                foreach (var tool in tools.ToArray())
-                {
-                    var outOfSet = allowed is not null && !allowed.Contains(tool.ProtocolTool.Name);
-                    var writes = readOnly && tool.ProtocolTool.Annotations?.ReadOnlyHint != true;
-                    if (outOfSet || writes) tools.Remove(tool);
-                }
-            });
-        }
+                var outOfSet = allowed is not null && !allowed.Contains(tool.ProtocolTool.Name);
+                var writes = readOnly && tool.ProtocolTool.Annotations?.ReadOnlyHint != true;
+                if (outOfSet || writes) { tools.Remove(tool); continue; }
+                // 남는 도구의 입력 스키마에서 뜻 없는 바이트(default:null 등)를 덜어 낸다 — McpSchemaSlimmer.
+                tool.ProtocolTool.InputSchema = McpSchemaSlimmer.Slim(tool.ProtocolTool.InputSchema);
+            }
+        });
 
         using var app = builder.Build();
         using (var scope = app.Services.CreateScope())

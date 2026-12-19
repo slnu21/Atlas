@@ -47,12 +47,12 @@ public static class MeetingTools
     }
 
     [McpServerTool(Name = "atlas_meeting_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("프로젝트 회의록 조회 (필터 + 출력 셰이핑). keyword 제목/내용 검색, category 내부/외부, from/to 회의일 범위.")]
+     Description("회의록 조회 (필터 + 출력 셰이핑).")]
     public static async Task<string> List(
         MeetingService svc,
         [Description("프로젝트 ID")] int projectId,
-        [Description("키워드 — 없으면 전체")] string? keyword = null,
-        [Description("구분 필터: Internal | External — 없으면 전부")] MeetingCategory? category = null,
+        [Description("제목·내용 키워드")] string? keyword = null,
+        [Description("구분 (없으면 전부)")] MeetingCategory? category = null,
         [Description("회의일 >= YYYY-MM-DD")] DateTime? from = null,
         [Description("회의일 <= YYYY-MM-DD (해당일 포함)")] DateTime? to = null,
         [Description("개수만 반환")] bool count = false,

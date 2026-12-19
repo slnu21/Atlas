@@ -11,14 +11,13 @@ namespace ProjectManager.Mcp.Tools;
 public static class WbsTools
 {
     [McpServerTool(Name = "atlas_wbs_list", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("프로젝트 WBS 조회. 필터/셰이핑 없으면 트리(root+children), 있으면 평면 리스트(ParentId 포함). " +
-                 "진행 중만 open=true, 특정일 진행 중은 activeOn=YYYY-MM-DD (시작<=날짜<=종료).")]
+     Description("WBS 조회. 필터·셰이핑이 없으면 트리, 있으면 평면 리스트(ParentId 포함).")]
     public static async Task<string> List(
         WbsService svc,
         [Description("프로젝트 ID")] int projectId,
         [Description("WBS 버전 ID (없으면 현재 버전)")] int? versionId = null,
-        [Description("상태 다중 필터 (Planned|Waiting|InProgress|Done|Suspended)")] WbsStatus[]? statuses = null,
-        [Description("미완만 (Planned|InProgress) — statuses 미지정 시 적용")] bool open = false,
+        [Description("상태 다중 필터")] WbsStatus[]? statuses = null,
+        [Description("미완만 (Planned·InProgress) — statuses 없을 때")] bool open = false,
         [Description("그 날 진행 중 (시작<=날짜<=종료) YYYY-MM-DD")] DateTime? activeOn = null,
         [Description("시작일 >= YYYY-MM-DD")] DateTime? startFrom = null,
         [Description("시작일 <= YYYY-MM-DD (해당일 포함)")] DateTime? startTo = null,
@@ -27,8 +26,8 @@ public static class WbsTools
         [Description("담당자 부분일치")] string? assignee = null,
         [Description("마일스톤만(true)/제외(false)")] bool? milestone = null,
         [Description("이름·메모 부분일치")] string? keyword = null,
-        [Description("시작 지연 — 계획 시작일이 지났는데 아직 Planned(미착수)")] bool overdueStart = false,
-        [Description("역할 필터 Task|Group. Task 만 지표(완료율·잔여·용량)에 잡힌다 — 그룹은 묶기 전용")] WbsKind? kind = null,
+        [Description("계획 시작일이 지났는데 아직 Planned")] bool overdueStart = false,
+        [Description("역할 — Task 만 지표에 잡힘, Group 은 묶기 전용")] WbsKind? kind = null,
         [Description("개수만 반환")] bool count = false,
         [Description("최대 N 건")] int? limit = null,
         [Description("축약 필드만")] bool brief = false,
@@ -64,8 +63,8 @@ public static class WbsTools
     }
 
     [McpServerTool(Name = "atlas_wbs_context", ReadOnly = true, Idempotent = true, OpenWorld = false),
-     Description("WBS 작업 한 건의 종합 컨텍스트 한 방 조회 — item·children·relatedDevInfo(filePath=깃 저장소 경로·content=스펙 포함)·" +
-                 "relatedIssues·sourceChangeLogs·decisions(유효한 결정). '관련 정보 참고해 개발' 을 1콜로(여러 list 호출 대체).")]
+     Description("작업 한 건의 개발 맥락을 1콜로 — item·children·relatedDevInfo(filePath=깃 저장소, content=스펙)·" +
+                 "relatedIssues·sourceChangeLogs·decisions. 여러 list 호출 대신.")]
     public static async Task<string> Context(
         WbsContextService svc,
         [Description("WBS 항목 ID")] int wbsItemId,
@@ -94,10 +93,10 @@ public static class WbsTools
         [Description("마일스톤 여부")] bool? isMilestone = null,
         [Description("중요도 1=낮음 / 2=중간 (기본) / 3=높음")] int? importance = null,
         string? notes = null,
-        [Description("완료일(실적) YYYY-MM-DD — 생략 시 Done 이면 오늘 자동")] DateTime? completedDate = null,
-        [Description("공수 추정(시간) — 용량 계획 기준, 작업(Task)에 입력")] double? estimateHours = null,
-        [Description("착수일(실적) YYYY-MM-DD — 생략 시 진행/완료면 오늘 자동")] DateTime? actualStartDate = null,
-        [Description("역할 Task(기본)=1급 작업 / Group=묶기 전용(모든 지표에서 제외, 표시는 자손에서 파생)")] WbsKind? kind = null) =>
+        [Description("실적 완료일 YYYY-MM-DD — 생략 시 Done 이면 오늘")] DateTime? completedDate = null,
+        [Description("공수 추정(시간)")] double? estimateHours = null,
+        [Description("실적 착수일 YYYY-MM-DD — 생략 시 진행·완료면 오늘")] DateTime? actualStartDate = null,
+        [Description("역할 (기본 Task). Group 은 묶기 전용 — 지표에서 빠짐")] WbsKind? kind = null) =>
         McpJson.Serialize(await svc.CreateAsync(new CreateWbsItemDto(
             ProjectId: projectId,
             VersionId: versionId,
@@ -125,12 +124,12 @@ public static class WbsTools
         DateTime? startDate = null, DateTime? endDate = null,
         WbsStatus? status = null, bool? isMilestone = null,
         [Description("중요도 1=낮음 / 2=중간 / 3=높음")] int? importance = null,
-        [Description("정렬 위치 — 보통 생략 (신규 시 자동 끝에 추가, reorder 는 GUI dnd 사용)")] int? sortOrder = null,
+        [Description("정렬 위치 — 보통 생략")] int? sortOrder = null,
         string? notes = null,
-        [Description("완료일(실적) YYYY-MM-DD — Done 전환 시 자동, 직접 보정 가능")] DateTime? completedDate = null,
-        [Description("공수 추정(시간) — 용량 계획 기준, 작업(Task)에 입력")] double? estimateHours = null,
-        [Description("착수일(실적) YYYY-MM-DD — 진행/완료 전환 시 자동, 직접 보정 가능")] DateTime? actualStartDate = null,
-        [Description("역할 Task|Group. Group 은 묶기 전용(모든 지표에서 제외). 생략하면 변경 없음")] WbsKind? kind = null)
+        [Description("실적 완료일 YYYY-MM-DD — Done 전환 시 자동, 보정용")] DateTime? completedDate = null,
+        [Description("공수 추정(시간)")] double? estimateHours = null,
+        [Description("실적 착수일 YYYY-MM-DD — 진행·완료 전환 시 자동, 보정용")] DateTime? actualStartDate = null,
+        [Description("역할 — Group 은 묶기 전용(지표에서 빠짐). 생략하면 그대로")] WbsKind? kind = null)
     {
         var existing = await svc.GetByIdAsync(id)
             ?? throw new InvalidOperationException($"WbsItem {id} 없음");
