@@ -58,6 +58,7 @@
     "summary": "{{days}}일 · 활동 {{count}}칸",
     "noActivity": "활동 기록 없음",
     "noActivityFor": "이 범위에 활동 기록이 없습니다",
+    "zoom": "크게 보기",
     "unknownActor": "(이름 없음)",
     "centerStart": "시작",
     "centerEnd": "끝",

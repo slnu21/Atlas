@@ -25,8 +25,10 @@
   },
   "rhythm": {
     "title": "Work rhythm · last 4 weeks",
-    "help": "When work happened over the last 28 days — the same picture as Work rhythm in Retrospective. The inside is 4 weeks ago, the outside is today. In the per-person table, night ≥30% or weekend ≥20% is shown in orange. The card stays hidden when there is little activity (under 20 slots).",
-    "center": "4 wks ago"
+    "help": "When work happened over the last 28 days — the same picture as Work rhythm in Retrospective. The inside is 4 weeks ago, the outside is today. In the per-person table, night ≥30% or weekend ≥20% is shown in orange. With fewer than {{min}} slots the card shows a short note instead of the picture.",
+    "center": "4 wks ago",
+    "tooFew_one": "Too little activity in the last 4 weeks to draw a rhythm ({{count}} slot · drawn from {{min}})",
+    "tooFew_other": "Too little activity in the last 4 weeks to draw a rhythm ({{count}} slots · drawn from {{min}})"
   },
   "clock": {
     "aria": "Project clock — {{progress}}% done, {{elapsed}}% of schedule elapsed",
@@ -59,7 +61,8 @@
     "markersHelp": "Shows meetings (●), decision records (▲) and direction-change log entries (△) on the clock's rim at their dates. Hover one to highlight only its linked tasks; click to open it.",
     "undated_one": "{{count}} task without dates is left off the clock",
     "undated_other": "{{count}} tasks without dates are left off the clock",
-    "rolledUp": "Many tasks, so each phase is shown as one arc"
+    "rolledUp": "Many tasks, so each phase is shown as one arc",
+    "zoom": "Enlarge"
   },
   "info": {
     "startDate": "Start date",

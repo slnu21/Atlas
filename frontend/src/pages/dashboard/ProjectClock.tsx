@@ -8,6 +8,7 @@ import type { WbsStatus } from '../../types';
 import { clockAngle, type ClockMarker, type ClockModel, type ClockTask } from '../../utils/projectClock';
 import { formatDay } from '../../utils/projectMap/model';
 import { wbsStatusBadge } from '../../utils/statusMaps';
+import { ZoomButton } from '../../components/ui';
 
 export type ClockFocus = 'overdue' | 'soon' | 'progress' | null;
 
@@ -23,6 +24,10 @@ interface Props {
   showMarkers: boolean;
   onOpenTask: (id: number) => void;
   onOpenMarker: (m: ClockMarker) => void;
+  /** 그림 최대 너비(CSS). 기본 360px — 크게 보기 모달에서 키운다. SVG 라 글자도 함께 커진다. */
+  maxWidth?: string;
+  /** 있으면 오른쪽 위 '크게 보기' 버튼 + 작업·표식이 아닌 빈 곳 클릭으로 연다. */
+  onZoom?: () => void;
 }
 
 const TAU = Math.PI * 2;
@@ -46,7 +51,7 @@ const STATUS_STROKE: Record<WbsStatus, string> = {
 
 const R_IN = 92, TW = 6, GAP = 1.5, PG = 6;
 
-export function ProjectClock({ model, today, progress, elapsed, dday, overdueIds, dueSoonIds, focus, showMarkers, onOpenTask, onOpenMarker }: Props) {
+export function ProjectClock({ model, today, progress, elapsed, dday, overdueIds, dueSoonIds, focus, showMarkers, onOpenTask, onOpenMarker, maxWidth = '360px', onZoom }: Props) {
   const { t, i18n } = useTranslation();
   // 월 글자: ko '1월', en 'Jan' — 일 번호는 UTC 자정이라 UTC 로 포맷한다.
   const monthFmt = useMemo(() => new Intl.DateTimeFormat(i18n.language, { month: 'short', timeZone: 'UTC' }), [i18n.language]);
@@ -106,9 +111,11 @@ export function ProjectClock({ model, today, progress, elapsed, dday, overdueIds
   const markerKind = (k: ClockMarker['kind']) => t(`dashboard:clock.marker.${k}`);
 
   return (
-    <div className="relative w-full max-w-[360px] mx-auto">
+    <div className="relative w-full mx-auto" style={{ maxWidth }}>
       <svg viewBox={`${-V} ${-V} ${V * 2} ${V * 2}`} className="w-full h-auto block" role="img"
         aria-label={t('dashboard:clock.aria', { progress: pct ?? '-', elapsed: el ?? '-' })}
+        style={onZoom ? { cursor: 'zoom-in' } : undefined}
+        onClick={onZoom}
         onMouseLeave={() => { hideTip(); setHoverLinks(null); }}>
         <circle r={RB + 14} fill="var(--bg-surface-2)" stroke="var(--border-strong)" />
         {/* 지나간 시간 음영 */}
@@ -158,7 +165,7 @@ export function ProjectClock({ model, today, progress, elapsed, dday, overdueIds
                 const common = {
                   style: { cursor: 'pointer', transition: 'opacity .15s' },
                   opacity: dim ? 0.15 : undefined,
-                  onClick: () => onOpenTask(task.id),
+                  onClick: (e: React.MouseEvent) => { e.stopPropagation(); onOpenTask(task.id); },
                   onMouseMove: (e: React.MouseEvent) => showTip(e, tipBody),
                   onMouseLeave: hideTip,
                 };
@@ -195,7 +202,7 @@ export function ProjectClock({ model, today, progress, elapsed, dday, overdueIds
           const props = {
             role: 'button', tabIndex: 0, 'aria-label': label, style: { cursor: 'pointer' },
             onMouseMove: enter, onMouseLeave: leave, onFocus: () => setHoverLinks(m.wbsIds), onBlur: () => setHoverLinks(null),
-            onClick: () => onOpenMarker(m),
+            onClick: (e: React.MouseEvent) => { e.stopPropagation(); onOpenMarker(m); },
             onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenMarker(m); } },
           };
           if (isMeeting) {
@@ -228,6 +235,7 @@ export function ProjectClock({ model, today, progress, elapsed, dday, overdueIds
         <circle cx={polar(RB + 6, todayA)[0]} cy={polar(RB + 6, todayA)[1]} r={3} fill="var(--accent-2)"
           onMouseMove={(e) => showTip(e, <b>{t('dashboard:clock.today', { date: formatDay(today) })}</b>)} onMouseLeave={hideTip} />
       </svg>
+      {onZoom && <ZoomButton label={t('dashboard:clock.zoom')} onClick={onZoom} className="absolute top-0 right-0" />}
       {tip && (
         <div className="fixed z-50 pointer-events-none px-2.5 py-1.5 rounded-md text-xs bg-surface-3 border border-strong shadow-lg max-w-[260px] text-primary"
           style={{ left: Math.min(tip.x + 14, window.innerWidth - 270), top: tip.y + 14 }}>

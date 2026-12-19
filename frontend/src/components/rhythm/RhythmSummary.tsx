@@ -82,7 +82,7 @@ export function RhythmControls({ mode, onMode, center, onCenter, actors, actor, 
         <label className="inline-flex items-center gap-1.5 text-xs text-muted">
           {t('retrospective:rhythm.control.person')}
           <select className="bg-surface-2 border border-default rounded-md px-2 py-1 text-xs text-primary"
-            value={actor ?? ''} onChange={(e) => onActor(e.target.value === '' ? null : e.target.value.slice(1))}>
+            value={actor == null ? '' : `=${actor}`} onChange={(e) => onActor(e.target.value === '' ? null : e.target.value.slice(1))}>
             <option value="">{t('retrospective:rhythm.control.everyone')}</option>
             {/* 빈 이름(옛 기록)도 고를 수 있게 값 앞에 '=' 를 붙인다 */}
             {actors.map((a) => <option key={a} value={`=${a}`}>{a || unknownLabel}</option>)}

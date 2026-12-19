@@ -151,7 +151,26 @@ await svg.waitFor();
 check('끈 상태 유지', await svg.locator('[role="button"]').count() === 0 && !(await page.getByLabel('테두리 표식').isChecked()));
 await page.getByLabel('테두리 표식').check();
 
-// 작업 호 클릭 → WBS 강조
+// 크게 보기 — 버튼·빈 곳 클릭으로 열린다. 모달 시계는 대시보드보다 훨씬 크고, 표식·범례도 같이 있다.
+const smallW = (await svg.boundingBox())?.width ?? 0;
+await page.getByRole('button', { name: '크게 보기' }).click();
+const dlg = page.locator('[role="dialog"]');
+await dlg.waitFor({ timeout: 5000 });
+const bigSvg = dlg.locator('svg[role="img"][aria-label^="프로젝트 시계"]');
+const bigW = (await bigSvg.boundingBox())?.width ?? 0;
+check('크게 보기: 모달 시계가 1.6배 이상', bigW >= smallW * 1.6, `${Math.round(smallW)} → ${Math.round(bigW)}`);
+check('크게 보기: 표식·범례 함께', await bigSvg.locator('[role="button"]').count() === 3 && await dlg.getByLabel('테두리 표식').count() === 1);
+await page.waitForTimeout(400); // 모달 페이드인이 끝난 뒤 찍는다
+await page.screenshot({ path: path.join(out, 'clock-zoom.png') }).catch(() => {});
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+check('크게 보기: Esc 로 닫힘', await dlg.count() === 0);
+await svg.click({ position: { x: 8, y: 8 } });
+check('시계 빈 곳 클릭 → 크게 보기', await dlg.count() === 1);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(200);
+
+// 작업 호 클릭 → WBS 강조 (크게 보기는 열리지 않는다)
 // 호의 상자 가운데는 시계 안쪽(다른 요소 위)일 수 있어 좌표 클릭 대신 클릭 이벤트를 직접 보낸다.
 await svg.locator('g[style*="cursor: pointer"]').first().dispatchEvent('click');
 await page.waitForURL(/\/wbs\?highlight=\d+/, { timeout: 5000 }).catch(() => {});
