@@ -8,6 +8,7 @@ import { activityApi } from '../api/activity';
 import { ProjectStatusBadge } from '../components/ProjectStatusBadge';
 import { ActivityRow } from '../components/ActivityRow';
 import { RiskAlertCard } from './dashboard/RiskAlertCard';
+import { ClockHero } from './dashboard/ClockHero';
 import { attendeesToDisplay } from '../utils/meetingHelpers';
 import { Button, Card, Badge, Skeleton, EmptyState } from '../components/ui';
 import { wbsStatusBadge, impactBadge, issueStatusBadge, issuePriorityBadge } from '../utils/statusMaps';
@@ -150,6 +151,7 @@ export function Dashboard() {
           </div>
         </div>
         ) : (
+        <ClockHero project={p} riskSignals={riskSignals} thisWeekWorkLog={thisWeekWorkLog} fallback={
         <div className="kpi-strip">
           <div className="kpi-cell">
             <p className="text-xs text-muted">{t('dashboard:kpi.dday')}</p>
@@ -174,6 +176,7 @@ export function Dashboard() {
             <p className="text-xs text-muted">{t('dashboard:kpi.within7days')}</p>
           </div>
         </div>
+        } />
         )}
 
         {/* 보조 정보 (시작일/종료일/예산/참여 인원) — KPI 보다 시각 약화 */}
