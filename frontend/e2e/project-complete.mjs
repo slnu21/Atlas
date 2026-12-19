@@ -62,8 +62,10 @@ await page.route((u) => u.pathname.startsWith('/api/'), async (route) => {
 });
 
 async function editToDone(name) {
-  const card = page.locator('div', { hasText: name }).filter({ has: page.locator('button[aria-label]') }).last();
-  await card.locator('button[aria-label="수정"], button[aria-label="Edit"]').first().click();
+  // 카드의 백업·수정·삭제 버튼은 마우스를 올리거나 포커스가 들어가야 펼쳐진다(평소엔 폭 0·투명) — 먼저 hover.
+  const card = page.locator('div.group', { has: page.getByRole('heading', { name, exact: true }) });
+  await card.hover();
+  await card.getByRole('button', { name: /^(수정|Edit)$/ }).click();
   await page.locator('select').filter({ has: page.locator('option[value="Done"]') }).first().selectOption('Done');
   await page.getByRole('button', { name: /^(저장|Save)$/ }).last().click();
 }

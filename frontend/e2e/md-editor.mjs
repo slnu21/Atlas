@@ -3,10 +3,12 @@
 //
 // 실행 (frontend 에서):
 //   npx vite --port 5174 --strictPort     # 별창
-//   node e2e/md-editor.mjs [baseUrl]       # 기본 http://localhost:5174
+//   node e2e/md-editor.mjs [출력폴더] [baseUrl]   # 다른 e2e 와 같은 인자 순서. 출력폴더는 안 쓴다(스크린샷 없음).
+//                                                 # 기본 http://localhost:5174. 예전처럼 URL 하나만 줘도 된다.
 import { chromium } from 'playwright';
 
-const base = process.argv[2] ?? 'http://localhost:5174';
+const urlArg = process.argv.slice(2).find((a) => /^https?:\/\//.test(a));
+const base = urlArg ?? 'http://localhost:5174';
 
 const results = [];
 const check = (name, got, want) => {
