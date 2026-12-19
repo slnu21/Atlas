@@ -8,6 +8,7 @@ import { EntityIcon } from '../utils/iconRegistry';
 import { useGlobalShortcut } from '../hooks/useGlobalShortcut';
 import { useActiveProjectId } from '../hooks/useActiveProjectId';
 import { filterCommands, type CommandContext } from '../data/commands';
+import { localizeServerTitle } from '../utils/serverTitles';
 
 const DEBOUNCE_MS = 200;
 const RESULT_LIMIT = 30;
@@ -230,6 +231,11 @@ export function CommandPalette() {
               {results.map((hit, i) => {
                 const color = TYPE_COLOR[hit.type];
                 const active = i === activeIndex;
+                // 서버가 한국어로 지은 제목(업무일지·빈 변경이력)은 UI 언어로 — 그 경우 하이라이트 없이 평문.
+                const localTitle = localizeServerTitle(hit.type, hit.title.replace(/<\/?mark>/g, ''), {
+                  worklog: (date) => t('common:serverTitle.worklog', { date }),
+                  changelog: (id) => t('common:serverTitle.changelog', { id }),
+                });
                 return (
                   <li key={`${hit.type}-${hit.id}`}>
                     <button
@@ -254,10 +260,14 @@ export function CommandPalette() {
                             </>
                           )}
                         </div>
-                        <div
-                          className="text-sm text-primary truncate cmd-hit"
-                          dangerouslySetInnerHTML={{ __html: hit.title || t('palette:noTitle') }}
-                        />
+                        {localTitle ? (
+                          <div className="text-sm text-primary truncate">{localTitle}</div>
+                        ) : (
+                          <div
+                            className="text-sm text-primary truncate cmd-hit"
+                            dangerouslySetInnerHTML={{ __html: hit.title || t('palette:noTitle') }}
+                          />
+                        )}
                         {hit.snippet && (
                           <div
                             className="text-xs text-secondary mt-0.5 line-clamp-2 cmd-hit"

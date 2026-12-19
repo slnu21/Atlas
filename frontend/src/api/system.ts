@@ -23,6 +23,8 @@ export interface DataFolderPreview {
   hasExistingDb: boolean;
   projectCount: number | null;
   warnings: string[];
+  /** warnings 와 같은 순서의 코드(empty·notWritable·parentNotWritable·notAtlasDb·cloudSync) — 화면 문구는 이걸로 고른다. */
+  warningCodes?: string[];
 }
 
 export interface DataFolderSetResult {

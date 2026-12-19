@@ -1000,7 +1000,7 @@ public class MonitoringService(AppDbContext db, IWorkLogRepository workLogRepo, 
             {
                 var done = WorkLogMerge.FoldFinalState(p.Days.Select(d => d.Done).ToList(), vocab);
                 var issues = WorkLogMerge.FoldFlatLines(p.Days.Select(d => d.Issues));
-                var day = new WeeklyWorkLogDayDto(0, "주간 최종", IsoDate(start), done, string.Empty, issues);
+                var day = new WeeklyWorkLogDayDto(0, "주간 최종", IsoDate(start), done, string.Empty, issues, IsWeekFinal: true);
                 return new WeeklyWorkLogProjectDto(p.ProjectId, p.ProjectName, new[] { day });
             }).ToList();
         }

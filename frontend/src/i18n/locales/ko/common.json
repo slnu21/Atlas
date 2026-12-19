@@ -1,4 +1,8 @@
 {
+  "serverTitle": {
+    "worklog": "{{date}} 업무일지",
+    "changelog": "변경 #{{id}}"
+  },
   "confirm": "확인",
   "cancel": "취소",
   "delete": "삭제",

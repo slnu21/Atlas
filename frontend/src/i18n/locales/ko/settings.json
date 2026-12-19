@@ -349,6 +349,13 @@
     "foundDb": "이 폴더에서 기존 Atlas 데이터를 발견했습니다{{suffix}}. 이 데이터를 사용하도록 전환합니다.",
     "projectCount": " (프로젝트 {{count}}개)",
     "notWritable": "쓰기 권한이 없어 이 폴더를 사용할 수 없습니다.",
+    "warn": {
+      "empty": "경로가 비어 있습니다.",
+      "notWritable": "이 폴더에 쓰기 권한이 없습니다.",
+      "parentNotWritable": "이 폴더(또는 상위 폴더)에 쓰기 권한이 없습니다.",
+      "notAtlasDb": "이 폴더의 projectmanager.db 가 Atlas 데이터베이스가 아닌 것 같습니다.",
+      "cloudSync": "이 경로는 OneDrive/Dropbox 같은 자동 동기화 폴더로 보입니다. SQLite 데이터베이스 손상 위험이 있어 권장하지 않습니다."
+    },
     "saving": "저장 중..."
   },
   "colorFields": {

@@ -9,11 +9,12 @@ public record UpsertWorkLogDto(string Done, string Plan, string Issues);
 
 public record WeeklyWorkLogDayDto(
     int DayIndex,
-    string DayLabel,
+    string DayLabel,   // 한국어 요일(월~금)·'주간 최종' — CLI/MCP 용. 화면은 Date·IsWeekFinal 로 UI 언어에 맞춰 직접 붙인다.
     string Date,
     string Done,
     string Plan,
-    string Issues);
+    string Issues,
+    bool IsWeekFinal = false);   // 주간 최종 상태(5일치를 한 블록으로 합친 것)
 
 public record WeeklyWorkLogProjectDto(
     int ProjectId,

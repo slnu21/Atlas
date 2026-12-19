@@ -38,7 +38,8 @@
     "noOpenIssues": "No open issues",
     "planTitle": "Next week plan",
     "planStart": "Start",
-    "planDue": "Due"
+    "planDue": "Due",
+    "weekFinal": "Week summary"
   },
   "fields": {
     "done": "Done",

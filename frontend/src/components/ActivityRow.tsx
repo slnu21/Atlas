@@ -8,6 +8,7 @@ import { ACTIVITY_TYPE_META, ACTION_META, activityUrl } from '../utils/activity'
 import { relativeTime } from '../i18n/format';
 import { EntityIcon } from '../utils/iconRegistry';
 import { useProjectColor } from '../utils/projectColor';
+import { localizeServerTitle } from '../utils/serverTitles';
 import type { ActivityLog } from '../types';
 
 // 활동 1개 행. Dashboard "최근 활동" 위젯 + 전역 /activity 페이지 양쪽에서 재사용.
@@ -42,7 +43,12 @@ export function ActivityRow({ activity, showProject = false }: { activity: Activ
             onNavigate={() => navigate(`/projects/${activity.projectId}/dashboard`)}
           />
         )}
-        <span className="text-sm text-secondary truncate flex-1 min-w-0">{activity.entityTitle || `#${activity.entityId}`}</span>
+        <span className="text-sm text-secondary truncate flex-1 min-w-0">
+          {(activity.entityTitle && localizeServerTitle(activity.entityType, activity.entityTitle, {
+            worklog: (date) => t('common:serverTitle.worklog', { date }),
+            changelog: (id) => t('common:serverTitle.changelog', { id }),
+          })) || activity.entityTitle || `#${activity.entityId}`}
+        </span>
         {hasChanges && (
           <button
             type="button"

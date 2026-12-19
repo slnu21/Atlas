@@ -38,7 +38,8 @@
     "noOpenIssues": "미해결 이슈 없음",
     "planTitle": "다음 주 계획",
     "planStart": "시작",
-    "planDue": "마감"
+    "planDue": "마감",
+    "weekFinal": "주간 최종"
   },
   "fields": {
     "done": "한 일",

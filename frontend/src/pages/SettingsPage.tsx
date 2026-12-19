@@ -1774,9 +1774,11 @@ function DataFolderConfirmModal({
           )}
           {preview.warnings.length > 0 && (
             <ul className="list-disc list-inside text-on-warning text-xs space-y-1">
-              {preview.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
+              {preview.warnings.map((w, i) => {
+                // 코드를 아는 문구는 UI 언어로, 모르는 코드(서버가 더 새것)·코드 없는 예전 서버는 서버 문장 그대로.
+                const code = preview.warningCodes?.[i];
+                return <li key={i}>{code ? t(`settings:data.warn.${code}`, { defaultValue: w }) : w}</li>;
+              })}
             </ul>
           )}
           {blocked && (
