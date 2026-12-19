@@ -57,7 +57,8 @@ It suits anyone who wants a lightweight single-user tool, prefers to keep data o
 - Built-in schedule templates now have dates (Gantt right away) and English versions
 - Explanations moved behind a ? icon (warnings stay visible)
 - New projects start with the name field, and a name is required
-- Fixes for English UI labels and the Work info tag button
+- Fixed project backups that could miss recent changes, and project import leaving out decisions, subtasks, dependencies and more
+- Fixes for English UI labels, overlapping labels on the project map and the Work info tag button
 ## License (EULA)
 Under the provided End User License Agreement (EULA), this app may be used for **both personal and commercial (business) purposes**. The license is granted upon acquiring the app (currently free); the **usage scope stays the same** even if pricing or discounts apply later. It does not include source code, redistribution, or resale rights.
 Note: Register the full EULA (repo `EULA.md`) in Partner Center's "Custom license terms/EULA" field so it applies instead of the standard (personal, non-commercial) terms. Without it, this statement has no effect.
