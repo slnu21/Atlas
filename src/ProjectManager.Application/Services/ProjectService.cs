@@ -254,14 +254,28 @@ public class ProjectService(
         var ms = new MemoryStream();
         using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
         {
-            // 1) DB 백업 (모든 프로젝트 데이터를 포함, SQLite는 다른 프로세스가 잡고 있을 수 있어 ReadWrite 공유로 연다)
+            // 1) DB 백업 (모든 프로젝트 데이터를 포함). DB 는 WAL 모드라 .db 파일만 복사하면 아직 체크포인트되지 않은
+            //    최근 변경(.db-wal)이 빠진다 → VACUUM INTO 로 일관 스냅샷을 떠서 넣는다(자동 백업 BackupService 와 같은 방식).
             var dbPath = pathResolver.GetDatabasePath();
             if (File.Exists(dbPath))
             {
-                var entry = archive.CreateEntry($"db/projectmanager.db", CompressionLevel.Optimal);
-                using var entryStream = entry.Open();
-                using var fs = new FileStream(dbPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                await fs.CopyToAsync(entryStream);
+                var snapshot = Path.Combine(Path.GetTempPath(), $"atlas-snap-{Guid.NewGuid():N}.db");
+                try
+                {
+                    await using (var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath};Default Timeout=30"))
+                    {
+                        await conn.OpenAsync();
+                        await using var cmd = conn.CreateCommand();
+                        // VACUUM INTO 는 파일명 파라미터 바인딩 미지원 → 리터럴(작은따옴표 이스케이프).
+                        cmd.CommandText = $"VACUUM INTO '{snapshot.Replace("'", "''")}'";
+                        await cmd.ExecuteNonQueryAsync();
+                    }
+                    archive.CreateEntryFromFile(snapshot, "db/projectmanager.db", CompressionLevel.Optimal);
+                }
+                finally
+                {
+                    try { if (File.Exists(snapshot)) File.Delete(snapshot); } catch { /* best effort */ }
+                }
             }
 
             // 2) 프로젝트 폴더 (DevFiles 등)
@@ -448,18 +462,27 @@ public class ProjectService(
                     var wbsImported = await ImportWbsItemsAsync(
                         backupDb, sourceProjectId, newProject.Id, versionIdMap, wbsIdMap, ct);
 
+                    // 3b) WBS 에 딸린 것 — 세부 단계 · 의존성 · 자원 배정(자원은 Email 매핑).
+                    var subtasksImported = await ImportSubtasksAsync(backupDb, wbsIdMap, ct);
+                    var dependenciesImported = await ImportDependenciesAsync(backupDb, wbsIdMap, ct);
+                    var (assignmentsImported, assignWarnings) = await ImportAssignmentsAsync(
+                        backupDb, wbsIdMap, resourceIdMap, ct);
+                    warnings.AddRange(assignWarnings);
+
                     // 4) Issue — AssigneeResourceId 는 Email 매핑 결과로 치환.
                     var issueIdMap = new Dictionary<int, int>();
                     var (issuesImported, assigneeMatched, assigneeMissing) = await ImportIssuesAsync(
                         backupDb, sourceProjectId, newProject.Id, resourceIdMap, issueIdMap, ct);
 
-                    // 5) Meeting — MarkdownPath 절대경로 rewrite.
+                    // 5) Meeting — MarkdownPath 절대경로 rewrite, 액션 아이템의 승격 ID 재매핑.
+                    var meetingIdMap = new Dictionary<int, int>();
                     var meetingsImported = await ImportMeetingsAsync(
-                        backupDb, sourceProjectId, newProject, ct);
+                        backupDb, sourceProjectId, newProject, issueIdMap, wbsIdMap, meetingIdMap, ct);
 
                     // 6) DevInfoItem — FilePath 절대경로 rewrite (Copy 모드만).
+                    var devInfoIdMap = new Dictionary<int, int>();
                     var (devInfoImported, devWarnings) = await ImportDevInfoAsync(
-                        backupDb, sourceProjectId, newProject, ct);
+                        backupDb, sourceProjectId, newProject, devInfoIdMap, ct);
                     warnings.AddRange(devWarnings);
 
                     // 7) WorkLog — Unique(ProjectId, Date) 는 새 ProjectId 라 충돌 없음.
@@ -467,13 +490,27 @@ public class ProjectService(
                         backupDb, sourceProjectId, newProject.Id, ct);
 
                     // 8) ChangeLog — SourceIssue/SourceWbs FK 재매핑.
+                    var changeLogIdMap = new Dictionary<int, int>();
                     var changeLogsImported = await ImportChangeLogsAsync(
-                        backupDb, sourceProjectId, newProject.Id, issueIdMap, wbsIdMap, ct);
+                        backupDb, sourceProjectId, newProject.Id, issueIdMap, wbsIdMap, changeLogIdMap, ct);
 
                     // 9) IssueWbsLink — 양측 FK 재매핑, 한쪽이라도 매핑 실패면 skip.
                     var (linksImported, linkWarnings) = await ImportIssueWbsLinksAsync(
                         backupDb, sourceProjectId, issueIdMap, wbsIdMap, ct);
                     warnings.AddRange(linkWarnings);
+
+                    // 9b) WBS ↔ 업무 정보 연결.
+                    var wbsDevInfoLinksImported = await ImportWbsDevInfoLinksAsync(
+                        backupDb, wbsIdMap, devInfoIdMap, ct);
+
+                    // 9c) 결정 기록 + 연결 3종 — 대체 사슬(SupersedesId)은 2-pass.
+                    var decisionsImported = await ImportDecisionsAsync(
+                        backupDb, sourceProjectId, newProject.Id,
+                        new ImportIdMaps(versionIdMap, wbsIdMap, issueIdMap, meetingIdMap, devInfoIdMap, changeLogIdMap, resourceIdMap), ct);
+
+                    // 9d) 프로젝트에 속한 TODO (프로젝트 없는 TODO 는 백업 대상 아님).
+                    var todosImported = await ImportTodosAsync(
+                        backupDb, sourceProjectId, newProject.Id, resourceIdMap, ct);
 
                     // 10) 프로젝트 폴더 복사 (DB commit 전 — 파일 실패 시 DB 도 함께 롤백)
                     if (extract.ProjectFolderDir is not null)
@@ -511,7 +548,9 @@ public class ProjectService(
                         wbsImported, versionsImported,
                         meetingsImported, devInfoImported,
                         workLogsImported, changeLogsImported, linksImported,
-                        warnings);
+                        warnings,
+                        decisionsImported, subtasksImported, dependenciesImported,
+                        assignmentsImported, wbsDevInfoLinksImported, todosImported);
                 }
                 catch
                 {
@@ -689,6 +728,8 @@ public class ProjectService(
             FolderPath = folder,
             CompletedDate = src.CompletedDate,
             IssueCustomColumnsJson = src.IssueCustomColumnsJson ?? string.Empty,
+            AutoGroupParents = src.AutoGroupParents,
+            GitRepoPath = src.GitRepoPath ?? string.Empty,
         };
         db.Projects.Add(newProject);
         await db.SaveChangesAsync(ct);
@@ -722,7 +763,7 @@ public class ProjectService(
         Dictionary<int, int> versionIdMap, Dictionary<int, int> wbsIdMap, CancellationToken ct)
     {
         var srcItems = await backupDb.WbsItems.AsNoTracking()
-            .Where(w => w.ProjectId == srcProjectId).ToListAsync(ct);
+            .Where(w => w.ProjectId == srcProjectId).OrderBy(w => w.Id).ToListAsync(ct);
         if (srcItems.Count == 0) return 0;
 
         // 1-pass: ParentId=null 로 모두 insert, version 만 즉시 매핑.
@@ -743,6 +784,10 @@ public class ProjectService(
             SortOrder = w.SortOrder,
             Notes = w.Notes ?? string.Empty,
             CompletedDate = w.CompletedDate,
+            ActualStartDate = w.ActualStartDate,
+            EstimateHours = w.EstimateHours,
+            BaselineStart = w.BaselineStart,
+            BaselineEnd = w.BaselineEnd,
         }).ToList();
         db.WbsItems.AddRange(newItems);
         await db.SaveChangesAsync(ct);
@@ -769,7 +814,7 @@ public class ProjectService(
         Dictionary<int, int> resourceIdMap, Dictionary<int, int> issueIdMap, CancellationToken ct)
     {
         var srcIssues = await backupDb.Issues.AsNoTracking()
-            .Where(i => i.ProjectId == srcProjectId).ToListAsync(ct);
+            .Where(i => i.ProjectId == srcProjectId).OrderBy(i => i.Id).ToListAsync(ct);
         if (srcIssues.Count == 0) return (0, 0, 0);
 
         var matched = 0;
@@ -802,6 +847,10 @@ public class ProjectService(
                 ResolvedDate = i.ResolvedDate,
                 Category = i.Category ?? string.Empty,
                 CustomFieldsJson = i.CustomFieldsJson ?? string.Empty,
+                // 프로젝트 안 이슈 번호(#N) — 새 프로젝트라 원래 번호를 그대로 써도 겹치지 않는다.
+                // 0 으로 두면 다음 앱 시작의 백필 전까지 '#0' 으로 보인다.
+                SequenceNumber = i.SequenceNumber,
+                IsFavorite = i.IsFavorite,
             };
         }).ToList();
         db.Issues.AddRange(newIssues);
@@ -812,10 +861,12 @@ public class ProjectService(
     }
 
     private async Task<int> ImportMeetingsAsync(
-        AppDbContext backupDb, int srcProjectId, Project newProject, CancellationToken ct)
+        AppDbContext backupDb, int srcProjectId, Project newProject,
+        Dictionary<int, int> issueIdMap, Dictionary<int, int> wbsIdMap, Dictionary<int, int> meetingIdMap,
+        CancellationToken ct)
     {
         var srcMeetings = await backupDb.Meetings.AsNoTracking()
-            .Where(m => m.ProjectId == srcProjectId).ToListAsync(ct);
+            .Where(m => m.ProjectId == srcProjectId).OrderBy(m => m.Id).ToListAsync(ct);
         if (srcMeetings.Count == 0) return 0;
 
         var meetingsDir = pathResolver.GetMeetingsFolder(newProject.FolderPath);
@@ -839,25 +890,65 @@ public class ProjectService(
                 Date = m.Date,
                 StartTime = m.StartTime,
                 EndTime = m.EndTime,
+                Category = m.Category,
                 Attendees = m.Attendees ?? string.Empty,
                 Topic = m.Topic ?? string.Empty,
                 Decisions = m.Decisions ?? string.Empty,
                 Discussion = m.Discussion ?? string.Empty,
-                ActionItems = m.ActionItems ?? string.Empty,
+                ActionItems = RemapPromotedIds(m.ActionItems ?? string.Empty, issueIdMap, wbsIdMap),
                 MarkdownPath = rewrittenPath,
+                IsFavorite = m.IsFavorite,
             };
         }).ToList();
         db.Meetings.AddRange(newMeetings);
         await db.SaveChangesAsync(ct);
+        for (var i = 0; i < srcMeetings.Count; i++)
+            meetingIdMap[srcMeetings[i].Id] = newMeetings[i].Id;
         return newMeetings.Count;
     }
 
+    /// <summary>
+    /// 액션 아이템 JSON 배열의 <c>promotedIssueId</c>·<c>promotedWbsItemId</c> 를 새 ID 로 바꾼다.
+    /// 가져온 프로젝트에 대응이 없으면(다른 프로젝트 항목이었거나 삭제됨) 키를 지운다 — 원래 DB 의 ID 를 그대로 두면
+    /// 이 DB 의 엉뚱한 항목을 '승격됨'으로 가리킨다. JSON 이 아니면 원문 그대로.
+    /// </summary>
+    public static string RemapPromotedIds(string actionItemsJson, IReadOnlyDictionary<int, int> issueIdMap, IReadOnlyDictionary<int, int> wbsIdMap)
+    {
+        if (string.IsNullOrWhiteSpace(actionItemsJson)) return actionItemsJson;
+        System.Text.Json.Nodes.JsonArray arr;
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(actionItemsJson) is not System.Text.Json.Nodes.JsonArray a) return actionItemsJson;
+            arr = a;
+        }
+        catch (System.Text.Json.JsonException) { return actionItemsJson; }
+
+        var changed = false;
+        foreach (var node in arr)
+        {
+            if (node is not System.Text.Json.Nodes.JsonObject obj) continue;
+            changed |= Remap(obj, "promotedIssueId", issueIdMap);
+            changed |= Remap(obj, "promotedWbsItemId", wbsIdMap);
+        }
+        return changed ? arr.ToJsonString() : actionItemsJson;
+
+        static bool Remap(System.Text.Json.Nodes.JsonObject obj, string key, IReadOnlyDictionary<int, int> map)
+        {
+            if (!obj.ContainsKey(key)) return false;
+            if (obj[key] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<int>(out var old) && map.TryGetValue(old, out var now))
+                obj[key] = now;
+            else
+                obj.Remove(key);
+            return true;
+        }
+    }
+
     private async Task<(int Imported, List<string> Warnings)> ImportDevInfoAsync(
-        AppDbContext backupDb, int srcProjectId, Project newProject, CancellationToken ct)
+        AppDbContext backupDb, int srcProjectId, Project newProject, Dictionary<int, int> devInfoIdMap, CancellationToken ct)
     {
         var warnings = new List<string>();
         var srcItems = await backupDb.DevInfoItems.AsNoTracking()
-            .Where(d => d.ProjectId == srcProjectId).ToListAsync(ct);
+            .Where(d => d.ProjectId == srcProjectId).OrderBy(d => d.Id).ToListAsync(ct);
         if (srcItems.Count == 0) return (0, warnings);
 
         var devFilesDir = pathResolver.GetDevFilesFolder(newProject.FolderPath);
@@ -888,10 +979,13 @@ public class ProjectService(
                 FilePath = filePath,
                 Url = d.Url ?? string.Empty,
                 Tags = d.Tags ?? string.Empty,
+                IsFavorite = d.IsFavorite,
             };
         }).ToList();
         db.DevInfoItems.AddRange(newItems);
         await db.SaveChangesAsync(ct);
+        for (var i = 0; i < srcItems.Count; i++)
+            devInfoIdMap[srcItems[i].Id] = newItems[i].Id;
         if (refCount > 0)
             warnings.Add($"업무 정보 {refCount} 건은 외부 경로 참조(Reference) 모드라 원본 머신의 경로를 그대로 유지합니다. 이 머신에서 파일이 없을 수 있습니다.");
         return (newItems.Count, warnings);
@@ -901,7 +995,7 @@ public class ProjectService(
         AppDbContext backupDb, int srcProjectId, int newProjectId, CancellationToken ct)
     {
         var srcLogs = await backupDb.WorkLogs.AsNoTracking()
-            .Where(w => w.ProjectId == srcProjectId).ToListAsync(ct);
+            .Where(w => w.ProjectId == srcProjectId).OrderBy(w => w.Id).ToListAsync(ct);
         if (srcLogs.Count == 0) return 0;
         var newLogs = srcLogs.Select(w => new WorkLog
         {
@@ -918,10 +1012,10 @@ public class ProjectService(
 
     private async Task<int> ImportChangeLogsAsync(
         AppDbContext backupDb, int srcProjectId, int newProjectId,
-        Dictionary<int, int> issueIdMap, Dictionary<int, int> wbsIdMap, CancellationToken ct)
+        Dictionary<int, int> issueIdMap, Dictionary<int, int> wbsIdMap, Dictionary<int, int> changeLogIdMap, CancellationToken ct)
     {
         var srcLogs = await backupDb.ChangeLogs.AsNoTracking()
-            .Where(c => c.ProjectId == srcProjectId).ToListAsync(ct);
+            .Where(c => c.ProjectId == srcProjectId).OrderBy(c => c.Id).ToListAsync(ct);
         if (srcLogs.Count == 0) return 0;
         var newLogs = srcLogs.Select(c => new ChangeLog
         {
@@ -932,9 +1026,12 @@ public class ProjectService(
             RelatedDocLinks = c.RelatedDocLinks ?? string.Empty,
             SourceIssueId = c.SourceIssueId.HasValue && issueIdMap.TryGetValue(c.SourceIssueId.Value, out var ni) ? ni : null,
             SourceWbsItemId = c.SourceWbsItemId.HasValue && wbsIdMap.TryGetValue(c.SourceWbsItemId.Value, out var nw) ? nw : null,
+            IsFavorite = c.IsFavorite,
         }).ToList();
         db.ChangeLogs.AddRange(newLogs);
         await db.SaveChangesAsync(ct);
+        for (var i = 0; i < srcLogs.Count; i++)
+            changeLogIdMap[srcLogs[i].Id] = newLogs[i].Id;
         return newLogs.Count;
     }
 
@@ -975,6 +1072,187 @@ public class ProjectService(
         if (skipped > 0)
             warnings.Add($"이슈-WBS 링크 {skipped} 건은 양쪽 매핑 실패로 가져오지 못했습니다.");
         return (newLinks.Count, warnings);
+    }
+
+    // 가져오기 중 원래 ID → 새 ID 대응표 묶음 (결정 기록처럼 여러 종류를 가리키는 엔티티용).
+    private sealed record ImportIdMaps(
+        Dictionary<int, int> Versions, Dictionary<int, int> Wbs, Dictionary<int, int> Issues,
+        Dictionary<int, int> Meetings, Dictionary<int, int> DevInfo, Dictionary<int, int> ChangeLogs,
+        Dictionary<int, int> Resources);
+
+    private static int? MapId(int? id, Dictionary<int, int> map)
+        => id is int v && map.TryGetValue(v, out var now) ? now : null;
+
+    private async Task<int> ImportSubtasksAsync(
+        AppDbContext backupDb, Dictionary<int, int> wbsIdMap, CancellationToken ct)
+    {
+        if (wbsIdMap.Count == 0) return 0;
+        var srcIds = wbsIdMap.Keys.ToList();
+        var src = await backupDb.WbsSubtasks.AsNoTracking()
+            .Where(s => srcIds.Contains(s.WbsItemId)).OrderBy(s => s.Id).ToListAsync(ct);
+        if (src.Count == 0) return 0;
+        db.WbsSubtasks.AddRange(src.Select(s => new WbsSubtask
+        {
+            WbsItemId = wbsIdMap[s.WbsItemId],
+            Title = s.Title ?? string.Empty,
+            IsDone = s.IsDone,
+            CompletedAt = s.CompletedAt,
+            SortOrder = s.SortOrder,
+        }));
+        await db.SaveChangesAsync(ct);
+        return src.Count;
+    }
+
+    private async Task<int> ImportDependenciesAsync(
+        AppDbContext backupDb, Dictionary<int, int> wbsIdMap, CancellationToken ct)
+    {
+        if (wbsIdMap.Count == 0) return 0;
+        var srcIds = wbsIdMap.Keys.ToList();
+        var src = await backupDb.WbsDependencies.AsNoTracking()
+            .Where(d => srcIds.Contains(d.PredecessorId) && srcIds.Contains(d.SuccessorId))
+            .OrderBy(d => d.Id).ToListAsync(ct);
+        if (src.Count == 0) return 0;
+        db.WbsDependencies.AddRange(src.Select(d => new WbsDependency
+        {
+            PredecessorId = wbsIdMap[d.PredecessorId],
+            SuccessorId = wbsIdMap[d.SuccessorId],
+            Type = d.Type,
+            LagDays = d.LagDays,
+        }));
+        await db.SaveChangesAsync(ct);
+        return src.Count;
+    }
+
+    // 자원 배정 — 자원은 마스터 데이터라 가져오지 않고 Email 로 현재 DB 자원에 붙인다. 못 찾으면 건너뛰고 경고.
+    private async Task<(int Imported, List<string> Warnings)> ImportAssignmentsAsync(
+        AppDbContext backupDb, Dictionary<int, int> wbsIdMap, Dictionary<int, int> resourceIdMap, CancellationToken ct)
+    {
+        var warnings = new List<string>();
+        if (wbsIdMap.Count == 0) return (0, warnings);
+        var srcIds = wbsIdMap.Keys.ToList();
+        var src = await backupDb.WbsAssignments.AsNoTracking()
+            .Where(a => srcIds.Contains(a.WbsItemId)).OrderBy(a => a.Id).ToListAsync(ct);
+        var mapped = src.Where(a => resourceIdMap.ContainsKey(a.ResourceId)).ToList();
+        if (mapped.Count > 0)
+        {
+            db.WbsAssignments.AddRange(mapped.Select(a => new WbsAssignment
+            {
+                WbsItemId = wbsIdMap[a.WbsItemId],
+                ResourceId = resourceIdMap[a.ResourceId],
+                AllocationPercent = a.AllocationPercent,
+            }));
+            await db.SaveChangesAsync(ct);
+        }
+        var skipped = src.Count - mapped.Count;
+        if (skipped > 0)
+            warnings.Add($"자원 배정 {skipped} 건은 같은 이메일의 자원이 이 DB 에 없어 가져오지 못했습니다.");
+        return (mapped.Count, warnings);
+    }
+
+    private async Task<int> ImportWbsDevInfoLinksAsync(
+        AppDbContext backupDb, Dictionary<int, int> wbsIdMap, Dictionary<int, int> devInfoIdMap, CancellationToken ct)
+    {
+        if (wbsIdMap.Count == 0 || devInfoIdMap.Count == 0) return 0;
+        var srcIds = wbsIdMap.Keys.ToList();
+        var src = await backupDb.WbsDevInfoLinks.AsNoTracking()
+            .Where(l => srcIds.Contains(l.WbsItemId)).OrderBy(l => l.Id).ToListAsync(ct);
+        var mapped = src.Where(l => devInfoIdMap.ContainsKey(l.DevInfoItemId)).ToList();
+        if (mapped.Count == 0) return 0;
+        db.WbsDevInfoLinks.AddRange(mapped.Select(l => new WbsDevInfoLink
+        {
+            WbsItemId = wbsIdMap[l.WbsItemId],
+            DevInfoItemId = devInfoIdMap[l.DevInfoItemId],
+        }));
+        await db.SaveChangesAsync(ct);
+        return mapped.Count;
+    }
+
+    private async Task<int> ImportDecisionsAsync(
+        AppDbContext backupDb, int srcProjectId, int newProjectId, ImportIdMaps maps, CancellationToken ct)
+    {
+        var src = await backupDb.Decisions.AsNoTracking()
+            .Where(d => d.ProjectId == srcProjectId).OrderBy(d => d.Id).ToListAsync(ct);
+        if (src.Count == 0) return 0;
+
+        // 1-pass: 대체 사슬 없이 insert.
+        var created = src.Select(d => new Decision
+        {
+            ProjectId = newProjectId,
+            Title = d.Title ?? string.Empty,
+            Type = d.Type,
+            Status = d.Status,
+            DecidedDate = d.DecidedDate,
+            Content = d.Content ?? string.Empty,
+            Background = d.Background ?? string.Empty,
+            Alternatives = d.Alternatives ?? string.Empty,
+            EvidenceLinks = d.EvidenceLinks ?? string.Empty,
+            SourceMeetingId = MapId(d.SourceMeetingId, maps.Meetings),
+            SourceText = d.SourceText ?? string.Empty,
+            DeciderResourceId = MapId(d.DeciderResourceId, maps.Resources),
+            DeciderName = d.DeciderName ?? string.Empty,
+            Consulted = d.Consulted ?? string.Empty,
+            Impact = d.Impact,
+            ReviewCondition = d.ReviewCondition ?? string.Empty,
+            ReviewDate = d.ReviewDate,
+            WithdrawnReason = d.WithdrawnReason ?? string.Empty,
+            WbsVersionId = MapId(d.WbsVersionId, maps.Versions),
+            // 변경이력에서 옮긴 결정이면 그 출처 ID 도 새 ID 로 (대응이 없으면 키 제거).
+            CustomFieldsJson = DecisionService.ChangeLogIdOf(d.CustomFieldsJson) is int cl
+                ? DecisionService.WithChangeLogId(d.CustomFieldsJson, MapId(cl, maps.ChangeLogs))
+                : d.CustomFieldsJson ?? string.Empty,
+        }).ToList();
+        db.Decisions.AddRange(created);
+        await db.SaveChangesAsync(ct);
+        var decisionIdMap = new Dictionary<int, int>();
+        for (var i = 0; i < src.Count; i++) decisionIdMap[src[i].Id] = created[i].Id;
+
+        // 2-pass: 대체 사슬.
+        var chained = false;
+        for (var i = 0; i < src.Count; i++)
+        {
+            if (MapId(src[i].SupersedesId, decisionIdMap) is int sup) { created[i].SupersedesId = sup; chained = true; }
+        }
+        if (chained) await db.SaveChangesAsync(ct);
+
+        // 연결 3종 — 대상이 가져온 프로젝트에 없으면 건너뛴다.
+        var srcIds = decisionIdMap.Keys.ToList();
+        var wbsLinks = await backupDb.DecisionWbsLinks.AsNoTracking()
+            .Where(l => srcIds.Contains(l.DecisionId)).OrderBy(l => l.Id).ToListAsync(ct);
+        db.DecisionWbsLinks.AddRange(wbsLinks.Where(l => maps.Wbs.ContainsKey(l.WbsItemId))
+            .Select(l => new DecisionWbsLink { DecisionId = decisionIdMap[l.DecisionId], WbsItemId = maps.Wbs[l.WbsItemId] }));
+        var issueLinks = await backupDb.DecisionIssueLinks.AsNoTracking()
+            .Where(l => srcIds.Contains(l.DecisionId)).OrderBy(l => l.Id).ToListAsync(ct);
+        db.DecisionIssueLinks.AddRange(issueLinks.Where(l => maps.Issues.ContainsKey(l.IssueId))
+            .Select(l => new DecisionIssueLink { DecisionId = decisionIdMap[l.DecisionId], IssueId = maps.Issues[l.IssueId] }));
+        var devLinks = await backupDb.DecisionDevInfoLinks.AsNoTracking()
+            .Where(l => srcIds.Contains(l.DecisionId)).OrderBy(l => l.Id).ToListAsync(ct);
+        db.DecisionDevInfoLinks.AddRange(devLinks.Where(l => maps.DevInfo.ContainsKey(l.DevInfoItemId))
+            .Select(l => new DecisionDevInfoLink { DecisionId = decisionIdMap[l.DecisionId], DevInfoItemId = maps.DevInfo[l.DevInfoItemId] }));
+        await db.SaveChangesAsync(ct);
+        return created.Count;
+    }
+
+    private async Task<int> ImportTodosAsync(
+        AppDbContext backupDb, int srcProjectId, int newProjectId, Dictionary<int, int> resourceIdMap, CancellationToken ct)
+    {
+        var src = await backupDb.TodoItems.AsNoTracking()
+            .Where(t => t.ProjectId == srcProjectId).OrderBy(t => t.Id).ToListAsync(ct);
+        if (src.Count == 0) return 0;
+        db.TodoItems.AddRange(src.Select(t => new TodoItem
+        {
+            ProjectId = newProjectId,
+            Title = t.Title ?? string.Empty,
+            Notes = t.Notes ?? string.Empty,
+            AssigneeResourceId = MapId(t.AssigneeResourceId, resourceIdMap),
+            DueDate = t.DueDate,
+            Status = t.Status,
+            CompletedDate = t.CompletedDate,
+            Recurrence = t.Recurrence,
+            RecurrenceInterval = t.RecurrenceInterval,
+            SortOrder = t.SortOrder,
+        }));
+        await db.SaveChangesAsync(ct);
+        return src.Count;
     }
 
     // 디렉토리 내용을 다른 디렉토리로 재귀 복사 (덮어쓰기).

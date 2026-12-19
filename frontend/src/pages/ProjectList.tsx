@@ -183,6 +183,7 @@ export function ProjectList() {
         t('projects:toast.importWbs', { count: result.wbsItemsImported }),
         t('projects:toast.importMeetings', { count: result.meetingsImported }),
       ];
+      if (result.decisionsImported > 0) parts.push(t('projects:toast.importDecisions', { count: result.decisionsImported }));
       toast.success(t('projects:toast.imported', { name: result.newProjectName, summary: parts.join(', ') }));
       for (const w of result.warnings) toast.warning(w, { duration: 8000 });
       // 목록 새로고침.

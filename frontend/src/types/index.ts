@@ -106,6 +106,12 @@ export interface ImportProjectResult {
   changeLogsImported: number;
   issueWbsLinksImported: number;
   warnings: string[];
+  decisionsImported: number;
+  subtasksImported: number;
+  dependenciesImported: number;
+  assignmentsImported: number;
+  wbsDevInfoLinksImported: number;
+  todosImported: number;
 }
 
 // 시작 화면 위젯(E-2). across-project myOpenItems + dueSoonItems.
