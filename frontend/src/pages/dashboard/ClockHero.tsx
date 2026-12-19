@@ -1,6 +1,6 @@
 // 대시보드 상단 히어로(일정형) — 왼쪽 프로젝트 시계, 오른쪽 KPI 6칸. 시안 docs/mockups/retro-dashboard.html 탭 1.
 // 시계 데이터(WBS 트리·회의록·결정·변경이력·이슈)는 여기서 따로 받는다. 실패하거나 그릴 수 없으면 fallback(기존 KPI 줄).
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { wbsApi } from '../../api/wbs';
@@ -35,6 +35,7 @@ export function ClockHero({ project, riskSignals, thisWeekWorkLog, fallback }: P
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<ClockFocus>(null);
   const [zoom, setZoom] = useState(false);
+  const zoomFocusRef = useRef<HTMLDivElement>(null);
   const [showMarkers, setShowMarkers] = useState<boolean>(() => {
     try { return localStorage.getItem(MARKERS_KEY) !== '0'; } catch { return true; }
   });
@@ -172,8 +173,12 @@ export function ClockHero({ project, riskSignals, thisWeekWorkLog, fallback }: P
         </div>
       </div>
       {/* 크게 보기 — 같은 시계를 화면 높이에 맞춰 키운다(SVG 라 글자·표식도 함께 커진다). */}
-      <Modal open={zoom} onClose={() => setZoom(false)} title={project.name} size="xxl">
-        <ProjectClock {...clockProps} focus={null} maxWidth="min(68vh, 860px)" />
+      {/* 첫 포커스는 표식이 아니라 그림 전체 — 모달 기본값(첫 포커스 가능 요소)이면 테두리 표식이 포커스를 받아
+          연결 작업만 밝고 나머지가 흐려진 채로 열린다. Tab 으로 표식에 가면 그때 강조된다. */}
+      <Modal open={zoom} onClose={() => setZoom(false)} title={project.name} size="xxl" initialFocusRef={zoomFocusRef}>
+        <div ref={zoomFocusRef} tabIndex={-1} className="outline-none">
+          <ProjectClock {...clockProps} focus={null} maxWidth="min(68vh, 860px)" />
+        </div>
         <div className="max-w-[860px] mx-auto">{legend}</div>
       </Modal>
     </div>
