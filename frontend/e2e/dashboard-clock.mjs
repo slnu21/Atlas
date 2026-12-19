@@ -161,6 +161,16 @@ const bigW = (await bigSvg.boundingBox())?.width ?? 0;
 check('크게 보기: 모달 시계가 1.6배 이상', bigW >= smallW * 1.6, `${Math.round(smallW)} → ${Math.round(bigW)}`);
 check('크게 보기: 표식·범례 함께', await bigSvg.locator('[role="button"]').count() === 3 && await dlg.getByLabel('테두리 표식').count() === 1);
 await page.waitForTimeout(400); // 모달 페이드인이 끝난 뒤 찍는다
+// 열자마자 표식이 포커스를 받아 나머지 작업이 흐려지면 안 된다(사용자 신고: 어두운 초록 → 마우스가 나가야 밝아짐).
+const zoomFocus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+const dimOnOpen = await bigSvg.locator('g[opacity="0.15"], path[opacity="0.15"]').count();
+check('크게 보기: 열 때 표식 포커스·흐림 없음', dimOnOpen === 0 && !/^(회의록|결정|방향 전환) · /.test(zoomFocus || ''), `dim=${dimOnOpen} focus=${zoomFocus}`);
+await page.keyboard.press('Tab');
+await page.waitForTimeout(250);
+const tabFocus = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+check('크게 보기: Tab → 표식 포커스 시 연결 작업 강조', /^(회의록|결정|방향 전환) · /.test(tabFocus) && await bigSvg.locator('g[opacity="0.15"], path[opacity="0.15"]').count() > 0, tabFocus);
+await page.keyboard.press('Shift+Tab');
+await page.waitForTimeout(250);
 await page.screenshot({ path: path.join(out, 'clock-zoom.png') }).catch(() => {});
 await page.keyboard.press('Escape');
 await page.waitForTimeout(200);
