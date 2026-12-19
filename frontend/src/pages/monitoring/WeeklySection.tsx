@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 import { NotebookPen, Download, Calendar, AlertCircle } from 'lucide-react';
 import { Markdown } from '../../components/ui/Markdown';
 import { Button, Card, Badge, Spinner } from '../../components/ui';
+import { weeklyDayLabel } from '../../utils/calendarFormat';
 import type {
   NextWeekPlanByProject,
   OpenIssuesByProject,
@@ -42,7 +43,7 @@ function buildReviewMarkdown(review: WeeklyReview, t: TFunction): string {
   return lines.join('\n');
 }
 
-function buildWeeklyMarkdown(data: WeeklyWorkLog, t: TFunction, openIssues: OpenIssuesByProject[] = [], review: WeeklyReview | null = null, plan: NextWeekPlanByProject[] = []): string {
+function buildWeeklyMarkdown(data: WeeklyWorkLog, t: TFunction, lang: string, openIssues: OpenIssuesByProject[] = [], review: WeeklyReview | null = null, plan: NextWeekPlanByProject[] = []): string {
   const weekStart = data.weekStart.slice(0, 10);
   // 종료일 = 주 시작 + 4일 (월~금)
   const start = new Date(weekStart);
@@ -75,7 +76,7 @@ function buildWeeklyMarkdown(data: WeeklyWorkLog, t: TFunction, openIssues: Open
         const hasAny = fields.some((f) => (d[f.key] ?? '').trim() !== '');
         if (!hasAny) continue;
         const dateShort = d.date.slice(5, 10).replace('-', '/');
-        lines.push(`### ${d.dayLabel} (${dateShort})`);
+        lines.push(`### ${weeklyDayLabel(d, lang, t('monitoring:logs.weekFinal'))} (${dateShort})`);
         for (const f of fields) {
           const val = (d[f.key] ?? '').trim();
           if (!val) continue;
@@ -119,8 +120,8 @@ function buildWeeklyMarkdown(data: WeeklyWorkLog, t: TFunction, openIssues: Open
   return lines.join('\n');
 }
 
-function downloadWeeklyMarkdown(data: WeeklyWorkLog, t: TFunction, openIssues: OpenIssuesByProject[] = [], review: WeeklyReview | null = null, plan: NextWeekPlanByProject[] = []) {
-  const md = buildWeeklyMarkdown(data, t, openIssues, review, plan);
+function downloadWeeklyMarkdown(data: WeeklyWorkLog, t: TFunction, lang: string, openIssues: OpenIssuesByProject[] = [], review: WeeklyReview | null = null, plan: NextWeekPlanByProject[] = []) {
+  const md = buildWeeklyMarkdown(data, t, lang, openIssues, review, plan);
   const weekStart = data.weekStart.slice(0, 10);
   const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -148,7 +149,7 @@ export function WeeklySection({
   review?: WeeklyReview | null;
   plan?: NextWeekPlanByProject[];
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const muted = variant === 'muted';
   const titleCls = muted ? 'text-secondary' : 'text-primary';
   const iconCls = muted ? 'text-muted' : 'text-accent';
@@ -173,7 +174,7 @@ export function WeeklySection({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => downloadWeeklyMarkdown(data!, t, openIssues, review, plan)}
+            onClick={() => downloadWeeklyMarkdown(data!, t, i18n.language, openIssues, review, plan)}
             leadingIcon={<Download size={14} />}
             title={t('monitoring:logs.exportTitle')}
           >
@@ -278,9 +279,10 @@ function ProjectWeekCard({
 }
 
 function DayBlock({ day, field }: { day: WeeklyWorkLogDay; field: WorkLogField }) {
+  const { t, i18n } = useTranslation();
   return (
     <div>
-      <p className="text-xs font-semibold text-secondary">{day.dayLabel}</p>
+      <p className="text-xs font-semibold text-secondary">{weeklyDayLabel(day, i18n.language, t('monitoring:logs.weekFinal'))}</p>
       <div className="markdown-body pl-3"><Markdown>{day[field]}</Markdown></div>
     </div>
   );

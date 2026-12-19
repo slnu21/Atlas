@@ -454,11 +454,12 @@ export interface UpsertWorkLog {
 
 export interface WeeklyWorkLogDay {
   dayIndex: number;
-  dayLabel: string;
+  dayLabel: string;   // 서버가 붙인 한국어 요일 — 화면은 weeklyDayLabel() 로 UI 언어에 맞춘다
   date: string;
   done: string;
   plan: string;
   issues: string;
+  isWeekFinal?: boolean;
 }
 
 export interface WeeklyWorkLogProject {

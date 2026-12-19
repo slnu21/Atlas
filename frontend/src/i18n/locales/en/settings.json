@@ -349,6 +349,13 @@
     "foundDb": "Found existing Atlas data in this folder{{suffix}}. Switching to use this data.",
     "projectCount": " ({{count}} projects)",
     "notWritable": "No write permission — this folder can't be used.",
+    "warn": {
+      "empty": "The path is empty.",
+      "notWritable": "You don't have write permission for this folder.",
+      "parentNotWritable": "You don't have write permission for this folder (or its parent).",
+      "notAtlasDb": "The projectmanager.db in this folder doesn't look like an Atlas database.",
+      "cloudSync": "This path looks like a synced folder such as OneDrive or Dropbox. That can corrupt the SQLite database, so it isn't recommended."
+    },
     "saving": "Saving..."
   },
   "colorFields": {

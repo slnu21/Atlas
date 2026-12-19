@@ -42,7 +42,10 @@ public class SystemController : ControllerBase
     public IActionResult Preview([FromBody] SetDataFolderRequest req)
     {
         var path = (req.Path ?? string.Empty).Trim();
+        // warnings = 한국어 문장(예전 클라이언트용), warningCodes = 같은 순서의 코드 — 화면은 코드로 UI 언어 문구를 고른다.
         var warnings = new List<string>();
+        var warningCodes = new List<string>();
+        void Warn(string code, string text) { warningCodes.Add(code); warnings.Add(text); }
 
         if (string.IsNullOrEmpty(path))
         {
@@ -53,6 +56,7 @@ public class SystemController : ControllerBase
                 hasExistingDb = false,
                 projectCount = (int?)null,
                 warnings = new[] { "경로가 비어 있습니다." },
+                warningCodes = new[] { "empty" },
             });
         }
 
@@ -64,14 +68,14 @@ public class SystemController : ControllerBase
         if (exists)
         {
             isWritable = CheckWritable(path);
-            if (!isWritable) warnings.Add("이 폴더에 쓰기 권한이 없습니다.");
+            if (!isWritable) Warn("notWritable", "이 폴더에 쓰기 권한이 없습니다.");
 
             var dbPath = Path.Combine(path, "projectmanager.db");
             hasExistingDb = System.IO.File.Exists(dbPath);
             if (hasExistingDb)
             {
                 projectCount = TryCountProjects(dbPath, out var dbWarning);
-                if (dbWarning is not null) warnings.Add(dbWarning);
+                if (dbWarning is not null) Warn("notAtlasDb", dbWarning);
             }
         }
         else
@@ -79,13 +83,13 @@ public class SystemController : ControllerBase
             // 폴더가 없으면 부모 폴더의 쓰기 권한으로 추정 (저장 단계에서 CreateDirectory 시도).
             var parent = Path.GetDirectoryName(path);
             isWritable = !string.IsNullOrEmpty(parent) && Directory.Exists(parent) && CheckWritable(parent!);
-            if (!isWritable) warnings.Add("이 폴더(또는 상위 폴더)에 쓰기 권한이 없습니다.");
+            if (!isWritable) Warn("parentNotWritable", "이 폴더(또는 상위 폴더)에 쓰기 권한이 없습니다.");
         }
 
         if (LooksLikeCloudSync(path))
-            warnings.Add("이 경로는 OneDrive/Dropbox 같은 자동 동기화 폴더로 보입니다. SQLite 데이터베이스 손상 위험이 있어 권장하지 않습니다.");
+            Warn("cloudSync", "이 경로는 OneDrive/Dropbox 같은 자동 동기화 폴더로 보입니다. SQLite 데이터베이스 손상 위험이 있어 권장하지 않습니다.");
 
-        return Ok(new { exists, isWritable, hasExistingDb, projectCount, warnings });
+        return Ok(new { exists, isWritable, hasExistingDb, projectCount, warnings, warningCodes });
     }
 
     [HttpPut("data-folder")]

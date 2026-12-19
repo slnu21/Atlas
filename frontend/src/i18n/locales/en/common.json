@@ -1,4 +1,8 @@
 {
+  "serverTitle": {
+    "worklog": "{{date}} work log",
+    "changelog": "Change #{{id}}"
+  },
   "confirm": "Confirm",
   "cancel": "Cancel",
   "delete": "Delete",

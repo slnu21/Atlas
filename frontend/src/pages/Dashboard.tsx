@@ -14,10 +14,11 @@ import { wbsStatusBadge, impactBadge, issueStatusBadge, issuePriorityBadge } fro
 import { formatNumber } from '../i18n/format';
 import { ThroughputSpark } from '../components/ThroughputSpark';
 import { isOngoing, signed } from '../utils/projectKind';
+import { weekdayShort } from '../utils/calendarFormat';
 import type { ProjectDashboard, ActivityLog, ProjectThroughput } from '../types';
 
 export function Dashboard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { projectId } = useParams<{ projectId: string }>();
   const [data, setData] = useState<ProjectDashboard | null>(null);
@@ -319,7 +320,7 @@ export function Dashboard() {
                   const firstLine = (d.done || d.plan || d.issues).split('\n').find((l) => l.trim()) ?? '';
                   return (
                     <div key={d.dayIndex} className="flex items-baseline gap-2 py-1 border-b border-default last:border-0">
-                      <span className="text-xs text-muted font-medium shrink-0 w-12">{d.dayLabel} {d.date.slice(5).replace('-', '/')}</span>
+                      <span className="text-xs text-muted font-medium shrink-0 min-w-12 whitespace-nowrap">{weekdayShort(d.date, i18n.language)} {d.date.slice(5, 10).replace('-', '/')}</span>
                       <span className="text-sm text-secondary line-clamp-1 flex-1 min-w-0">{firstLine || t('dashboard:emptyEntry')}</span>
                     </div>
                   );
