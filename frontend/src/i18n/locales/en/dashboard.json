@@ -13,7 +13,48 @@
     "overdueWbs": "Overdue WBS",
     "endDateExceeded": "Past end date",
     "dueSoon": "Due soon",
-    "within7days": "Within 7 days"
+    "within7days": "Within 7 days",
+    "progress": "Progress",
+    "progressHelp": "Share of effort in finished tasks. Tasks without an estimate count by business days, or 1 if they have no dates. Groups, milestones and suspended tasks are left out (same number as the WBS screen).",
+    "elapsed": "{{pct}}% of schedule elapsed",
+    "behind": "{{pt}} pts behind",
+    "ahead": "{{pt}} pts ahead",
+    "openIssues": "Open issues",
+    "highOpen": "{{count}} high",
+    "noHigh": "None high"
+  },
+  "clock": {
+    "aria": "Project clock — {{progress}}% done, {{elapsed}}% of schedule elapsed",
+    "center": "done · {{elapsed}}% elapsed",
+    "ungrouped": "Ungrouped",
+    "late_one": "{{count}} day late",
+    "late_other": "{{count}} days late",
+    "soon": "Due within 7 days",
+    "rollupDone": "{{pct}}% done",
+    "openHint": "click to open",
+    "linked_one": "{{count}} linked task — highlighted on the clock",
+    "linked_other": "{{count}} linked tasks — highlighted on the clock",
+    "noLinks": "No linked tasks",
+    "today": "Today {{date}}",
+    "none": "None",
+    "more": "+{{count}} more",
+    "marker": {
+      "meeting": "Meeting",
+      "decision": "Decision",
+      "change": "Direction change"
+    },
+    "legend": {
+      "done": "Done",
+      "inProgress": "In progress",
+      "planned": "Planned",
+      "late": "Late",
+      "milestone": "Milestone",
+      "markers": "Rim markers"
+    },
+    "markersHelp": "Shows meetings (●), decision records (▲) and direction-change log entries (△) on the clock's rim at their dates. Hover one to highlight only its linked tasks; click to open it.",
+    "undated_one": "{{count}} task without dates is left off the clock",
+    "undated_other": "{{count}} tasks without dates are left off the clock",
+    "rolledUp": "Many tasks, so each phase is shown as one arc"
   },
   "info": {
     "startDate": "Start date",

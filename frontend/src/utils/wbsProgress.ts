@@ -16,18 +16,22 @@ export function wbsProgressOf(item: WbsItem): number | null {
 
   if (item.rollupProgress != null) return item.rollupProgress;
 
-  if ((item.children?.length ?? 0) > 0) {
-    let total = 0, done = 0;
-    const visit = (n: WbsItem) => {
-      if (n.kind !== 'Group' && !n.isMilestone && n.status !== 'Suspended') {
-        const w = wbsWeightOf(n, (n.children?.length ?? 0) > 0);
-        total += w;
-        if (n.status === 'Done') done += w;
-      }
-      n.children?.forEach(visit);
-    };
-    item.children?.forEach(visit);
-    return total > 0 ? done / total : null;
-  }
+  if ((item.children?.length ?? 0) > 0) return wbsTreeProgress(item.children ?? []);
   return null;
+}
+
+// 트리 전체(루트 목록)의 가중 완료율 0~1 — 프로젝트 대시보드 진척률. 작업이 없으면 null.
+// 정의는 위 wbsProgressOf 의 자손 계산과 같다(그룹·마일스톤·중단 제외, 가중치 = wbsWeight).
+export function wbsTreeProgress(roots: WbsItem[]): number | null {
+  let total = 0, done = 0;
+  const visit = (n: WbsItem) => {
+    if (n.kind !== 'Group' && !n.isMilestone && n.status !== 'Suspended') {
+      const w = wbsWeightOf(n, (n.children?.length ?? 0) > 0);
+      total += w;
+      if (n.status === 'Done') done += w;
+    }
+    n.children?.forEach(visit);
+  };
+  roots.forEach(visit);
+  return total > 0 ? done / total : null;
 }
