@@ -1,5 +1,7 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactElement } from 'react';
-import { textWidth } from '../../utils/projectMap/labels';
+import {
+  boxAround, boxesOverlap, nodeLabelBox, nodeLabelText, placeGroupChips, textWidth, type Box, type ChipRequest,
+} from '../../utils/projectMap/labels';
 import { loopPath } from '../../utils/projectMap/layout';
 import {
   badgeR, convexHull, isAlarm, progressOf, type BadgeState, type LensLayout, type Pose, type RelKind,
@@ -98,6 +100,34 @@ function LensSceneImpl({ model, L, pal: C, color, states, rel, today, sel, path,
     return out;
   }, [L, sel, rel, path, color, C]);
 
+  // 이름표 — 작업 이름표를 먼저 정하고(고른 것·경로·연결 렌즈 표시·충분히 확대), 무리 이름표는 배지와 그 작업 이름표를 피해 자리를 고른다.
+  // 그래도 무리 이름표에 덮이는 작업 이름표는 숨긴다(고른 것·경로는 남긴다).
+  const { chips, labeled } = useMemo(() => {
+    const wanted = new Set<string>();
+    const obstacles: Box[] = [];
+    const labelBox = new Map<string, Box>();
+    for (const n of nodes) {
+      const p = L.pos.get(n.id);
+      if (!p || (p.o ?? 1) <= 0) continue;
+      const s = p.s ?? 1, r = badgeR(n.links.length);
+      obstacles.push(boxAround(p.x, p.y, 2 * r * s + 4, 2 * r * s + 4));
+      if (!p.far && (n.id === sel || pathSet.has(n.id) || (L.lens === 'link' ? !!p.lab : false) || (zoomed && !p.sat))) {
+        wanted.add(n.id);
+        const b = nodeLabelBox(p.x, p.y, r, s, n.name, upp);
+        labelBox.set(n.id, b);
+        obstacles.push(b);
+      }
+    }
+    const placed = placeGroupChips(groupChipRequests(L, upp), obstacles);
+    const chipBoxes = groupChipRequests(L, upp).flatMap((q) => { const at = placed.get(q.id); return at ? [boxAround(at.x, at.y, q.w, q.h)] : []; });
+    for (const id of [...wanted]) {
+      if (id === sel || pathSet.has(id)) continue;
+      const b = labelBox.get(id)!;
+      if (chipBoxes.some((c) => boxesOverlap(b, c))) wanted.delete(id);
+    }
+    return { chips: placed, labeled: wanted };
+  }, [L, nodes, sel, pathSet, zoomed, upp]);
+
   const edgesRef = useRef(edges);
 
   useLayoutEffect(() => {
@@ -147,13 +177,13 @@ function LensSceneImpl({ model, L, pal: C, color, states, rel, today, sel, path,
     <g>
       <Backdrop L={L} pal={C} />
       <g key={`${L.lens}:${L.center ?? ''}`} className="lens-fade">
-        <Guides L={L} pal={C} moreText={moreText} upp={upp} />
+        <Guides L={L} pal={C} moreText={moreText} chips={chips} />
       </g>
       <g ref={edgeRef} pointerEvents="none" />
       <g>
         {nodes.map((n) => {
           const p = L.pos.get(n.id), st = states.get(n.id) ?? 'none';
-          const lab = !!p && !p.far && (n.id === sel || pathSet.has(n.id) || (L.lens === 'link' ? !!p.lab : false) || (zoomed && !p.sat));
+          const lab = labeled.has(n.id);
           return (
             <Badge key={n.id} n={n} st={st} col={color.get(n.id) ?? C.inkSoft} pal={C} today={today}
               selected={n.id === sel} inPath={pathSet.has(n.id)} lab={lab} s={p?.s ?? 1} reg={reg} />
@@ -203,7 +233,7 @@ function Chip({ x, y, label, sub, pal: C, accent, faint, hot }: { x: number; y: 
   );
 }
 
-const Guides = memo(function Guides({ L, pal: C, moreText, upp }: { L: LensLayout; pal: MapPalette; moreText: (n: number) => string; upp: number }) {
+const Guides = memo(function Guides({ L, pal: C, moreText, chips }: { L: LensLayout; pal: MapPalette; moreText: (n: number) => string; chips: Map<string, { x: number; y: number }> }) {
   const out: ReactElement[] = [];
   L.guides.forEach((g, i) => {
     switch (g.t) {
@@ -222,22 +252,32 @@ const Guides = memo(function Guides({ L, pal: C, moreText, upp }: { L: LensLayou
         </g>); break;
     }
   });
-  // 무리 이름표 — 윤곽 위 › 아래 › 가운데 중 다른 이름표와 안 겹치는 첫 자리(이름표는 화면 px 크기라 upp 로 환산)
-  const taken: [number, number, number, number][] = [];
+  // 무리 이름표 — 자리는 LensSceneImpl 이 배지·작업 이름표까지 피해서 미리 골라 둔다(groupChipLayout).
+  for (const g of L.groups) {
+    const at = chips.get(g.id);
+    if (at) out.push(<Chip key={`g:${g.id}`} x={at.x} y={at.y} label={g.label} sub={g.sub} faint={g.faint} hot={g.hot} pal={C} />);
+  }
+  return <>{out}</>;
+});
+
+/** 무리 이름표 상자 크기·무리 범위 (이름표는 화면 px 크기라 upp 로 환산). */
+function groupChipRequests(L: LensLayout, upp: number): ChipRequest[] {
+  const reqs: ChipRequest[] = [];
   for (const g of L.groups) {
     const pts = g.loops?.flat() ?? g.ids.map((id) => L.pos.get(id)).filter((p): p is Pose => !!p && (p.o ?? 1) > 0);
     if (!pts.length) continue;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-    const w = (textWidth(g.label, 12) + (g.sub ? textWidth(g.sub, 11) + 6 : 0) + 24) * upp, h = 24 * upp, gap = (g.loops ? 4 : 22) * upp, cx = (x0 + x1) / 2;
-    const cands = [y0 - gap - h / 2, y1 + gap + h / 2, (y0 + y1) / 2];
-    const hit = (y: number) => taken.some((r) => !(cx + w / 2 < r[0] || cx - w / 2 > r[2] || y + h / 2 < r[1] || y - h / 2 > r[3]));
-    const y = cands.find((c) => !hit(c)) ?? cands[0];
-    taken.push([cx - w / 2, y - h / 2, cx + w / 2, y + h / 2]);
-    out.push(<Chip key={`g:${g.id}`} x={cx} y={y} label={g.label} sub={g.sub} faint={g.faint} hot={g.hot} pal={C} />);
+    reqs.push({
+      id: g.id,
+      w: (textWidth(g.label, 12) + (g.sub ? textWidth(g.sub, 11) + 6 : 0) + 24) * upp,
+      h: 24 * upp,
+      gap: (g.loops ? 4 : 22) * upp,
+      area: { x0, y0, x1, y1 },
+    });
   }
-  return <>{out}</>;
-});
+  return reqs;
+}
 
 interface BadgeProps {
   n: MapNode; st: BadgeState; col: string; pal: MapPalette; today: number;
@@ -254,7 +294,7 @@ const Badge = memo(function Badge({ n, st, col, pal: C, today, selected, inPath,
   const disc = n.milestone
     ? <path d={`M0,${-r * 1.18}L${r * 1.18},0L0,${r * 1.18}L${-r * 1.18},0Z`} fill={fill} stroke={hollow ? col : stroke} strokeWidth={1} strokeDasharray={hollow ? '2 2.4' : undefined} strokeLinejoin="round" />
     : <circle r={r} fill={fill} stroke={hollow ? col : stroke} strokeWidth={1} strokeDasharray={hollow ? '2 2.4' : undefined} />;
-  const label = n.name.length > 28 ? n.name.slice(0, 27) + '…' : n.name;
+  const label = nodeLabelText(n.name);
   const lw = textWidth(label, 10.5) + 14;
   return (
     <g ref={reg(n.id, 'g')} data-id={n.id} style={{ cursor: 'pointer' }}>
