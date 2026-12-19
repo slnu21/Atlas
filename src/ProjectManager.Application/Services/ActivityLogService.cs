@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ProjectManager.Application.Activity;
 using ProjectManager.Core.Domain;
 using ProjectManager.Core.DTOs;
 using ProjectManager.Core.Interfaces;
@@ -39,6 +40,13 @@ public class ActivityLogService(IActivityLogRepository repo)
     // 프로젝트 맵 활동 맥박. days 1~400, 최대 5000건(최근순) — 맵의 '최근 활동' 강조와 재생에 충분.
     public Task<IReadOnlyList<ActivityPulseDto>> GetPulseAsync(int projectId, int days) =>
         repo.GetPulseAsync(projectId, DateTime.UtcNow.AddDays(-Math.Clamp(days, 1, 400)), 5000);
+
+    // 작업 리듬(회고·대시보드). days 1~800, 기록 최대 50,000건(최근순)을 '사람 × 10분' 칸으로 묶어 돌려준다.
+    public async Task<IReadOnlyList<ActivityRhythmSlotDto>> GetRhythmAsync(int projectId, int days)
+    {
+        var rows = await repo.GetRhythmRowsAsync(projectId, DateTime.UtcNow.AddDays(-Math.Clamp(days, 1, 800)), 50_000);
+        return ActivityRhythm.Bucket(rows, ActivityRhythm.DefaultSlot);
+    }
 
     private static ActivityLogDto ToDto(ActivityLogWithProject x)
     {

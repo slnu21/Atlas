@@ -23,6 +23,11 @@
     "highOpen": "{{count}} high",
     "noHigh": "None high"
   },
+  "rhythm": {
+    "title": "Work rhythm · last 4 weeks",
+    "help": "When work happened over the last 28 days — the same picture as Work rhythm in Retrospective. The inside is 4 weeks ago, the outside is today. In the per-person table, night ≥30% or weekend ≥20% is shown in orange. The card stays hidden when there is little activity (under 20 slots).",
+    "center": "4 wks ago"
+  },
   "clock": {
     "aria": "Project clock — {{progress}}% done, {{elapsed}}% of schedule elapsed",
     "center": "done · {{elapsed}}% elapsed",

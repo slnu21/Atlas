@@ -19,6 +19,11 @@ public class ActivityController(ActivityLogService svc) : ControllerBase
     public async Task<IActionResult> GetPulse(int projectId, [FromQuery] int days = 180) =>
         Ok(await svc.GetPulseAsync(projectId, days));
 
+    // 작업 리듬 — 회고 '작업 리듬'·대시보드 '최근 4주' 카드. '사람 × 10분' 칸(UTC)으로 묶어 준다. 로컬 시각 변환은 화면에서.
+    [HttpGet("api/projects/{projectId:int}/activity/rhythm")]
+    public async Task<IActionResult> GetRhythm(int projectId, [FromQuery] int days = 400) =>
+        Ok(await svc.GetRhythmAsync(projectId, days));
+
     // 전역 활동 피드 — 모든 프로젝트 across, 시간순 페이지네이션. /activity 페이지가 호출.
     // 필터: projectId 단일값, entityType/action/actor 콤마 구분 다중값, from/to ISO 날짜.
     [HttpGet("api/activity")]

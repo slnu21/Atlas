@@ -1,5 +1,6 @@
 import { api } from './client';
 import type { ActivityAction, ActivityEntityType, ActivityLog } from '../types';
+import type { RhythmSlot } from '../utils/workRhythm';
 
 export interface ActivityPulse { entityType: string; entityId: number; timestamp: string }
 
@@ -29,6 +30,9 @@ function buildQuery(f: ActivityListFilter): string {
 }
 
 export const activityApi = {
+  // 작업 리듬 — '사람 × 10분' 칸(UTC). 회고·대시보드 최근 4주 카드.
+  getRhythm: (projectId: number, days = 400) =>
+    api.get<RhythmSlot[]>(`/projects/${projectId}/activity/rhythm?days=${days}`),
   getByProject: (projectId: number, limit = 20) =>
     api.get<ActivityLog[]>(`/projects/${projectId}/activity?limit=${limit}`),
   // 전역 활동 피드 — /activity 페이지가 호출. limit 은 서버에서 1~200 으로 clamp.

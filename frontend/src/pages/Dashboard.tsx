@@ -9,6 +9,7 @@ import { ProjectStatusBadge } from '../components/ProjectStatusBadge';
 import { ActivityRow } from '../components/ActivityRow';
 import { RiskAlertCard } from './dashboard/RiskAlertCard';
 import { ClockHero } from './dashboard/ClockHero';
+import { RecentRhythmCard } from './dashboard/RecentRhythmCard';
 import { attendeesToDisplay } from '../utils/meetingHelpers';
 import { Button, Card, Badge, Skeleton, EmptyState } from '../components/ui';
 import { wbsStatusBadge, impactBadge, issueStatusBadge, issuePriorityBadge } from '../utils/statusMaps';
@@ -332,6 +333,9 @@ export function Dashboard() {
           )}
         </Section>
       </div>
+
+      {/* 작업 리듬 · 최근 4주 — 활동이 적으면 스스로 숨는다 */}
+      <RecentRhythmCard projectId={pid} />
 
       {/* 최근 활동 — 전폭, 그룹 외 */}
       <Section title={t('dashboard:section.recentActivity')} Icon={Activity} to="/activity" compact>
